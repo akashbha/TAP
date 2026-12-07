@@ -1,0 +1,197 @@
+import {randomUUID} from 'node:crypto';
+import {hashPassword,verifyPassword,token,digest,HttpError,requireValue,string,email,integer,date,videoUrl,csv} from './security.mjs';
+import {transaction,audit} from './db.mjs';
+import {role,courseAccess,batchAccess,learnerAccess,assessmentAccess,assignmentAccess,submissionAccess,workspace,publicUser,serializeAttempt} from './service.mjs';
+import {trainingRoute} from './training-api.mjs';
+import {learnerRoute} from './learner-api.mjs';
+import {progressDetail} from './analytics.mjs';
+import {messagingRoute} from './messaging.mjs';
+import {mediaRoute} from './media.mjs';
+import {sessionCalendar} from './calendar.mjs';
+
+const lifetime=24*60*60*1000;
+const dummyHash=hashPassword('nonexistent-account-comparison');
+const artwork={lime:'/assets/course-data.webp',coral:'/assets/course-communication.webp',lavender:'/assets/course-problem.webp'};
+export function createApi(db,{secureCookies=false,appOrigin='',demoMode=false,clock=()=>Date.now()}={}){
+ const failures=new Map();
+ const cookie=(value,maxAge=86400)=>`learnspace_session=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${secureCookies?'; Secure':''}`;
+ const response=(status,body,headers={})=>({status,body,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',...headers}});
+ function activeTrainer(id){if(id===null||id==='')return null;requireValue(typeof id==='string',400,'Choose an active trainer.');requireValue(db.prepare("SELECT 1 FROM users WHERE id=? AND role='trainer' AND active=1").get(id),400,'Choose an active trainer.');return id}
+ function addModules(courseId,modules){
+  requireValue(Array.isArray(modules)&&modules.length>=1&&modules.length<=12,400,'Add between 1 and 12 modules.');
+  modules.forEach((module,position)=>{
+   const title=string(module.title,'Module title'),id=randomUUID();
+   requireValue(Array.isArray(module.lessons)&&module.lessons.length>=1&&module.lessons.length<=25,400,'Each module needs 1–25 lessons.');
+   db.prepare('INSERT INTO modules VALUES(?,?,?,?)').run(id,courseId,title,position);
+   module.lessons.forEach((lesson,i)=>db.prepare('INSERT INTO lessons(id,module_id,title,position,video_url,content) VALUES(?,?,?,?,?,?)').run(randomUUID(),id,string(lesson.title,'Lesson title'),i,videoUrl(lesson.videoUrl),string(lesson.content??'','Lesson content',{min:0,max:30000})));
+  });
+ }
+ return async function dispatch({method,path,headers={},body={},ip='local'}){
+  headers=Object.fromEntries(Object.entries(headers).map(([key,value])=>[key.toLowerCase(),value]));
+  try{
+   const url=new URL(path,'http://internal'),p=url.pathname,now=clock();
+   const unsafe=!['GET','HEAD','OPTIONS'].includes(method);
+   if(unsafe){
+    requireValue(headers['content-type']?.split(';')[0]==='application/json',415,'Send application/json.');
+    requireValue(body&&typeof body==='object'&&!Array.isArray(body),400,'The request must be a JSON object.');
+    if(headers.origin){let origin;try{origin=new URL(headers.origin).origin}catch{throw new HttpError(403,'Origin is not allowed.')}
+     requireValue(appOrigin?origin===appOrigin:new URL(origin).host===headers.host,403,'Origin is not allowed.');}
+    requireValue(headers['sec-fetch-site']!=='cross-site',403,'Cross-site requests are not allowed.');
+   }
+   if(method==='GET'&&p==='/api/health')return response(200,{status:'ok',database:'connected'});
+   if(method==='GET'&&p==='/api/public-config')return response(200,{demoMode});
+   if(method==='POST'&&p==='/api/auth/login'){
+    const address=email(body.email),password=string(body.password,'Password',{min:1,max:128}),key=`${ip}:${address}`;
+    for(const [k,v] of failures)if(v.until<now)failures.delete(k);
+    requireValue((failures.get(key)?.count??0)<10,429,'Too many login attempts. Try again in 15 minutes.');
+    const user=db.prepare('SELECT * FROM users WHERE email=?').get(address);
+    const valid=await verifyPassword(password,user?.password_hash??await dummyHash);
+    if(!valid||!user?.active){const entry=failures.get(key)||{count:0,until:now+15*60000};entry.count++;if(failures.size<10000||failures.has(key))failures.set(key,entry);throw new HttpError(401,'Email or password is incorrect.')}
+    failures.delete(key);db.prepare('DELETE FROM sessions WHERE expires_at<?').run(now);
+    const session=token(),csrf=token();db.prepare('INSERT INTO sessions VALUES(?,?,?,?,?)').run(digest(session),user.id,csrf,now+lifetime,now);
+    audit(db,user,'auth.login','user',user.id);
+    return response(200,{user:publicUser(user),csrf},{'Set-Cookie':cookie(session)});
+   }
+   const rawCookie=(headers.cookie||'').split(';').map(v=>v.trim()).find(v=>v.startsWith('learnspace_session='))?.slice('learnspace_session='.length);
+   const session=rawCookie&&db.prepare('SELECT * FROM sessions WHERE token_hash=? AND expires_at>?').get(digest(rawCookie),now);
+   const user=session&&db.prepare('SELECT * FROM users WHERE id=? AND active=1').get(session.user_id);
+   requireValue(user,401,'Please sign in to continue.');
+   if(unsafe)requireValue(headers['x-csrf-token']===session.csrf,403,'Your request could not be verified. Refresh and try again.');
+   if(method==='GET'&&p==='/api/auth/me')return response(200,{user:publicUser(user),csrf:session.csrf});
+   if(method==='POST'&&p==='/api/auth/logout'){db.prepare('DELETE FROM sessions WHERE token_hash=?').run(session.token_hash);return response(200,{ok:true},{'Set-Cookie':cookie('',0)})}
+   if(p.startsWith('/api/messaging')){const result=messagingRoute(db,{user,method,path:p,body,now,url});if(result)return response(result.status,result.body);}
+   if(p.startsWith('/api/media/')||p.endsWith('/playback')){const result=await mediaRoute(db,{user,method,path:p,body,now});if(result)return result.stream?{...response(result.status,result.body,result.headers),stream:result.stream}:response(result.status,result.body,result.headers);}
+   if(method==='GET'&&p==='/api/workspace')return response(200,workspace(db,user,now));
+   if(p.startsWith('/api/me/')){const result=learnerRoute(db,{user,method,path:p,body,now});if(result)return response(result.status,result.body);}
+   const calendarMatch=p.match(/^\/api\/training\/sessions\/([^/]+)\/calendar\.ics$/);
+   if(method==='GET'&&calendarMatch){const item=db.prepare('SELECT * FROM training_sessions WHERE id=?').get(calendarMatch[1]);requireValue(item,404,'Session not found.');batchAccess(db,user,item.batch_id);return response(200,sessionCalendar(item,now),{'Content-Type':'text/calendar; charset=utf-8','Content-Disposition':'attachment; filename="learnspace-session.ics"'});}
+   if(p.startsWith('/api/training/')){const result=trainingRoute(db,{user,method,path:p,body,now});if(result)return response(result.status,result.body);}
+
+   if(method==='POST'&&p==='/api/users'){
+    role(user,'admin');const name=string(body.name,'Name'),address=email(body.email),password=string(body.password,'Password',{min:12,max:128});
+    requireValue(['admin','trainer','trainee'].includes(body.role),400,'Choose a valid role.');
+    const id=randomUUID(),encoded=await hashPassword(password);transaction(db,()=>{db.prepare('INSERT INTO users(id,name,email,password_hash,role) VALUES(?,?,?,?,?)').run(id,name,address,encoded,body.role);audit(db,user,'user.created','user',id,{name,role:body.role})});return response(201,{id});
+   }
+   let match;
+   if(method==='PATCH'&&(match=p.match(/^\/api\/users\/([^/]+)$/))){
+    role(user,'admin');const target=db.prepare('SELECT * FROM users WHERE id=?').get(match[1]);requireValue(target,404,'User not found.');
+    const active=body.active===undefined?target.active:(typeof body.active==='boolean'?Number(body.active):null);requireValue(active!==null,400,'Active must be true or false.');
+    requireValue(body.role===undefined||body.role===target.role,400,'Roles are fixed after account creation. Create an account with the required role.');
+    if(!active){requireValue(target.id!==user.id,400,'You cannot deactivate your own account.');if(target.role==='admin')requireValue(db.prepare("SELECT COUNT(*) n FROM users WHERE role='admin' AND active=1").get().n>1,409,'Keep at least one active administrator.');}
+    const name=body.name===undefined?target.name:string(body.name,'Name');
+    transaction(db,()=>{db.prepare('UPDATE users SET name=?,active=? WHERE id=?').run(name,active,target.id);if(!active)db.prepare('DELETE FROM sessions WHERE user_id=?').run(target.id);audit(db,user,'user.updated','user',target.id,{active:Boolean(active),name})});return response(200,{ok:true});
+   }
+   if(method==='POST'&&(match=p.match(/^\/api\/users\/([^/]+)\/password$/))){
+    role(user,'admin');requireValue(db.prepare('SELECT 1 FROM users WHERE id=?').get(match[1]),404,'User not found.');const password=await hashPassword(string(body.password,'Password',{min:12,max:128}));
+    transaction(db,()=>{db.prepare('UPDATE users SET password_hash=? WHERE id=?').run(password,match[1]);db.prepare('DELETE FROM sessions WHERE user_id=?').run(match[1]);audit(db,user,'password.reset','user',match[1])});return response(200,{ok:true});
+   }
+   if(method==='POST'&&p==='/api/batches'){
+    role(user,'admin');const id=randomUUID(),name=string(body.name,'Batch name'),trainer=activeTrainer(body.trainerId??null),starts=date(body.startsOn,'Start date');
+    transaction(db,()=>{db.prepare('INSERT INTO batches(id,name,trainer_id,starts_on) VALUES(?,?,?,?)').run(id,name,trainer,starts);audit(db,user,'batch.created','batch',id,{name})});return response(201,{id});
+   }
+   if(method==='PATCH'&&(match=p.match(/^\/api\/batches\/([^/]+)$/))){
+    role(user,'admin');const current=batchAccess(db,user,match[1]);const name=body.name===undefined?current.name:string(body.name,'Batch name'),trainer=body.trainerId===undefined?current.trainer_id:activeTrainer(body.trainerId),status=body.status??current.status;
+    requireValue(['active','completed'].includes(status),400,'Invalid batch status.');transaction(db,()=>{db.prepare('UPDATE batches SET name=?,trainer_id=?,status=? WHERE id=?').run(name,trainer,status,current.id);audit(db,user,'batch.updated','batch',current.id,{name,trainer,status})});return response(200,{ok:true});
+   }
+   if(method==='POST'&&(match=p.match(/^\/api\/batches\/([^/]+)\/enrollments$/))){
+    role(user,'admin');batchAccess(db,user,match[1]);requireValue(typeof body.userId==='string',400,'Choose an active trainee.');const trainee=db.prepare("SELECT * FROM users WHERE id=? AND role='trainee' AND active=1").get(body.userId);requireValue(trainee,400,'Choose an active trainee.');
+    transaction(db,()=>{db.prepare('INSERT OR IGNORE INTO enrollments VALUES(?,?)').run(match[1],trainee.id);audit(db,user,'trainee.enrolled','batch',match[1],{userId:trainee.id})});return response(201,{ok:true});
+   }
+   if(method==='DELETE'&&(match=p.match(/^\/api\/batches\/([^/]+)\/enrollments\/([^/]+)$/))){
+    role(user,'admin');batchAccess(db,user,match[1]);transaction(db,()=>{db.prepare('DELETE FROM enrollments WHERE batch_id=? AND user_id=?').run(match[1],match[2]);audit(db,user,'trainee.unenrolled','batch',match[1],{userId:match[2]})});return response(200,{ok:true});
+   }
+   if(method==='POST'&&(match=p.match(/^\/api\/batches\/([^/]+)\/courses$/))){
+    role(user,'admin','trainer');batchAccess(db,user,match[1]);courseAccess(db,user,body.courseId,{edit:true});transaction(db,()=>{db.prepare('INSERT OR IGNORE INTO batch_courses VALUES(?,?)').run(match[1],body.courseId);audit(db,user,'course.assigned','batch',match[1],{courseId:body.courseId})});return response(201,{ok:true});
+   }
+   if(method==='DELETE'&&(match=p.match(/^\/api\/batches\/([^/]+)\/courses\/([^/]+)$/))){
+    role(user,'admin');batchAccess(db,user,match[1]);transaction(db,()=>{db.prepare('DELETE FROM batch_courses WHERE batch_id=? AND course_id=?').run(match[1],match[2]);audit(db,user,'course.unassigned','batch',match[1],{courseId:match[2]})});return response(200,{ok:true});
+   }
+   if(method==='POST'&&p==='/api/courses'){
+    role(user,'admin','trainer');const id=randomUUID(),title=string(body.title,'Course title'),category=string(body.category,'Category'),description=string(body.description,'Description',{max:3000}),color=body.color??'lime';
+    requireValue(artwork[color],400,'Choose an available artwork style.');
+    requireValue(body.published===undefined||typeof body.published==='boolean',400,'Published must be true or false.');
+    transaction(db,()=>{db.prepare('INSERT INTO courses(id,owner_id,title,category,description,image,color,published) VALUES(?,?,?,?,?,?,?,?)').run(id,user.id,title,category,description,artwork[color],color,Number(Boolean(body.published)));addModules(id,body.modules);audit(db,user,'course.created','course',id,{title})});return response(201,{id});
+   }
+   if(method==='PATCH'&&(match=p.match(/^\/api\/courses\/([^/]+)$/))){
+    role(user,'admin','trainer');const course=courseAccess(db,user,match[1],{edit:true});requireValue(body.published===undefined||typeof body.published==='boolean',400,'Published must be true or false.');
+    const title=body.title===undefined?course.title:string(body.title,'Course title'),description=body.description===undefined?course.description:string(body.description,'Description',{max:3000});
+    transaction(db,()=>{db.prepare('UPDATE courses SET title=?,description=?,published=? WHERE id=?').run(title,description,body.published===undefined?course.published:Number(body.published),course.id);audit(db,user,'course.updated','course',course.id,{title,published:body.published??Boolean(course.published)})});return response(200,{ok:true});
+   }
+   if(method==='PUT'&&(match=p.match(/^\/api\/lessons\/([^/]+)$/))){
+    role(user,'admin','trainer');const lesson=db.prepare('SELECT l.*,m.course_id FROM lessons l JOIN modules m ON m.id=l.module_id WHERE l.id=?').get(match[1]);requireValue(lesson,404,'Lesson not found.');courseAccess(db,user,lesson.course_id,{edit:true});
+    transaction(db,()=>{db.prepare('UPDATE lessons SET title=?,video_url=?,content=? WHERE id=?').run(string(body.title,'Lesson title'),videoUrl(body.videoUrl),string(body.content??'','Lesson content',{min:0,max:30000}),lesson.id);audit(db,user,'lesson.updated','lesson',lesson.id)});return response(200,{ok:true});
+   }
+   if(method==='POST'&&(match=p.match(/^\/api\/lessons\/([^/]+)\/complete$/))){
+    role(user,'trainee');const lesson=db.prepare('SELECT l.id,m.course_id FROM lessons l JOIN modules m ON m.id=l.module_id WHERE l.id=?').get(match[1]);requireValue(lesson,404,'Lesson not found.');courseAccess(db,user,lesson.course_id);
+    transaction(db,()=>{const lessons=db.prepare('SELECT l.id FROM lessons l JOIN modules m ON m.id=l.module_id WHERE m.course_id=? ORDER BY m.position,l.position').all(lesson.course_id);const completed=new Set(db.prepare('SELECT lesson_id FROM completions WHERE user_id=?').all(user.id).map(c=>c.lesson_id));const next=lessons.find(l=>!completed.has(l.id));requireValue(completed.has(lesson.id)||next?.id===lesson.id,409,'Complete the earlier lessons first.');db.prepare('INSERT OR IGNORE INTO completions(user_id,lesson_id) VALUES(?,?)').run(user.id,lesson.id);audit(db,user,'lesson.completed','lesson',lesson.id)});return response(200,{ok:true});
+   }
+   if(method==='PUT'&&(match=p.match(/^\/api\/lessons\/([^/]+)\/notes$/))){
+    role(user,'trainee');const lesson=db.prepare('SELECT m.course_id FROM lessons l JOIN modules m ON m.id=l.module_id WHERE l.id=?').get(match[1]);requireValue(lesson,404,'Lesson not found.');courseAccess(db,user,lesson.course_id);const content=string(body.content??'','Notes',{min:0,max:30000});db.prepare('INSERT INTO notes(user_id,lesson_id,content) VALUES(?,?,?) ON CONFLICT(user_id,lesson_id) DO UPDATE SET content=excluded.content,updated_at=CURRENT_TIMESTAMP').run(user.id,match[1],content);return response(200,{ok:true});
+   }
+   if(method==='POST'&&p==='/api/assessments'){
+    role(user,'admin','trainer');courseAccess(db,user,body.courseId,{edit:true});const title=string(body.title,'Assessment title'),pass=integer(body.passScore??60,'Pass score',0,100),qs=body.questions;
+    requireValue(Array.isArray(qs)&&qs.length>=1&&qs.length<=50,400,'Add 1–50 questions.');const id=randomUUID();
+    transaction(db,()=>{db.prepare('INSERT INTO assessments VALUES(?,?,?,?,?,?)').run(id,body.courseId,user.id,title,pass,Number(body.published===true));qs.forEach((q,i)=>{const prompt=string(q.prompt,'Question',{max:2000});requireValue(Array.isArray(q.options)&&q.options.length===4,400,'Each question needs four options.');const options=q.options.map(v=>string(v,'Answer option',{max:1000}));requireValue(new Set(options).size===4,400,'Answer options must be distinct.');db.prepare('INSERT INTO questions VALUES(?,?,?,?,?,?,?)').run(randomUUID(),id,i,prompt,JSON.stringify(options),integer(q.correctIndex,'Correct answer',0,3),string(q.explanation??'','Explanation',{min:0,max:3000}))});audit(db,user,'assessment.created','assessment',id,{title})});return response(201,{id});
+   }
+   if(method==='PATCH'&&(match=p.match(/^\/api\/assessments\/([^/]+)$/))){
+    role(user,'admin','trainer');const item=assessmentAccess(db,user,match[1],{edit:true});requireValue(typeof body.published==='boolean',400,'Published must be true or false.');transaction(db,()=>{db.prepare('UPDATE assessments SET published=? WHERE id=?').run(Number(body.published),item.id);audit(db,user,'assessment.publication','assessment',item.id,{published:body.published})});return response(200,{ok:true});
+   }
+   if(method==='POST'&&(match=p.match(/^\/api\/assessments\/([^/]+)\/start$/))){
+    role(user,'trainee');assessmentAccess(db,user,match[1]);let attempt=db.prepare('SELECT * FROM attempts WHERE assessment_id=? AND user_id=? AND submitted_at IS NULL').get(match[1],user.id);
+    if(attempt&&now-attempt.started_at>2*3600000){db.prepare('DELETE FROM attempts WHERE id=?').run(attempt.id);attempt=null;}
+    if(!attempt){const id=randomUUID();db.prepare('INSERT INTO attempts(id,assessment_id,user_id,started_at) VALUES(?,?,?,?)').run(id,match[1],user.id,now);attempt=db.prepare('SELECT * FROM attempts WHERE id=?').get(id);}
+    const questions=db.prepare('SELECT id,prompt,options_json FROM questions WHERE assessment_id=? ORDER BY position').all(match[1]).map(q=>({id:q.id,prompt:q.prompt,options:JSON.parse(q.options_json)}));requireValue(questions.length,409,'This assessment has no questions.');
+    return response(201,{id:attempt.id,startedAt:attempt.started_at,questions});
+   }
+   if((method==='GET'||method==='DELETE')&&(match=p.match(/^\/api\/attempts\/([^/]+)$/))){
+    const attempt=db.prepare('SELECT * FROM attempts WHERE id=?').get(match[1]);requireValue(attempt,404,'Attempt not found.');learnerAccess(db,user,attempt.user_id);assessmentAccess(db,user,attempt.assessment_id);
+    if(method==='DELETE'){role(user,'trainee');requireValue(attempt.user_id===user.id,403,'This is not your attempt.');requireValue(attempt.submitted_at===null,409,'Submitted attempts cannot be removed.');db.prepare('DELETE FROM attempts WHERE id=?').run(attempt.id);return response(200,{ok:true})}
+    requireValue(attempt.submitted_at!==null,409,'Submit the assessment before reviewing answers.');return response(200,serializeAttempt(db,attempt,{review:true}));
+   }
+   if(method==='POST'&&(match=p.match(/^\/api\/attempts\/([^/]+)\/submit$/))){
+    role(user,'trainee');const attempt=db.prepare('SELECT * FROM attempts WHERE id=?').get(match[1]);requireValue(attempt,404,'Attempt not found.');requireValue(attempt.user_id===user.id,403,'This is not your attempt.');assessmentAccess(db,user,attempt.assessment_id);requireValue(attempt.submitted_at===null,409,'This attempt is already submitted.');requireValue(now-attempt.started_at<=2*3600000,409,'This attempt expired. Start a new attempt.');
+    const qs=db.prepare('SELECT * FROM questions WHERE assessment_id=? ORDER BY position').all(attempt.assessment_id);requireValue(Array.isArray(body.answers)&&body.answers.length===qs.length,400,'Answer every question.');body.answers.forEach(a=>integer(a,'Answer',0,3));
+    const correct=qs.reduce((n,q,i)=>n+Number(body.answers[i]===q.correct_index),0),score=Math.round(correct/qs.length*10000)/100;
+    transaction(db,()=>{db.prepare('UPDATE attempts SET submitted_at=?,score=?,errors=?,seconds=?,answers_json=?,correct=?,total=? WHERE id=? AND submitted_at IS NULL').run(now,score,qs.length-correct,Math.max(1,Math.round((now-attempt.started_at)/1000)),JSON.stringify(body.answers),correct,qs.length,attempt.id);audit(db,user,'assessment.submitted','attempt',attempt.id,{score})});return response(200,serializeAttempt(db,db.prepare('SELECT * FROM attempts WHERE id=?').get(attempt.id),{review:true}));
+   }
+   if(method==='POST'&&p==='/api/assignments'){
+    role(user,'admin','trainer');courseAccess(db,user,body.courseId,{edit:true});const id=randomUUID(),title=string(body.title,'Assignment title'),brief=string(body.brief,'Brief',{max:30000}),due=date(body.dueOn,'Due date'),max=integer(body.maxScore??100,'Maximum score',1,1000);
+    transaction(db,()=>{db.prepare('INSERT INTO assignments(id,course_id,owner_id,title,brief,due_on,max_score) VALUES(?,?,?,?,?,?,?)').run(id,body.courseId,user.id,title,brief,due,max);audit(db,user,'assignment.created','assignment',id,{title})});return response(201,{id});
+   }
+   if(method==='PUT'&&(match=p.match(/^\/api\/assignments\/([^/]+)\/submission$/))){
+    role(user,'trainee');assignmentAccess(db,user,match[1]);const existing=db.prepare('SELECT * FROM submissions WHERE assignment_id=? AND user_id=?').get(match[1],user.id);requireValue(existing?.score==null,409,'A graded submission cannot be edited.');
+    const text=string(body.response??'','Response',{min:0,max:30000});let file=body.removeAttachment?null:existing?.file_data??null,name=body.removeAttachment?null:existing?.file_name??null,type=body.removeAttachment?null:existing?.file_type??null;
+    if(body.file){name=string(body.file.name,'Filename',{max:180});requireValue(!/[\r\n\\/]/.test(name)&&/\.(pdf|txt|doc|docx|csv|xlsx|png|jpe?g)$/i.test(name),400,'Unsupported filename or file type.');const base64=body.file.base64;requireValue(typeof base64==='string'&&base64.length<=13981016&&/^[A-Za-z0-9+/]*={0,2}$/.test(base64),400,'Invalid attachment.');file=Buffer.from(base64,'base64');requireValue(file.length>0&&file.length<=10*1024*1024,400,'Choose a file of at most 10 MB.');type='application/octet-stream';}
+    requireValue(text||file,400,'Add a response or attach your work.');const id=existing?.id??randomUUID();transaction(db,()=>{db.prepare('INSERT INTO submissions(id,assignment_id,user_id,response,file_name,file_type,file_data) VALUES(?,?,?,?,?,?,?) ON CONFLICT(assignment_id,user_id) DO UPDATE SET response=excluded.response,file_name=excluded.file_name,file_type=excluded.file_type,file_data=excluded.file_data,submitted_at=CURRENT_TIMESTAMP').run(id,match[1],user.id,text,name,type,file);audit(db,user,'assignment.submitted','submission',id)});return response(200,{id});
+   }
+   if(method==='POST'&&(match=p.match(/^\/api\/submissions\/([^/]+)\/grade$/))){
+    role(user,'admin','trainer');const submission=submissionAccess(db,user,match[1]),assignment=assignmentAccess(db,user,submission.assignment_id);requireValue(typeof body.score==='number'&&Number.isFinite(body.score)&&body.score>=0&&body.score<=assignment.max_score,400,`Score must be between 0 and ${assignment.max_score}.`);const feedback=string(body.feedback??'','Feedback',{min:0,max:10000});
+    transaction(db,()=>{db.prepare('UPDATE submissions SET score=?,feedback=?,graded_by=?,graded_at=CURRENT_TIMESTAMP WHERE id=?').run(body.score,feedback,user.id,submission.id);audit(db,user,'submission.graded','submission',submission.id,{score:body.score})});return response(200,{ok:true});
+   }
+   if(method==='GET'&&(match=p.match(/^\/api\/submissions\/([^/]+)\/file$/))){
+    const item=submissionAccess(db,user,match[1]);requireValue(item.file_data,404,'No attachment found.');return response(200,Buffer.from(item.file_data),{'Content-Type':'application/octet-stream','Content-Disposition':`attachment; filename*=UTF-8''${encodeURIComponent(item.file_name)}`});
+   }
+   if(method==='GET'&&p==='/api/me/progress'){role(user,'trainee');return response(200,progressDetail(db,user,user.id,now));}
+   if(method==='GET'&&(match=p.match(/^\/api\/learners\/([^/]+)\/progress$/))){role(user,'admin','trainer');return response(200,progressDetail(db,user,match[1],now));}
+   if(method==='GET'&&['/api/reports/attempts.csv','/api/me/attempts.csv'].includes(p)){
+    const own=p==='/api/me/attempts.csv';role(user,...(own?['trainee']:['admin','trainer']));const data=workspace(db,user),batchId=own?null:url.searchParams.get('batchId');let rows=data.attempts;if(batchId){const batch=batchAccess(db,user,batchId);const memberIds=db.prepare('SELECT user_id FROM enrollments WHERE batch_id=?').all(batch.id).map(e=>e.user_id),courseIds=db.prepare('SELECT course_id FROM batch_courses WHERE batch_id=?').all(batch.id).map(c=>c.course_id);rows=rows.filter(a=>memberIds.includes(a.userId)&&courseIds.includes(a.courseId));}
+    const userId=own?user.id:url.searchParams.get('userId'),assessmentId=url.searchParams.get('assessmentId');
+    if(userId){learnerAccess(db,user,userId);rows=rows.filter(a=>a.userId===userId);}
+    if(assessmentId){assessmentAccess(db,user,assessmentId);rows=rows.filter(a=>a.assessmentId===assessmentId);}
+    const courseId=url.searchParams.get('courseId'),from=url.searchParams.get('from'),to=url.searchParams.get('to');
+    if(courseId){courseAccess(db,user,courseId);rows=rows.filter(a=>a.courseId===courseId);}
+    if(from){date(from,'From date');rows=rows.filter(a=>a.submittedAt>=Date.parse(from+'T00:00:00.000Z'));}
+    if(to){date(to,'To date');rows=rows.filter(a=>a.submittedAt<Date.parse(to+'T00:00:00.000Z')+86400000);}
+    requireValue(!from||!to||from<=to,400,'The from date must be on or before the to date.');
+    const query=(url.searchParams.get('q')||'').toLowerCase();if(query)rows=rows.filter(a=>`${a.name} ${a.title}`.toLowerCase().includes(query));
+    return response(200,csv([['Trainee','Assessment','Score (%)','Errors','Seconds','Submitted at'],...rows.map(a=>[a.name||user.name,a.title,a.score,a.errors,a.seconds,new Date(a.submittedAt).toISOString()])]),{'Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="training-attempts.csv"'});
+   }
+   throw new HttpError(404,'API route not found.');
+  }catch(error){
+   if(error instanceof HttpError)return response(error.status,{error:error.message});
+   if(/UNIQUE constraint failed/.test(error.message))return response(409,{error:'A record with these details already exists.'});
+   if(/FOREIGN KEY constraint failed/.test(error.message))return response(400,{error:'A referenced record does not exist.'});
+   console.error('API error:',error);return response(500,{error:'The request could not be completed.'});
+  }
+ };
+}

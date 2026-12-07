@@ -1,0 +1,46 @@
+import test from 'node:test';
+import {build} from 'esbuild';
+import {randomUUID} from 'node:crypto';
+import {unlinkSync} from 'node:fs';
+import {resolve,dirname} from 'node:path';
+import {fileURLToPath,pathToFileURL} from 'node:url';
+
+test('all three dashboards render real API workspace shapes, including empty learner state',async()=>{
+ const root=resolve(dirname(fileURLToPath(import.meta.url)),'..'),output=resolve(root,'tests',`.ui-contract-${randomUUID()}.mjs`);
+ const source=`
+  import React from 'react';
+  import assert from 'node:assert/strict';
+  import {renderToStaticMarkup} from 'react-dom/server';
+  import StaffPortal from './src/StaffPortal.jsx';
+  import TraineePortal from './src/TraineePortal.jsx';
+  import LearnerProgress from './src/LearnerProgress.jsx';
+  import {progressDetail} from './server/analytics.mjs';
+  import LearningHome from './src/LearningHome.jsx';
+  import LandingPage from './src/LandingPage.jsx';
+  import TrainingWorkspace from './src/TrainingWorkspace.jsx';
+  import ReportsExplorer from './src/ReportsExplorer.jsx';
+  import LearningDesk,{CourseSaveButton} from './src/LearningDesk.jsx';
+  import {connectDatabase} from './server/db.mjs';
+  import {seedDemo} from './server/seed.mjs';
+  import {workspace} from './server/service.mjs';
+  const db=connectDatabase(':memory:');await seedDemo(db);
+  try{
+   for(const id of ['admin','trainer','trainee-akash']){
+    const user=db.prepare('SELECT * FROM users WHERE id=?').get(id),data=workspace(db,user);
+    const html=renderToStaticMarkup(React.createElement(user.role==='trainee'?TraineePortal:StaffPortal,{user:data.user,initialData:data,onLogout:()=>{}}));
+    assert.ok(html.includes('Learnspace'));assert.ok(html.includes(user.role==='trainee'?'Your course path':user.role==='admin'?'The whole picture.':'Your cohort, in focus.'));
+    assert.ok(html.includes('Change appearance.'));
+    if(user.role==='trainee'){assert.ok(html.includes('My desk'));const desk=renderToStaticMarkup(React.createElement(LearningDesk,{data,onSaveGoal:()=>{},onSaveCourse:()=>{},onOpen:()=>{},go:()=>{},busy:false}));assert.ok(desk.includes('Your weekly rhythm.'));assert.ok(desk.includes('Keep these close.'));assert.ok(desk.includes('UTC'));const saved=renderToStaticMarkup(React.createElement(CourseSaveButton,{course:data.courses[0],saved:true,onSave:()=>{}}));assert.ok(saved.includes('aria-pressed="true"'));}
+    if(user.role==='trainer')assert.ok(!html.includes('Activity log'));
+    const detail=progressDetail(db,user,'trainee-akash'),profile=renderToStaticMarkup(React.createElement(LearnerProgress,{user:data.user,learnerId:'trainee-akash',initialData:detail,go:()=>{},onBack:()=>{},onPlan:()=>{}}));assert.ok(profile.includes('Practice, over time.'));assert.ok(profile.includes('Attempt history'));assert.ok(profile.includes('Compare one assessment'));assert.ok(profile.includes('Excused and unmarked sessions are excluded'));assert.ok(profile.includes('Export attempts'));
+
+    const training=renderToStaticMarkup(React.createElement(TrainingWorkspace,{data,user:data.user,onRefresh:()=>{}}));assert.ok(training.includes(user.role==='trainee'?'Your batch, connected.':'Keep your people moving.'));assert.ok(training.includes('Excused and unmarked records are excluded'));
+    if(user.role!=='trainee'){const reports=renderToStaticMarkup(React.createElement(ReportsExplorer,{data,batchId:'',setBatchId:()=>{}}));assert.ok(reports.includes('Export filtered CSV'));assert.ok(reports.includes('UTC date'));}
+   }
+   const landing=renderToStaticMarkup(React.createElement(LandingPage,{onEnter:()=>{}}));assert.ok(landing.includes('Good training.'));assert.ok(landing.includes('Illustrative preview'));assert.ok(landing.includes('Enter Learnspace'));assert.ok(landing.includes('Explore the learning journey'));assert.ok(landing.includes('Change appearance.'));assert.ok(landing.includes('landing-role-panel'));assert.equal((landing.match(/<h1/g)||[]).length,1);
+   const empty=renderToStaticMarkup(React.createElement(LearningHome,{courses:[],progress:{},attempts:[],user:{name:'New learner'},go:()=>{},open:()=>{}}));
+   assert.ok(empty.includes('Your learning starts here.'));
+  }finally{db.close()}
+ `;
+ try{await build({stdin:{contents:source,resolveDir:root,sourcefile:'ui-contract-entry.jsx'},bundle:true,platform:'node',format:'esm',packages:'external',loader:{'.css':'empty'},outfile:output,logLevel:'silent'});await import(pathToFileURL(output).href)}finally{try{unlinkSync(output)}catch{}}
+});

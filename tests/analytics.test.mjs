@@ -1,0 +1,7 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {completion,comparison,attendanceRate,dailySeries,attemptSeries} from '../src/analytics.js';
+test('completion is weighted by lessons and handles zero assigned lessons',()=>{assert.deepEqual(completion([{total:3,completed:3},{total:9,completed:0}]),{done:3,total:12,percent:25});assert.equal(completion([]).percent,null);assert.equal(completion([{total:3,completed:5}]).percent,100)});
+test('first-to-latest comparisons require the same assessment and retain zero results',()=>{const rows=[{assessmentId:'a',score:0,errors:10,seconds:80,submittedAt:2},{assessmentId:'a',score:60,errors:4,seconds:100,submittedAt:3}];assert.deepEqual(comparison(rows),{score:60,errors:-6,seconds:20});assert.equal(comparison([rows[0],{...rows[1],assessmentId:'b'}]),null);assert.equal(comparison([rows[0]]),null);assert.equal(attemptSeries(rows)[0].value,0)});
+test('attendance excludes unmarked and excused records while late counts as attended',()=>{assert.deepEqual(attendanceRate(['present','late','absent','excused',null].map(status=>({attendance:{status}}))),{marked:3,attended:2,percent:67});assert.equal(attendanceRate([]).percent,null)});
+test('daily chart aggregation uses UTC days and sorts chronologically',()=>{const rows=[{score:0,submittedAt:Date.parse('2026-12-02T01:00:00Z')},{score:100,submittedAt:Date.parse('2026-12-01T23:00:00Z')},{score:60,submittedAt:Date.parse('2026-12-02T23:00:00Z')}];assert.deepEqual(dailySeries(rows,'score'),[{day:'2026-12-01',value:100},{day:'2026-12-02',value:30}])});

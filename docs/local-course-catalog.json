@@ -1,0 +1,278 @@
+{
+  "sourceFolder": "C:\\Docker Course",
+  "linkedVideoCount": 147,
+  "subtitleCount": 147,
+  "courses": [
+    {
+      "id": "local-6ffbaebe96974f2f515eca39",
+      "title": "Docker Foundations",
+      "modules": [
+        {
+          "title": "The Best Way to Setup Docker for Your OS",
+          "lessons": [
+            "Docker Editions Which Do I Use",
+            "Windows Docker Options",
+            "Docker for Windows 10 ProEnt Setup and Tips",
+            "Docker Toolbox for Win7, 8, and 10 Home Setup and Tips",
+            "Docker for Mac Setup and Tips",
+            "Docker for Linux Setup and Tips"
+          ]
+        },
+        {
+          "title": "Creating and Using Containers Like a Boss",
+          "lessons": [
+            "Check Our Docker Install and Config",
+            "Starting a Nginx Web Server",
+            "Debrief What Happens When We Run a Container",
+            "Container VS. VM It's Just a Process",
+            "Assignment Manage Multiple Containers",
+            "Assignment Answers Manage Multiple Containers",
+            "What's Going On In Containers CLI Process Monitoring",
+            "Getting a Shell Inside Containers No Need for SSH",
+            "Docker Networks Concepts for Private and Public Comms in Containers",
+            "Docker Networks CLI Management of Virtual Networks",
+            "Docker Networks DNS and How Containers Find Each Other",
+            "Assignment Using Containers for CLI Testing",
+            "Assignment Answers Using Containers for CLI Testing",
+            "Assignment DNS Round Robin Test",
+            "Assignment Answers DNS Round Robin Test"
+          ]
+        },
+        {
+          "title": "Container Images, Where To Find Them and How To Build Them",
+          "lessons": [
+            "What's In An Image (and What Isn't)",
+            "The Mighty Hub Using Docker Hub Registry Images",
+            "Images and Their Layers Discover the Image Cache",
+            "Image Tagging and Pushing to Docker Hub",
+            "Building Images The Dockerfile Basics",
+            "Building Images Running Docker Builds",
+            "Building Images Extending Official Images",
+            "Assignment Build Your Own Dockerfile and Run Containers From It",
+            "Assignment Answers Build Your Own Dockerfile and Run Containers From It"
+          ]
+        },
+        {
+          "title": "Container Lifetime & Persistent Data Volumes, Volumes, Volumes",
+          "lessons": [
+            "Container Lifetime & Persistent Data",
+            "Persistent Data Data Volumes",
+            "Persistent Data Bind Mounting",
+            "Assignment Database Upgrades with Named Volumes",
+            "Assignment Answers Database Upgrades with Named Volumes",
+            "Assignment Edit Code Running In Containers With Bind Mounts",
+            "Assignment Answers Edit Code Running In Containers With Bind Mounts"
+          ]
+        },
+        {
+          "title": "Making It Easier with Docker Compose The Multi-Container Tool",
+          "lessons": [
+            "Docker Compose and The docker-compose.yml File",
+            "Trying Out Basic Compose Commands",
+            "Assignment Build a Compose File For a Multi-Container Service",
+            "Assignment Answers Build a Compose File For a Multi-Container Service",
+            "Adding Image Building to Compose Files",
+            "Assignment Compose For Run-Time Image Building and Multi-Container Development",
+            "Assignment Answers Compose For Run-Time Image Building and Multi-Container Dev"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "local-e5546f883918bb449dca95fb",
+      "title": "Docker Swarm & Registries",
+      "modules": [
+        {
+          "title": "Swarm Intro and Creating a 3-Node Swarm Cluster",
+          "lessons": [
+            "Swarm Mode Built-In Orchestration",
+            "Create Your First Service and Scale It Locally",
+            "Creating a 3-Node Swarm Cluster"
+          ]
+        },
+        {
+          "title": "Swarm Basic Features and How to Use Them In Your Workflow",
+          "lessons": [
+            "Scaling Out with Overlay Networking",
+            "Scaling Out with Routing Mesh",
+            "Assignment Create A Multi-Service Multi-Node Web App",
+            "Assignment Answers Create A Multi-Service Multi-Node Web App",
+            "Swarm Stacks and Production Grade Compose",
+            "Secrets Storage for Swarm Protecting Your Environment Variables",
+            "Using Secrets in Swarm Services",
+            "Using Secrets with Swarm Stacks",
+            "Assignment Create A Stack with Secrets and Deploy",
+            "Assignment Answers Create A Stack with Secrets and Deploy"
+          ]
+        },
+        {
+          "title": "Swarm App Lifecycle",
+          "lessons": [
+            "Using Secrets With Local Docker Compose",
+            "Full App Lifecycle Dev, Build and Deploy With a Single Compose Design",
+            "Service Updates Changing Things In Flight",
+            "Healthchecks in Dockerfiles",
+            "Info on Swarm Mastery"
+          ]
+        },
+        {
+          "title": "Container Registries Image Storage and Distribution",
+          "lessons": [
+            "Docker Hub Digging Deeper",
+            "Understanding Docker Registry",
+            "Run a Private Docker Registry",
+            "Using Docker Registry With Swarm"
+          ]
+        },
+        {
+          "title": "Docker in Production",
+          "lessons": [
+            "My DockerCon Talk on Docker and Swarm in Production"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "local-c55bb73d325e0d125d2b89c9",
+      "title": "Kubernetes Essentials",
+      "modules": [
+        {
+          "title": "The What and Why of Kubernetes",
+          "lessons": [
+            "Kubernetes Intro",
+            "What Is Kubernetes",
+            "Why Kubernetes",
+            "Kubernetes vs Swarm"
+          ]
+        },
+        {
+          "title": "Kubernetes Install And Your First Pods",
+          "lessons": [
+            "Section Intro",
+            "Kubernetes Architecture Terminology",
+            "Kubernetes Local Install",
+            "Kubernetes Container Abstractions",
+            "Kubectl run, create, and apply",
+            "Our First Pod With kubectl run",
+            "Scaling ReplicaSets",
+            "Inspecting Kubernetes Objects"
+          ]
+        },
+        {
+          "title": "Exposing Kubernetes Ports",
+          "lessons": [
+            "Section Intro",
+            "Service Types",
+            "Creating a ClusterIP Service",
+            "Creating a NodePort and LoadBalancer Service",
+            "Kubernetes Services DNS"
+          ]
+        },
+        {
+          "title": "Kubernetes Management Techniques",
+          "lessons": [
+            "Section Intro",
+            "Run, Expose, and Create Generators",
+            "The Future of Kubectl Run",
+            "Imperative vs. Declarative",
+            "Three Management Approaches"
+          ]
+        },
+        {
+          "title": "Moving to Declarative Kubernetes YAML",
+          "lessons": [
+            "Section Intro",
+            "Kubectl apply",
+            "Kubernetes Configuration YAML",
+            "Building Your YAML Files",
+            "Building Your YAML Spec",
+            "Dry Runs and Diff's",
+            "Labels and Label Selectors"
+          ]
+        },
+        {
+          "title": "Your Next Steps and The Future of Kubernetes",
+          "lessons": [
+            "Section Intro",
+            "Storage in Kubernetes",
+            "Ingress",
+            "CRD's and The Operator Pattern",
+            "Higher Deployment Abstractions",
+            "Kubernetes Dashboard",
+            "Namespaces and Context",
+            "Future of Kubernetes"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "local-13031524a940f89b9a3d7f8b",
+      "title": "Docker Security & Advanced Topics",
+      "modules": [
+        {
+          "title": "Docker Security Good Defaults and Tools",
+          "lessons": [
+            "Section Intro Top 10 Security Steps for Docker",
+            "Docker Cgroups and Namespaces",
+            "Docker Engine's Out-Of-The-Box Security Features",
+            "Docker Bench, The Host Configuration Scanner",
+            "Using USER in Dockerfiles to Avoid Running as Root",
+            "Docker User Namespaces for Extra Host Security",
+            "Code Repo and Image Scanning for CVE's",
+            "Sysdig Falco, Content Trust,  and Custom Seccomp and AppArmor Profiles",
+            "Docker Rootless Mode",
+            "The Security Top 10 Differences for Windows Containers",
+            "What are Distroless Images",
+            "Are Swarm and Kubernetes Secrets Really Secure"
+          ]
+        },
+        {
+          "title": "Docker 19.03 Release New Features",
+          "lessons": [
+            "BuildKit and the new Docker buildx CLI",
+            "Docker Context and SSH Connections",
+            "Docker App and Image Packaging of Compose YAML",
+            "Rootless Mode in Docker Engine",
+            "Docker Desktop Enterprise",
+            "Docker Desktop Enterprise Clusters"
+          ]
+        },
+        {
+          "title": "DevOps and Docker Clips",
+          "lessons": [
+            "DevOps and Docker Talk Intro",
+            "Alpine Base Images. Are They Really More Secure",
+            "Dealing With Non-root Users In Containers and File Permissions",
+            "Apache Web Server Design. Many Sites In One Container, or Many Containers",
+            "Docker Network IP Subnet Conflicts with Outside Networks",
+            "Raspberry Pi Development in Docker",
+            "Windows 10 Containers Get Process Isolation",
+            "Should You Move Postgres to Containers",
+            "Using Supervisor To Run Multiple Apps In A Container",
+            "Should You Use Docker Compose or Swarm For A Single Server",
+            "Docker Environment Configs, Variables, and Entrypoints",
+            "Java and JBoss in Containers. One .war File Per Container",
+            "TLS in Dev and Prod with Docker",
+            "Multiple Docker Images From One Git Repo",
+            "Docker + ARM, Using Raspberry Pi or AWS A1 Instances with Docker",
+            "Docker and Swarm RBAC Options",
+            "ENTRYPOINT vs. CMD, what's the difference in Dockerfiles",
+            "How to Use External Storage in Docker",
+            "Can I Turn a VM into a Container",
+            "Startup Order With Multi-Container Apps"
+          ]
+        },
+        {
+          "title": "Dockerfile and Compose File Reviews",
+          "lessons": [
+            "Section Intro - My Reviews Of Your Dockerfiles",
+            "Real World PHP Dockerfile Review",
+            "Real World PHP, Apache, and Alpine Dockerfile Review",
+            "Real World PHP and FPM Dockerfile Review",
+            "Real World Elasticsearch Compose Stack File"
+          ]
+        }
+      ]
+    }
+  ]
+}
