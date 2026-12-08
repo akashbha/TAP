@@ -6,5 +6,6 @@ export function downloadCertificate(c){
   const el=doc.createElement(tag);el.textContent=value;doc.body.append(el)
  }
  const url=URL.createObjectURL(new Blob(['<!doctype html>'+doc.documentElement.outerHTML],{type:'text/html'}));
- const a=document.createElement('a');a.href=url;a.download='Learnspace-Certificate-'+c.id+'.html';a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);
+ const a=document.createElement('a');a.href=url;a.download='TAP-Certificate-'+c.id+'.html';a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);
 }
+

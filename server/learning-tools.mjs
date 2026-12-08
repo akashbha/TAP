@@ -53,7 +53,7 @@ export async function learningTools(db,user,p,url,body,method){
   if(p.endsWith('/practical-award') && method==='POST'){
     role(user,'trainer','admin');const m=roster.find(r=>r.id===body.learner);requireValue(m,404,'Learner unavailable.');
     const runs=db.prepare('SELECT * FROM spatial_runs WHERE learner=? AND batch=? AND finished IS NOT NULL AND hinted=0').all(m.id,batch);
-    const mastered=new Set(runs.filter(r=>evaluate(geometry(r.variant),JSON.parse(r.marks)).met).map(r=>r.variant));
+    const mastered=new Set(runs.filter(r=>r.variant<100 && evaluate(geometry(r.variant),JSON.parse(r.marks)).met).map(r=>r.variant));
     requireValue(mastered.size>=2,409,'Independent passes on two different parts required.');
     const added=db.prepare('INSERT OR IGNORE INTO spatial_awards(code,batch,learner,holder,title,trainer) VALUES(?,?,?,?,?,?)').run(randomUUID(),batch,m.id,m.name,'Spatial support placement',user.id);
     if(added.changes)await notifyAward(db,m.id);
@@ -70,7 +70,7 @@ export async function learningTools(db,user,p,url,body,method){
     const rows=db.prepare('SELECT * FROM spatial_runs WHERE batch=? AND learner=? AND finished IS NOT NULL ORDER BY finished DESC').all(batch,m.id);
     const met=r=>evaluate(geometry(r.variant),JSON.parse(r.marks)).met;
     const latest=rows[0];
-    return {...m,mastered:new Set(rows.filter(r=>met(r)&&!r.hinted).map(r=>r.variant)).size,action:!latest?'Awaiting first attempt':!met(latest)?'Review support placement':latest.hinted?'Retry without a hint':'Independent placement demonstrated',feedback:latest?.feedback};
+    return {...m,mastered:new Set(rows.filter(r=>r.variant<100 && met(r)&&!r.hinted).map(r=>r.variant)).size,action:!latest?'Awaiting first attempt':!met(latest)?'Review support placement':latest.hinted?'Retry without a hint':'Independent placement demonstrated',feedback:latest?.feedback};
   });
   const activity=db.prepare("SELECT DISTINCT date(completed_at,'+330 minutes') day FROM completions WHERE user_id=? UNION SELECT DISTINCT date(finished/1000,'unixepoch','+330 minutes') day FROM spatial_runs WHERE learner=? AND finished IS NOT NULL").all(user.id,user.id);
   const days=new Set(activity.map(r=>r.day));const today=Date.now()+19800000;
@@ -82,3 +82,4 @@ export async function learningTools(db,user,p,url,body,method){
   const mine=user.role==='trainee'?courses.map(c=>({...c,...requirements(db,user.id,c.id)})):[];
   return {mine,streak,log,attendance,enabled,board:enabled?people.filter(m=>m.mastered).map(({name,mastered})=>({name,mastered})).sort((a,b)=>b.mastered-a.mastered):[],people:people.filter(m=>user.role!=='trainee'||m.id===user.id),courses,certs:db.prepare('SELECT c.* FROM certificates c JOIN enrollments e ON e.user_id=c.learner JOIN batch_courses b ON b.course_id=c.course AND b.batch_id=e.batch_id WHERE e.batch_id=? AND (?!=\'trainee\' OR c.learner=?)').all(batch,user.role,user.id).concat(db.prepare("SELECT * FROM spatial_awards WHERE batch=? AND (?!='trainee' OR learner=?)").all(batch,user.role,user.id))};
 }
+

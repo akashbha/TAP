@@ -15,6 +15,7 @@ import {discovery,studyRoute} from './study.mjs';
 import {sessionCalendar} from './calendar.mjs';
 import {labRoute} from './lab-insights.mjs';
 import {practicalRoute} from './practical.mjs';
+import {debrief} from './debrief.mjs';
 
 const lifetime=24*60*60*1000;
 const dummyHash=hashPassword('nonexistent-account-comparison');
@@ -75,6 +76,7 @@ export function createApi(db,{secureCookies=false,appOrigin='',demoMode=false,cl
    if(method==='POST'&&p==='/api/auth/logout'){audit(db,user,'auth.logout','user',user.id);db.prepare('UPDATE access_history SET ended=? WHERE session_key=?').run(now,session.token_hash);db.prepare('DELETE FROM sessions WHERE token_hash=?').run(session.token_hash);return response(200,{ok:true},{'Set-Cookie':cookie('',0)})}
    if(p==='/api/push')return response(200,pushRoute(db,user,method,body));
    if(p.startsWith('/api/tools/'))return response(200,await learningTools(db,user,p,url,body,method));
+   if(method==='POST'&&p==='/api/practical/debrief')return response(200,await debrief(db,user,body));
    if(p==='/api/practical'||p.startsWith('/api/practical/')){
     const result=practicalRoute(db,{user,method,path:p,body,now,url});
     return response(result.status,result.body);
@@ -222,3 +224,4 @@ export function createApi(db,{secureCookies=false,appOrigin='',demoMode=false,cl
   }
  };
 }
+
