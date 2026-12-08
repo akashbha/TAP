@@ -1,10 +1,23 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {geometry,inspect,footprint} from '../shared/spatial.mjs';
+import {geometry,inspect,footprint,evaluate} from '../shared/spatial.mjs';
 import {api} from './api';
 import {Solid} from './PrintStudio';
+import QRCode from 'qrcode';
 import './spatial.css';
 
 const coords=Array.from({length:81},(_,i)=>({x:i%9,z:Math.floor(i/9)}));
+function ReadinessPassport({row,staff,onSign,busy}){
+  const [qr,setQr]=useState('');
+  const link=row.award && typeof window!=='undefined' ? `${window.location.origin}/?certificate=${encodeURIComponent(row.award.code)}` : '';
+  useEffect(()=>{let active=true;setQr('');if(link)QRCode.toDataURL(link,{width:160,margin:1}).then(url=>{if(active)setQr(url)});return()=>{active=false}},[link]);
+  return <section className="sp-passport" aria-label="Practical readiness passport">
+    <h3>Practical readiness passport</h3><p>{row.learnerName} · Spatial support placement</p>
+    <p>{row.qualifiedParts} of 2 different parts passed independently</p>
+    {row.award?<><strong>Trainer signed · {row.award.issued} UTC</strong><p><a href={link}>Open verified record</a></p>{qr&&<img src={qr} alt="QR code for the verified practical certificate" width="160" height="160"/>}<p><small>Verification ID · {row.award.code}</small></p></>:
+      staff&&row.qualifiedParts>=2?<button disabled={busy} onClick={()=>onSign(row.learner)}>Sign practical readiness</button>:<p>{row.qualifiedParts>=2?'Ready for trainer sign-off':'Complete another part independently to qualify.'}</p>}
+    <details><summary>Evidence in this passport</summary><p>Recorded decisions, selected supports, hint use, feedback and results remain visible in each attempt below. The certificate confirms performance in this simplified exercise.</p></details>
+  </section>;
+}
 function SupportLesson({onPlay}){
   const player = useRef(null);
   useEffect(() => {
@@ -36,16 +49,18 @@ function Evidence({row}){
 function Inspector({row,staff,send}){
   const job=geometry(row.variant);
   const [draft,setDraft]=useState([]);
+  const [replay,setReplay]=useState(null);
   const [layer,setLayer]=useState(job.height);
   const [angle,setAngle]=useState(-30);
   const [tilt,setTilt]=useState(-22);
   const editing=!row.finished && !staff;
-  const marks=row.finished?row.marks:draft;
+  const marks=replay ?? (row.finished?row.marks:draft);
   const uncovered=inspect(job,marks,layer);
   const showFault=Boolean(row.finished || row.hinted);
   function toggle(x,z){
     const k=x+','+z;
-    if(editing)setDraft(old=>old.includes(k)?old.filter(v=>v!==k):[...old,k]);
+    if(replay!==null)setReplay(old=>old.includes(k)?old.filter(v=>v!==k):[...old,k]);
+    else if(editing)setDraft(old=>old.includes(k)?old.filter(v=>v!==k):[...old,k]);
   }
   return <><h3>{row.name}</h3><p>Support the underside of the projecting feature. Select each plate cell that needs a pillar. Rotate the part or scrub the layers to inspect its cross section.</p>
     <div className="sp-layout"><div className="ps-view"><div className="ps-viewport"><div className="ps-world" style={{transform:`rotateX(${tilt}deg) rotateY(${angle}deg)`}}>
@@ -65,9 +80,12 @@ function Inspector({row,staff,send}){
     <div><label>Layer {layer+1} of {job.height+1}<input aria-label="Inspection layer" type="range" min="0" max={job.height} value={layer} onChange={e=>setLayer(+e.target.value)}/></label>
     <div className="sp-grid">{coords.map(({x,z})=>{
       const k=x+','+z,solid=job.cells.some(c=>c.x===x && c.z===z && c.y===layer);
-      return <button key={k} disabled={!editing} aria-label={'Plate '+k} aria-pressed={marks.includes(k)} className={solid?'occupied':''} onClick={()=>toggle(x,z)}>{marks.includes(k)?'●':solid?'▪':'·'}</button>;
+      return <button key={k} disabled={!editing&&replay===null} aria-label={'Plate '+k} aria-pressed={marks.includes(k)} className={solid?'occupied':''} onClick={()=>toggle(x,z)}>{marks.includes(k)?'●':solid?'▪':'·'}</button>;
     })}</div><small>Top view · square = part at this layer · dot = selected pillar</small></div></div>
     {showFault && <p>{uncovered.length} uncovered cells at this layer. Amber shows material extending beyond the layer below in this simplified model.</p>}
+    {row.finished&&<section className="sp-replay"><h4>Decision replay</h4><p>Recorded result · {row.result.missed} missed · {row.result.extra} extra</p>
+      {replay===null?<button onClick={()=>setReplay([...row.marks])}>Explore another decision</button>:<><p role="status">What-if result · {evaluate(job,replay).missed} missed · {evaluate(job,replay).extra} extra · {evaluate(job,replay).met?'Pass':'Needs practice'}</p><p>Choose plate cells to see how the exercise score changes. The recorded attempt stays unchanged.</p><button onClick={()=>setReplay([...row.marks])}>Reset choices</button><button onClick={()=>setReplay(null)}>Close replay</button></>}
+    </section>}
     {editing && <section><h4>Layer inspection · browser simulation</h4>
       {row.observations?.some(o=>o.kind==='inspection')?<p>First inspection saved.</p>:<><p>Before adding pillars, does layer {layer+1} need support under the exercise rule?</p>
       {['needs-support','self-supported'].map(choice=><button key={choice} onClick={()=>send('observation',{id:row.id,kind:'inspection',layer,decision:choice})}>{choice==='needs-support'?'Needs support':'Self-supported'}</button>)}</>}
@@ -83,6 +101,11 @@ export default function SpatialLab({batch,staff}){
     try{const r=await api('/practical/spatial/'+action,{method:'POST',body:{batchId:batch,...body}});setRows(r);if(action==='start')setId(r[0].id)}
     catch(e){setError(e.message)}finally{setBusy(false)}
   }
+  async function sign(learner){
+    setBusy(true);setError('');
+    try{await api('/tools/practical-award',{method:'POST',body:{batch,learner}});setRows(await api('/practical/spatial?batchId='+encodeURIComponent(batch)))}
+    catch(e){setError(e.message)}finally{setBusy(false)}
+  }
   const row=rows.find(r=>r.id===id) || rows[0];
   const previous=row && rows.slice(rows.indexOf(row)+1).find(r=>r.finished && r.learner===row.learner && r.variant!==row.variant);
   return <section className="surface"><h2>Spatial assessment</h2><p>Inspect a part and place its supports. Each attempt uses a different job from the previous one.</p>
@@ -90,7 +113,7 @@ export default function SpatialLab({batch,staff}){
     {!staff && <button onClick={()=>send('start')}>{rows.some(r=>!r.finished)?'Resume assessment':rows[0]?.coach?'Practise on '+rows[0].coach.nextPart:'Start spatial assessment'}</button>}
     {rows.length>0 && <label>Attempt<select value={row.id} onChange={e=>setId(e.target.value)}>{rows.map(r=><option key={r.id} value={r.id}>{r.learnerName} · {r.name} · {new Date(r.started).toLocaleString()}</option>)}</select></label>}
     {previous?.feedback && !row.finished && <p>Trainer feedback from {previous.name}: {previous.feedback}</p>}
-    {row && <Inspector key={row.id} row={row} staff={staff} send={send}/>}
+    {row && <><ReadinessPassport row={row} staff={staff} onSign={sign} busy={busy}/><Inspector key={row.id} row={row} staff={staff} send={send}/></>}
     {staff && !rows.length && <p>Learner attempts appear here after a learner starts this assessment.</p>}
     {staff && row?.finished && !row.feedback && <form onSubmit={e=>{e.preventDefault();send('review',{id:row.id,note:new FormData(e.currentTarget).get('note')})}}><label>Coaching feedback<input required maxLength={1200} name="note"/></label><button>Save feedback</button></form>}
     {previous && row.finished && <><h3>Performance across parts</h3><p>{row.learnerName} · {previous.name} → {row.name}. {row.result.met && !row.hinted && !previous.result.met ? "Passed a different part independently after an earlier placement error." : "Compare placement accuracy and hint use below."}</p><div className="sp-layout"><div>Previous attempt<Evidence row={previous}/></div><div>Current attempt<Evidence row={row}/></div></div></>}
