@@ -4,6 +4,7 @@ import {ResponsiveContainer,LineChart,Line,XAxis,YAxis,CartesianGrid,Tooltip} fr
 import {api,readAttachment} from './api';
 import {duration} from './data';
 import Messages,{useInboxUnread} from './Messages';
+import StudyStudio from './StudyStudio';
 import CourseVideo from './CourseVideo';
 import LearnerProgress from './LearnerProgress';
 import LearningHome from './LearningHome';
@@ -12,10 +13,10 @@ import TrainingWorkspace from './TrainingWorkspace';
 import LearningDesk,{CourseSaveButton} from './LearningDesk';
 import {motion} from 'motion/react';
 
-const navigation=[['home','My learning',Home],['courses','Courses',BookOpen],['assessments','Assessments',SquareCheck],['progress','Progress',ChartNoAxesColumn],['training','My batch',CalendarDays],['desk','My desk',Bookmark],['messages','Messages',MessageSquare]];
+const navigation=[['home','My learning',Home],['courses','Courses',BookOpen],['assessments','Assessments',SquareCheck],['progress','Progress',ChartNoAxesColumn],['training','My batch',CalendarDays],['desk','My desk',Bookmark],['studio','Study studio',Clock],['messages','Messages',MessageSquare]];
 const Meter=({value,max,label})=><progress value={value} max={max} aria-label={label}/>;
 export default function TraineePortal({user,onLogout,initialData=null}){
- const [data,setData]=useState(initialData),[error,setError]=useState(''),[page,setPage]=useState('home'),[courseId,setCourseId]=useState(null),[lessonIndex,setLessonIndex]=useState(0),[tab,setTab]=useState('Overview'),[query,setQuery]=useState(''),[menu,setMenu]=useState(null),[mobile,setMobile]=useState(false),[filter,setFilter]=useState('All courses'),[toast,setToast]=useState(''),[busy,setBusy]=useState(false),[draftNotes,setDraftNotes]=useState({}),[quiz,setQuiz]=useState(null),[answers,setAnswers]=useState([]),[question,setQuestion]=useState(0),[result,setResult]=useState(null),[leave,setLeave]=useState(null),[assignmentId,setAssignmentId]=useState(null),[response,setResponse]=useState(''),[file,setFile]=useState(null),[removeAttachment,setRemoveAttachment]=useState(false);
+ const [data,setData]=useState(initialData),[error,setError]=useState(''),[page,setPage]=useState(()=>typeof sessionStorage!=='undefined'&&sessionStorage.getItem('learnspace-batch')?'studio':'home'),[courseId,setCourseId]=useState(null),[lessonIndex,setLessonIndex]=useState(0),[tab,setTab]=useState('Overview'),[query,setQuery]=useState(''),[menu,setMenu]=useState(null),[mobile,setMobile]=useState(false),[filter,setFilter]=useState('All courses'),[toast,setToast]=useState(''),[busy,setBusy]=useState(false),[draftNotes,setDraftNotes]=useState({}),[quiz,setQuiz]=useState(null),[answers,setAnswers]=useState([]),[question,setQuestion]=useState(0),[result,setResult]=useState(null),[leave,setLeave]=useState(null),[assignmentId,setAssignmentId]=useState(null),[response,setResponse]=useState(''),[file,setFile]=useState(null),[removeAttachment,setRemoveAttachment]=useState(false);
  const [unread,setUnread]=useInboxUnread();
  const [trainingTab,setTrainingTab]=useState('sessions');
  const refresh=useCallback(async()=>{const value=await api('/workspace');setData(value);setError('');return value},[]);
@@ -41,7 +42,7 @@ export default function TraineePortal({user,onLogout,initialData=null}){
  const logout=()=>run(onLogout);
  const downloadNotes=()=>{const blob=new Blob([`${course.title}\n${lesson.title}\n\n${lesson.content}`],{type:'text/plain'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='lesson-notes.txt';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
  const active=page==='lesson'?'courses':['assignment','quiz','result'].includes(page)?'assessments':page;
- return <div className="app-shell"><a className="skip" href="#content">Skip to content</a><WorkspaceHeader {...{navigation,active,go,open,menu,setMenu,mobile,setMobile,query,setQuery}} matches={courses.filter(c=>c.title.toLowerCase().includes(query.toLowerCase()))} user={user} onLogout={logout} assessments={assessments} assignments={assignments} training={data?.training} unreadMessages={unread}/><main id="content" tabIndex={-1}>
+ return <div className="app-shell"><a className="skip" href="#content">Skip to content</a><WorkspaceHeader {...{navigation,active,go,open,menu,setMenu,mobile,setMobile,query,setQuery}} matches={courses.filter(c=>c.title.toLowerCase().includes(query.toLowerCase()))} user={user} onLogout={logout} assessments={assessments} assignments={assignments} training={data?.training} unreadMessages={unread}/><main id="content" tabIndex={-1}><StudyStudio user={user} visible={page==='studio'}/>
  {!data?(error?<section className="surface empty"><h1>Could not open your workspace.</h1><p role="alert">{error}</p><button className="button primary" onClick={()=>refresh().catch(e=>setError(e.message))}>Try again</button></section>:<div className="boot-screen inline"><p>Loading your learning…</p></div>):<motion.div className="workspace-view" key={page} initial={{opacity:.8}} animate={{opacity:1}} transition={{duration:.16}}>
  {page==='home'&&data.training&&(data.training.summary.upcoming>0||data.training.summary.openPlans>0||data.training.summary.unreadAnnouncements>0)&&<section className="training-home-banner"><div><CalendarDays size={23}/><div><strong>Stay connected to your batch.</strong><p>{data.training.summary.upcoming} upcoming sessions · {data.training.summary.openPlans} open plans · {data.training.summary.unreadAnnouncements} unread updates</p></div></div><button className="text-link" onClick={()=>go('training')}>Open my batch</button></section>}
  {page==='messages'&&<Messages user={user} onUnread={setUnread}/>}

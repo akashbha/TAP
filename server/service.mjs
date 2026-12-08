@@ -37,7 +37,7 @@ export function submissionAccess(db,user,id){
  learnerAccess(db,user,submission.user_id);assignmentAccess(db,user,submission.assignment_id);return submission;
 }
 export function serializeCourse(db,user,course){
- const modules=db.prepare('SELECT * FROM modules WHERE course_id=? ORDER BY position').all(course.id).map(module=>({...module,lessons:db.prepare('SELECT * FROM lessons WHERE module_id=? ORDER BY position').all(module.id).map(l=>{const asset=db.prepare('SELECT id,subtitle_path,file_size FROM media_assets WHERE lesson_id=?').get(l.id);return {...l,...(asset?{localMedia:true,subtitle_url:asset.subtitle_path?`/api/media/${asset.id}/captions.vtt`:'',video_bytes:asset.file_size}:{})}})}));
+ const modules=db.prepare('SELECT * FROM modules WHERE course_id=? ORDER BY position').all(course.id).map(module=>({...module,lessons:db.prepare('SELECT l.*,r.provider,r.lecture_title,r.lecture_url,r.source_url FROM lessons l LEFT JOIN lecture_references r ON r.lesson_id=l.id WHERE l.module_id=? ORDER BY l.position').all(module.id).map(l=>{const asset=db.prepare('SELECT id,subtitle_path,file_size FROM media_assets WHERE lesson_id=?').get(l.id);return {...l,...(asset?{localMedia:true,subtitle_url:asset.subtitle_path?`/api/media/${asset.id}/captions.vtt`:'',video_bytes:asset.file_size}:{})}})}));
  return {...course,canEdit:user.role==='admin'||course.owner_id===user.id,published:Boolean(course.published),moduleItems:modules,modules:modules.map(m=>[m.title,...m.lessons.map(l=>l.title)]),lessonItems:modules.flatMap(m=>m.lessons),total:modules.reduce((n,m)=>n+m.lessons.length,0)};
 }
 export function userCourses(db,user){

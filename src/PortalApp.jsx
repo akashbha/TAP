@@ -1,6 +1,8 @@
 import React,{useEffect,useState,lazy,Suspense} from 'react';
 import {BookOpen,ShieldCheck,GraduationCap,Users,Eye,EyeOff,LogIn,AlertCircle} from 'lucide-react';
 import {api,setCsrf} from './api';
+import {Assistant} from './Discovery';
+import './study.css';
 import LandingPage from './LandingPage';
 import {routeForPath} from './routes';
 import AppearanceControl from './AppearanceControl';
@@ -24,10 +26,10 @@ export function App(){
  useEffect(()=>{void restore();api('/public-config').then(config=>setDemo(config.demoMode)).catch(()=>{});const expire=()=>{setUser(null);setCsrf('');navigate('/login',true)};window.addEventListener('session-expired',expire);return()=>window.removeEventListener('session-expired',expire)},[]);
  const logout=async()=>{await api('/auth/logout',{method:'POST'});setCsrf('');setUser(null);navigate('/')};
  useEffect(()=>{if(!checking&&route==='app'&&!user)navigate('/login',true);if(!checking&&route==='login'&&user)navigate('/app',true)},[checking,route,user]);
- if(route==='landing')return <LandingPage user={user} onEnter={()=>navigate(user?'/app':'/login')}/>;
+ if(route==='landing')return <><LandingPage user={user} onEnter={()=>navigate(user?'/app':'/login')}/><Assistant key={user?.id||'guest'} user={user}/></>;
  if(checking)return <div className="boot-screen"><BookOpen size={35}/><p>Opening your workspace…</p></div>;
  if(!user)return <Login connection={connection} demo={demo} retry={restore} onHome={()=>navigate('/')} onLogin={data=>{setCsrf(data.csrf);setUser(data.user);navigate('/app',true)}}/>;
- return <Suspense fallback={<div className="boot-screen"><BookOpen size={35}/><p>Opening your workspace…</p></div>}>{user.role==='trainee'?<TraineePortal user={user} onLogout={logout}/>:<StaffPortal user={user} onLogout={logout}/>}</Suspense>;
+ return <Suspense fallback={<div className="boot-screen"><BookOpen size={35}/><p>Opening your workspace…</p></div>}>{user.role==='trainee'?<TraineePortal user={user} onLogout={logout}/>:<StaffPortal user={user} onLogout={logout}/>}<Assistant key={user.id} user={user}/></Suspense>;
 
 }
 function Login({onLogin,connection,retry,demo,onHome}){

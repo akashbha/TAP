@@ -1,10 +1,26 @@
 import {createReadStream} from 'node:fs';
 import {readFile,stat} from 'node:fs/promises';
+import {movieDuration} from './mp4-duration.mjs';
 import {pipeline} from 'node:stream/promises';
 import {courseAccess,role} from './service.mjs';
 import {requireValue,HttpError} from './security.mjs';
 export async function mediaRoute(db,{user,method,path,body,now}){
  let match;
+ if((method==='PUT'||method==='GET')&&(match=path.match(/^\/api\/lessons\/([^/]+)\/watch$/))){
+  role(user,'trainee');const lesson=db.prepare('SELECT m.course_id,l.video_url FROM lessons l JOIN modules m ON m.id=l.module_id WHERE l.id=?').get(match[1]);
+  requireValue(lesson?.video_url,404,'Video unavailable.');courseAccess(db,user,lesson.course_id);
+  const key=[user.id,match[1]];
+  db.prepare('INSERT OR IGNORE INTO watch_credit VALUES(?,?,0,0,?)').run(...key,now);
+  const row=db.prepare('SELECT * FROM watch_credit WHERE user_id=? AND lesson_id=?').get(...key);
+  if(method==='GET')return {status:200,body:{frontier:row.frontier}};
+  const {frontier,duration}=body;
+  if(!row.duration){const asset=db.prepare('SELECT source_path FROM media_assets WHERE lesson_id=?').get(match[1]);if(asset){const actual=await movieDuration(asset.source_path).catch(()=>null);requireValue(actual&&Math.abs(actual-duration)<.5,409,'The local video duration could not be verified.');}}
+  requireValue(Number.isFinite(duration)&&duration>0&&duration<=86400&&Number.isFinite(frontier)&&frontier>=0&&frontier<=duration+.05,400,'Invalid video coverage.');
+  requireValue(!row.duration||Math.abs(row.duration-duration)<.25,409,'Video duration changed. Reload the lesson.');
+  requireValue(frontier<=row.frontier+Math.min(40,(now-row.updated)/1000*2+.5),409,'Play the video from the last watched point.');
+  db.prepare('UPDATE watch_credit SET frontier=max(frontier,?),duration=?,updated=? WHERE user_id=? AND lesson_id=?').run(frontier,duration,now,...key);
+  return {status:200,body:{frontier:Math.max(row.frontier,frontier)}};
+ }
  if(['GET','HEAD'].includes(method)&&(match=path.match(/^\/api\/media\/([a-zA-Z0-9-]+)(\/captions\.vtt)?$/))){
   const asset=db.prepare('SELECT a.*,m.course_id FROM media_assets a JOIN lessons l ON l.id=a.lesson_id JOIN modules m ON m.id=l.module_id WHERE a.id=?').get(match[1]);requireValue(asset,404,'Video not found.');courseAccess(db,user,asset.course_id);
   if(match[2]){requireValue(asset.subtitle_path,404,'Captions are not available.');let text;try{text=await readFile(asset.subtitle_path,'utf8')}catch{throw new HttpError(404,'Caption file is unavailable.')}return {status:200,body:'WEBVTT\n\n'+text.replace(/^\uFEFF/,'').replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g,'$1.$2'),headers:{'Content-Type':'text/vtt; charset=utf-8'}};}
