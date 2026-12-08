@@ -13,10 +13,17 @@ function present(row){
 export function spatial(db,{user,body,method,path,now,url}){
   const batch=method==='GET'?url.searchParams.get('batchId'):body.batchId;
   batchAccess(db,user,batch);
-  const withEvidence = row => ({
-    ...present(row),
-    observations: db.prepare('SELECT kind,layer,decision,recorded FROM spatial_observations WHERE run_id=? ORDER BY recorded').all(row.id)
-  });
+  const withEvidence = row => {
+    const completed = db.prepare('SELECT variant,marks FROM spatial_runs WHERE batch=? AND learner=? AND finished IS NOT NULL AND hinted=0').all(batch,row.learner);
+    const qualifiedParts = new Set(completed.filter(run => evaluate(geometry(run.variant),JSON.parse(run.marks)).met).map(run => run.variant)).size;
+    const award = db.prepare('SELECT code,holder,title,trainer,issued FROM spatial_awards WHERE batch=? AND learner=?').get(batch,row.learner) || null;
+    return {
+      ...present(row),
+      qualifiedParts,
+      award,
+      observations: db.prepare('SELECT kind,layer,decision,recorded FROM spatial_observations WHERE run_id=? ORDER BY recorded').all(row.id)
+    };
+  };
   const rows=()=>db.prepare(`SELECT r.*,u.name AS learnerName FROM spatial_runs r JOIN users u ON r.learner=u.id
     JOIN enrollments e ON e.user_id=r.learner AND e.batch_id=r.batch WHERE r.batch=? AND (?!='trainee' OR r.learner=?) ORDER BY r.rowid DESC`).all(batch,user.role,user.id);
   if(method==='GET' && path.endsWith('/spatial')) return {status:200,body:rows().map(withEvidence)};
