@@ -28,7 +28,7 @@ test('all three dashboards render real API workspace shapes, including empty lea
    for(const id of ['admin','trainer','trainee-akash']){
     const user=db.prepare('SELECT * FROM users WHERE id=?').get(id),data=workspace(db,user);
     const html=renderToStaticMarkup(React.createElement(user.role==='trainee'?TraineePortal:StaffPortal,{user:data.user,initialData:data,onLogout:()=>{}}));
-    assert.ok(html.includes('Learnspace'));assert.ok(html.includes(user.role==='trainee'?'Your course path':user.role==='admin'?'The whole picture.':'Your cohort, in focus.'));
+    assert.ok(html.includes('TAP'));assert.ok(html.includes(user.role==='trainee'?'Your course path':user.role==='admin'?'The whole picture.':'Your cohort, in focus.'));
     assert.ok(html.includes('Change appearance.'));
     if(user.role==='trainee'){assert.ok(html.includes('My desk'));const desk=renderToStaticMarkup(React.createElement(LearningDesk,{data,onSaveGoal:()=>{},onSaveCourse:()=>{},onOpen:()=>{},go:()=>{},busy:false}));assert.ok(desk.includes('Your weekly rhythm.'));assert.ok(desk.includes('Keep these close.'));assert.ok(desk.includes('UTC'));const saved=renderToStaticMarkup(React.createElement(CourseSaveButton,{course:data.courses[0],saved:true,onSave:()=>{}}));assert.ok(saved.includes('aria-pressed="true"'));}
     if(user.role==='trainer')assert.ok(!html.includes('Activity log'));
@@ -37,7 +37,7 @@ test('all three dashboards render real API workspace shapes, including empty lea
     const training=renderToStaticMarkup(React.createElement(TrainingWorkspace,{data,user:data.user,onRefresh:()=>{}}));assert.ok(training.includes(user.role==='trainee'?'Your batch, connected.':'Keep your people moving.'));assert.ok(training.includes('Excused and unmarked records are excluded'));
     if(user.role!=='trainee'){const reports=renderToStaticMarkup(React.createElement(ReportsExplorer,{data,batchId:'',setBatchId:()=>{}}));assert.ok(reports.includes('Export filtered CSV'));assert.ok(reports.includes('UTC date'));}
    }
-   const landing=renderToStaticMarkup(React.createElement(LandingPage,{onEnter:()=>{}}));assert.ok(landing.includes('Good training.'));assert.ok(landing.includes('Illustrative preview'));assert.ok(landing.includes('Enter Learnspace'));assert.ok(landing.includes('Explore the learning journey'));assert.ok(landing.includes('Change appearance.'));assert.ok(landing.includes('landing-role-panel'));assert.equal((landing.match(/<h1/g)||[]).length,1);
+   const landing=renderToStaticMarkup(React.createElement(LandingPage,{onEnter:()=>{}}));assert.ok(landing.includes('Practise in 3D.'));assert.ok(landing.includes('Illustrative preview'));assert.ok(landing.includes('Try the 3D assessment'));assert.ok(landing.includes('Preview supports'));assert.ok(landing.includes('Change appearance.'));assert.ok(landing.includes('landing-role-panel'));assert.equal((landing.match(/<h1/g)||[]).length,1);
    const empty=renderToStaticMarkup(React.createElement(LearningHome,{courses:[],progress:{},attempts:[],user:{name:'New learner'},go:()=>{},open:()=>{}}));
    assert.ok(empty.includes('Your learning starts here.'));
   }finally{db.close()}

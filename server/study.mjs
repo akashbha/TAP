@@ -77,8 +77,8 @@ export function studyRoute(db,user,method,path,body,now){
   const c=courseAccess(db,user,body.course);
   if(path.endsWith('/feedback')){run('INSERT INTO course_feedback VALUES(?,?,?,?,?) ON CONFLICT(user_id,course_id) DO UPDATE SET rating=excluded.rating,comment=excluded.comment,updated=excluded.updated',user.id,c.id,integer(body.rating,'Rating',1,5),string(body.comment??'','Feedback',{min:0,max:2000}),now);return {ok:true}}
   requireValue(requirements(db,user,c.id).eligible,409,'Complete all lessons and pass the published assessments first.');
-  run('INSERT OR IGNORE INTO certificates VALUES(?,?,?,?)',randomUUID(),user.id,c.id,now);
-  return {...get('SELECT id,issued FROM certificates WHERE user_id=? AND course_id=?',user.id,c.id),name:user.name,title:c.title};
+  run('INSERT OR IGNORE INTO study_certificates VALUES(?,?,?,?)',randomUUID(),user.id,c.id,now);
+  return {...get('SELECT id,issued FROM study_certificates WHERE user_id=? AND course_id=?',user.id,c.id),name:user.name,title:c.title};
  }
  return null;
 }

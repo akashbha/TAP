@@ -51,6 +51,7 @@ export async function seedDemo(db){
   db.prepare('INSERT INTO attendance VALUES(?,?,?,?,?,?)').run('demo-session-past','trainee-akash','present','Demo attendance record.','trainer',now-86400000);
   db.prepare('INSERT INTO announcements VALUES(?,?,?,?,?,?,?)').run('demo-update','december','Demo: your next practice session','This is a fictional batch update. Review your course notes before the next workshop.','normal','trainer',now);
   db.prepare('INSERT INTO learning_plans(id,user_id,course_id,created_by,title,instructions,target_score,due_on,created_at) VALUES(?,?,?,?,?,?,?,?,?)').run('demo-plan','trainee-akash','data','trainer','Demo: explain your first three checks','Review the data quality lesson and write a short explanation of your checks.',null,due,now);
+  db.prepare('INSERT OR IGNORE INTO practical_labs VALUES(?,?,?)').run('december','trainer',now);
   db.prepare('INSERT INTO audit_logs(actor_id,action,entity_type,entity_id,details) VALUES(?,?,?,?,?)').run('admin','demo.seeded','system','initial',JSON.stringify({notice:'All initial records are fictional demo data.'}));
  });
  return true;

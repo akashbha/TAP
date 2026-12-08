@@ -169,3 +169,31 @@ Admins can contact all active accounts; trainers can contact admins, other train
 ## Verification for version 1.3
 
 50 automated tests passed, including actual HTTP byte-range/HEAD/caption serving, playback privacy, natural/idempotent import, message scope/receipts/pagination/send limits and the existing full learning workflow. The production frontend builds successfully. Browser checks covered the first real Docker clip (play, seek, pause, save and resume), two-way demo chat with unread/read receipts, batch-discussion opening and mobile/desktop layouts. Other video codecs/content have not each been played through. Original client content and production deployment remain separate from this local demonstration.
+
+## Practical lab and local DevOps course archive
+
+Open **Practical lab** from a role dashboard. A trainer enables a batch.
+A trainee follows a prototype job ticket and records four print-preparation
+decisions. The timeline preserves choices and hints. A subsequent run uses
+the next of three part variants. Staff can record feedback or approve a
+fully correct, unassisted run. Approval covers this browser exercise.
+
+Staff can enter station availability and usage. Administrators can attach
+a training evidence reference for the assigned trainer. Utilisation is
+calculated over logged available minutes. Missing usage has no percentage.
+The experimental estimate uses prior completed runs. Its logistic regression
+benchmark uses separate simulated learners for training and testing. Run
+`node scripts/train-practice-model.mjs` to regenerate the model.
+
+For the December demonstration database, import the Downloads archive with
+Python 3 and Node 24 from the repository root, after running npm run setup:
+
+```powershell
+python scripts/extract-course-media.py "$env:USERPROFILE/Downloads/devops shi.zip" ../devops-library
+node server/import-courses.mjs --root ../devops-library --owner trainer --batches december
+```
+
+This archive contains 144 video lessons and 144 subtitle files across 20
+modules. The earlier 147-lesson inventory describes a separate collection.
+Extracted media is external to the Git repository and must remain available
+to the Node host. The four imported courses are accessible through Courses.

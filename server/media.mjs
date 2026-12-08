@@ -1,3 +1,4 @@
+import {recordCoverage} from './learning-tools.mjs';
 import {createReadStream} from 'node:fs';
 import {readFile,stat} from 'node:fs/promises';
 import {movieDuration} from './mp4-duration.mjs';
@@ -26,8 +27,9 @@ export async function mediaRoute(db,{user,method,path,body,now}){
   if(match[2]){requireValue(asset.subtitle_path,404,'Captions are not available.');let text;try{text=await readFile(asset.subtitle_path,'utf8')}catch{throw new HttpError(404,'Caption file is unavailable.')}return {status:200,body:'WEBVTT\n\n'+text.replace(/^\uFEFF/,'').replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g,'$1.$2'),headers:{'Content-Type':'text/vtt; charset=utf-8'}};}
   return {status:200,body:null,stream:{path:asset.source_path,type:asset.mime_type}};
  }
- if(method==='PUT'&&(match=path.match(/^\/api\/lessons\/([^/]+)\/playback$/))){role(user,'trainee');const lesson=db.prepare('SELECT l.id,m.course_id FROM lessons l JOIN modules m ON m.id=l.module_id WHERE l.id=?').get(match[1]);requireValue(lesson,404,'Lesson not found.');courseAccess(db,user,lesson.course_id);
+ if(method==='PUT'&&(match=path.match(/^\/api\/lessons\/([^/]+)\/playback$/))){role(user,'trainee');const lesson=db.prepare('SELECT l.id,l.video_url,m.course_id FROM lessons l JOIN modules m ON m.id=l.module_id WHERE l.id=?').get(match[1]);requireValue(lesson,404,'Lesson not found.');courseAccess(db,user,lesson.course_id);
   const position=body.position,duration=body.duration;requireValue(Number.isFinite(position)&&Number.isFinite(duration)&&position>=0&&duration>0&&duration<=86400&&position<=duration+1,400,'Send a valid playback position and duration.');
+  recordCoverage(db,user.id,lesson,duration,body.ranges);
   db.prepare('INSERT INTO lesson_playback(user_id,lesson_id,position_seconds,duration_seconds,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(user_id,lesson_id) DO UPDATE SET position_seconds=excluded.position_seconds,duration_seconds=excluded.duration_seconds,updated_at=excluded.updated_at').run(user.id,lesson.id,Math.min(position,duration),duration,now);return {status:200,body:{ok:true}};
  }
  return null;
