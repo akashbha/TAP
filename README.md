@@ -2,6 +2,18 @@
 
 A three-role learning platform built with React 19, a Node.js 24 HTTP API and SQLite. The approved warm ivory/orange/pastel design supports light, dark and System appearance. A new public landing page introduces the platform with original course artwork, a keyboard-accessible three-role preview, feature accordion, workflow, role explanations and FAQs. Admin and trainer have their own management dashboards. Authentication, permissions, progress, assessments, files and grading use the backend database.
 
+## Computer science learning tracks
+
+The demo launcher adds SQL & Databases, Data Structures & Algorithms, and Operating Systems to the December cohort on first run. Each track has three original Learnspace practice lessons and a five-question checkpoint (80% to pass). The nine optional lectures play inline through the official YouTube embedded player. Provider links are available if a network or provider blocks an embed. External viewing is not measured. Certificates are issued by Learnspace.
+
+For a client database, run `node --env-file-if-exists=.env server/import-cs-tracks.mjs OWNER_ID [BATCH_ID]` once. Without a batch, assign the published courses later through the admin dashboard. Repeat imports preserve course edits, assignments and learner progress.
+
+## Study studio and course discovery (1.4)
+
+Browse published courses by category and request a seat in an upcoming batch. Administrators review requests and configure the WhatsApp support number in Learning records. The content-search assistant uses published catalog data, scoped progress and available lesson notes or caption excerpts. It runs locally without an external model key.
+
+Study studio includes a visible-tab focus timer, UTC learning streaks, batch lesson rankings, a monthly agenda, course feedback, attendance-independent sign-in history and printable HTML certificates. Trainers can set assessment deadlines in Learning records. Certificates require all lessons and all published assessments. Existing lesson completions remain valid. New video completions require continuous playback coverage. Native playback pauses when the tab becomes hidden. Local MP4 durations are checked against the file. External video duration and tab visibility depend on browser reporting.
+
 ## Quick start on Windows
 
 The delivery archive includes the compiled frontend. Install **Node.js 24 or newer**, extract the complete folder, and double-click **Start-Learnspace.cmd**. It creates a fictional demonstration database only if the default database is absent and starts the application. Open `http://127.0.0.1:4173/` for the public landing page. `/login` opens sign-in and `/app` opens the authenticated dashboard. Keep the terminal open while using it; Ctrl+C stops the server.
@@ -157,3 +169,31 @@ Admins can contact all active accounts; trainers can contact admins, other train
 ## Verification for version 1.3
 
 50 automated tests passed, including actual HTTP byte-range/HEAD/caption serving, playback privacy, natural/idempotent import, message scope/receipts/pagination/send limits and the existing full learning workflow. The production frontend builds successfully. Browser checks covered the first real Docker clip (play, seek, pause, save and resume), two-way demo chat with unread/read receipts, batch-discussion opening and mobile/desktop layouts. Other video codecs/content have not each been played through. Original client content and production deployment remain separate from this local demonstration.
+
+## Practical lab and local DevOps course archive
+
+Open **Practical lab** from a role dashboard. A trainer enables a batch.
+A trainee follows a prototype job ticket and records four print-preparation
+decisions. The timeline preserves choices and hints. A subsequent run uses
+the next of three part variants. Staff can record feedback or approve a
+fully correct, unassisted run. Approval covers this browser exercise.
+
+Staff can enter station availability and usage. Administrators can attach
+a training evidence reference for the assigned trainer. Utilisation is
+calculated over logged available minutes. Missing usage has no percentage.
+The experimental estimate uses prior completed runs. Its logistic regression
+benchmark uses separate simulated learners for training and testing. Run
+`node scripts/train-practice-model.mjs` to regenerate the model.
+
+For the December demonstration database, import the Downloads archive with
+Python 3 and Node 24 from the repository root, after running npm run setup:
+
+```powershell
+python scripts/extract-course-media.py "$env:USERPROFILE/Downloads/devops shi.zip" ../devops-library
+node server/import-courses.mjs --root ../devops-library --owner trainer --batches december
+```
+
+This archive contains 144 video lessons and 144 subtitle files across 20
+modules. The earlier 147-lesson inventory describes a separate collection.
+Extracted media is external to the Git repository and must remain available
+to the Node host. The four imported courses are accessible through Courses.

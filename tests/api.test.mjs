@@ -39,12 +39,46 @@ test('server grades answers, ignores forged scores and refuses duplicate or fore
 test('lesson completion is ordered, idempotent and notes are per user and lesson',async()=>{const f=await fixture();try{
  const w=(await f.request(f.trainee,'GET','/api/workspace')).body,lessons=w.courses.find(c=>c.id==='data').lessonItems;
  assert.equal((await f.request(f.trainee,'POST',`/api/lessons/${lessons[9].id}/complete`)).status,409);
- assert.equal((await f.request(f.trainee,'POST',`/api/lessons/${lessons[7].id}/complete`)).status,200);
+ const video='/api/lessons/'+lessons[7].id;
+ assert.equal((await f.request(f.trainee,'POST',video+'/complete')).status,409);
+ await f.request(f.trainee,'GET',video+'/watch');
+ assert.equal((await f.request(f.trainee,'PUT',video+'/watch',{duration:20,frontier:20})).status,409);
+ f.advance(20000);
+ assert.equal((await f.request(f.trainee,'PUT',video+'/watch',{duration:20,frontier:20})).status,200);
+ assert.equal((await f.request(f.trainee,'POST',video+'/complete')).status,200);
  await f.request(f.trainee,'POST',`/api/lessons/${lessons[7].id}/complete`);
  assert.equal((await f.request(f.trainee,'GET','/api/workspace')).body.progress.data,8);
  await f.request(f.trainee,'PUT',`/api/lessons/${lessons[7].id}/notes`,{content:'Check the source date format.'});
  const refreshed=(await f.request(f.trainee,'GET','/api/workspace')).body;assert.equal(refreshed.notes[lessons[7].id],'Check the source date format.');assert.equal(Object.keys((await f.request(f.other,'GET','/api/workspace')).body.notes).length,0);
 }finally{f.db.close()}});
+test('study tools preserve enrollment scope, elapsed focus time, feedback and sign-outs',async()=>{
+ const f=await fixture();
+ try{
+  const study=(who,method='GET',suffix='',body)=>f.request(who,method,'/api/study'+suffix,body);
+  const learner=(await study(f.trainee)).body;
+  assert.equal(learner.boards.length,1);
+  assert.equal(learner.boards[0].entries.length,6);
+  const session=(await study(f.trainee,'POST','/focus',{})).body;
+  f.advance(5000);
+  assert.equal((await study(f.trainee,'POST','/focus',{id:session.id,seconds:15})).body.seconds,5);
+  assert.equal((await study(f.other,'POST','/focus',{id:session.id,seconds:10})).status,404);
+  assert.equal((await study(f.trainee,'POST','/certificate',{course:'data'})).status,409);
+  assert.equal((await study(f.trainee,'POST','/feedback',{course:'data',rating:4,comment:'Useful labs'})).status,200);
+  assert.equal((await study(f.trainer)).body.feedback[0].comment,'Useful labs');
+  assert.equal((await study(f.other,'POST','/feedback',{course:'data',rating:4,comment:''})).status,403);
+  f.db.prepare("UPDATE batches SET starts_on='2099-01-01' WHERE id='january'").run();
+  assert.ok((await f.request(null,'GET','/api/discovery')).body.batches.some(b=>b.id==='january'));
+  assert.equal((await study(f.trainee,'POST','/request',{batch:'january'})).body.status,'pending');
+  const r=(await study(f.admin)).body.requests[0];
+  assert.equal((await study(f.admin,'POST','/decision',{batch:r.batch_id,learner:r.user_id,status:'approved'})).status,200);
+  assert.equal((await study(f.trainee)).body.boards.length,2);
+  f.db.prepare("INSERT OR IGNORE INTO completions(user_id,lesson_id) SELECT ?,l.id FROM lessons l JOIN modules m ON l.module_id=m.id WHERE m.course_id='data'").run(r.user_id);
+  const cert=(await study(f.trainee,'POST','/certificate',{course:'data'})).body;
+  assert.ok(cert.id);assert.equal((await study(f.trainee,'POST','/certificate',{course:'data'})).body.id,cert.id);
+  await f.request(f.trainee,'POST','/api/auth/logout');
+  assert.ok((await study(f.admin)).body.history.some(h=>h.ended&&h.status==='Signed out'));
+ }finally{f.db.close()}
+});
 test('assignments persist files, enforce visibility and store trainer grades',async()=>{const f=await fixture();try{
  const sent=await f.request(f.trainee,'PUT','/api/assignments/dataset-exploration/submission',{response:'Inspect and validate.',file:{name:'notes.txt',base64:Buffer.from('My assignment').toString('base64')}});assert.equal(sent.status,200);
  assert.equal((await f.request(f.other,'GET',`/api/submissions/${sent.body.id}/file`)).status,403);
@@ -142,3 +176,32 @@ test('send limits, current contact access and deactivated accounts protect priva
  f.advance(61000);assert.equal((await f.request(f.trainee,'POST',base+'/messages',{text:'After a minute',clientId:'rate-later'})).status,201);
  f.db.prepare("UPDATE users SET active=0 WHERE id='trainer'").run();assert.equal((await f.request(f.trainee,'GET',base+'/messages')).status,403);
 }finally{f.db.close()}});
+test('coverage, sign-off, public verification and course evidence',async()=>{
+ const f=await fixture();
+ try{
+  const user='trainee-akash',batch='december',course='data';
+  const award=()=>f.request(f.trainer,'POST','/api/tools/award',{batch,course,learner:user});
+  assert.equal((await award()).status,409);
+  assert.equal((await f.request(f.trainee,'POST','/api/tools/award',{batch,course,learner:user})).status,403);
+  assert.equal((await f.request(f.trainer,'POST','/api/tools/practical-award',{batch,learner:user})).status,409);
+  const lessons=f.db.prepare('SELECT l.* FROM lessons l JOIN modules m ON m.id=l.module_id WHERE m.course_id=? ORDER BY m.position,l.position').all(course);
+  for(const l of lessons){
+   if(l.video_url){
+    const watch='/api/lessons/'+l.id+'/watch';
+    await f.request(f.trainee,'GET',watch);
+    f.advance(30000);
+    assert.equal((await f.request(f.trainee,'PUT',watch,{duration:30,frontier:30})).status,200);
+   }
+   if(l.video_url)await f.request(f.trainee,'PUT','/api/lessons/'+l.id+'/playback',{duration:30,position:30,ranges:[[0,30]]});
+   assert.equal((await f.request(f.trainee,'POST','/api/lessons/'+l.id+'/complete')).status,200);
+  }
+  for(const a of f.db.prepare('SELECT id FROM assessments WHERE course_id=? AND published=1').all(course))f.db.prepare('INSERT INTO attempts(id,assessment_id,user_id,started_at,submitted_at,score) VALUES(?,?,?,1,2,100)').run('test-'+a.id,a.id,user);
+  const issued=await award();assert.equal(issued.status,200);
+  const code=issued.body.certs[0].code;
+  assert.equal((await f.request(null,'GET','/api/verify/'+code)).body.holder,issued.body.certs[0].holder);
+  assert.equal((await award()).body.certs[0].code,code);
+  const unsure=await f.request(f.trainee,'POST','/api/tools/ask',{course,question:'zzzxxyy'});
+  assert.deepEqual(unsure.body.hits,[]);
+  assert.equal((await f.request(f.trainee,'GET','/api/push')).body.key.length,87);
+ }finally{f.db.close()}
+});

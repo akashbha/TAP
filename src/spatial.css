@@ -1,0 +1,6 @@
+.sp-layout{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:1.2rem}
+.sp-grid{display:grid;grid-template-columns:repeat(9,1fr);max-width:270px;margin:.5rem 0;gap:2px}
+.lab-work .sp-grid button{aspect-ratio:1;border:1px solid #637980;padding:0;margin:0;background:#edf1f1;color:#20373a;border-radius:3px}
+.lab-work .sp-grid .occupied{background:#78bfaf}
+.lab-work .sp-grid button[aria-pressed=true]{background:#c2a9ec;outline:1px solid #604583}
+.sp-grid button:disabled{opacity:1}.sp-layout .ps-solid{cursor:pointer}

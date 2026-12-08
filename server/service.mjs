@@ -1,6 +1,28 @@
 import {requireValue} from './security.mjs';
 import {trainingData} from './training-data.mjs';
 import {learnerData} from './learner-data.mjs';
+import {assessmentResults, unresolvedAssessments} from '../shared/quiz-results.mjs';
+
+// Used for both list and detail access. Membership and course assignment
+// must coincide in the same batch managed by the requesting trainer.
+const learnerCourses = `
+ SELECT DISTINCT e.user_id, bc.course_id
+ FROM enrollments e
+ JOIN batch_courses bc ON bc.batch_id = e.batch_id
+ JOIN batches b ON b.id = e.batch_id
+ WHERE (? IS NULL OR b.trainer_id = ?)`;
+
+export function requireLearnerCourseAccess(db, user, learnerId, courseId) {
+ if (user.role === 'admin') return;
+ if (user.role === 'trainee') {
+   requireValue(user.id === learnerId, 403, 'This record belongs to another learner.');
+   courseAccess(db, user, courseId);
+   return;
+ }
+ const row = db.prepare(learnerCourses + ' AND e.user_id = ? AND bc.course_id = ? LIMIT 1')
+   .get(user.id, user.id, learnerId, courseId);
+ requireValue(row, 403, 'This record is outside your assigned batches.');
+}
 export const publicUser=user=>({id:user.id,name:user.name,email:user.email,role:user.role,active:Boolean(user.active)});
 export function role(user,...roles){requireValue(roles.includes(user.role),403,'Your role does not allow this action.')}
 export function batchAccess(db,user,id){
@@ -34,10 +56,12 @@ export function assignmentAccess(db,user,id,{edit=false}={}){
 }
 export function submissionAccess(db,user,id){
  const submission=db.prepare('SELECT * FROM submissions WHERE id=?').get(id);requireValue(submission,404,'Submission not found.');
- learnerAccess(db,user,submission.user_id);assignmentAccess(db,user,submission.assignment_id);return submission;
+ const assignment = assignmentAccess(db, user, submission.assignment_id);
+ requireLearnerCourseAccess(db, user, submission.user_id, assignment.course_id);
+ return submission;
 }
 export function serializeCourse(db,user,course){
- const modules=db.prepare('SELECT * FROM modules WHERE course_id=? ORDER BY position').all(course.id).map(module=>({...module,lessons:db.prepare('SELECT * FROM lessons WHERE module_id=? ORDER BY position').all(module.id).map(l=>{const asset=db.prepare('SELECT id,subtitle_path,file_size FROM media_assets WHERE lesson_id=?').get(l.id);return {...l,...(asset?{localMedia:true,subtitle_url:asset.subtitle_path?`/api/media/${asset.id}/captions.vtt`:'',video_bytes:asset.file_size}:{})}})}));
+ const modules=db.prepare('SELECT * FROM modules WHERE course_id=? ORDER BY position').all(course.id).map(module=>({...module,lessons:db.prepare('SELECT l.*,r.provider,r.lecture_title,r.lecture_url,r.source_url FROM lessons l LEFT JOIN lecture_references r ON r.lesson_id=l.id WHERE l.module_id=? ORDER BY l.position').all(module.id).map(l=>{const asset=db.prepare('SELECT id,subtitle_path,file_size FROM media_assets WHERE lesson_id=?').get(l.id);return {...l,...(asset?{localMedia:true,subtitle_url:asset.subtitle_path?`/api/media/${asset.id}/captions.vtt`:'',video_bytes:asset.file_size}:{})}})}));
  return {...course,canEdit:user.role==='admin'||course.owner_id===user.id,published:Boolean(course.published),moduleItems:modules,modules:modules.map(m=>[m.title,...m.lessons.map(l=>l.title)]),lessonItems:modules.flatMap(m=>m.lessons),total:modules.reduce((n,m)=>n+m.lessons.length,0)};
 }
 export function userCourses(db,user){
@@ -69,21 +93,28 @@ export function workspace(db,user,now=Date.now()){
  const enrollments=db.prepare('SELECT * FROM enrollments').all().filter(e=>batchIds.has(e.batch_id));
  const learnerIds=new Set(enrollments.map(e=>e.user_id));
  const users=db.prepare('SELECT id,name,email,role,active,created_at FROM users ORDER BY name').all();
- const allowed=(uid,cid)=>enrollments.some(e=>e.user_id===uid&&db.prepare('SELECT 1 FROM batch_courses WHERE batch_id=? AND course_id=?').get(e.batch_id,cid));
+ const trainerId = user.role === 'admin' ? null : user.id;
+ const assignedCourses = new Map();
+ for (const row of db.prepare(learnerCourses).all(trainerId, trainerId)) {
+   if (!assignedCourses.has(row.user_id)) assignedCourses.set(row.user_id, new Set());
+   assignedCourses.get(row.user_id).add(row.course_id);
+ }
+ const allowed = (uid, cid) => assignedCourses.get(uid)?.has(cid) === true;
  const attempts=db.prepare('SELECT at.*,a.course_id FROM attempts at JOIN assessments a ON a.id=at.assessment_id WHERE at.submitted_at IS NOT NULL ORDER BY at.submitted_at').all().filter(a=>user.role==='admin'||(learnerIds.has(a.user_id)&&allowed(a.user_id,a.course_id))).map(a=>({...serializeAttempt(db,a),name:users.find(u=>u.id===a.user_id)?.name}));
  const submissions=db.prepare('SELECT s.id,s.assignment_id,s.user_id,s.response,s.file_name,s.file_type,s.submitted_at,s.score,s.feedback,s.graded_at,a.course_id,a.title assignment_title,a.max_score FROM submissions s JOIN assignments a ON a.id=s.assignment_id ORDER BY s.submitted_at DESC').all().filter(s=>user.role==='admin'||allowed(s.user_id,s.course_id)).map(s=>({...serializeSubmission(s),name:users.find(u=>u.id===s.user_id)?.name,assignmentTitle:s.assignment_title,maxScore:s.max_score}));
+ const resultsByLearner = assessmentResults(attempts);
  const learners=users.filter(u=>u.role==='trainee'&&(user.role==='admin'||learnerIds.has(u.id))).map(u=>{
   const scores=attempts.filter(a=>a.userId===u.id),latest=scores.at(-1);
   const assigned=courses.filter(c=>allowed(u.id,c.id));
   const courseProgress=assigned.map(c=>({courseId:c.id,total:c.total,completed:db.prepare('SELECT COUNT(*) n FROM completions cp JOIN lessons l ON l.id=cp.lesson_id JOIN modules m ON m.id=l.module_id WHERE cp.user_id=? AND m.course_id=?').get(u.id,c.id).n}));
   const completed=courseProgress.reduce((sum,c)=>sum+c.completed,0);
-  return {...u,batchIds:enrollments.filter(e=>e.user_id===u.id).map(e=>e.batch_id),average:scores.length?Math.round(scores.reduce((n,a)=>n+a.score,0)/scores.length):null,latestScore:latest?.score??null,attemptCount:scores.length,completed,total:assigned.reduce((n,c)=>n+c.total,0),courseProgress};
+  return {...u,batchIds:enrollments.filter(e=>e.user_id===u.id).map(e=>e.batch_id),average:scores.length?Math.round(scores.reduce((n,a)=>n+a.score,0)/scores.length):null,latestScore:latest?.score??null,latestPassScore:latest?.passScore??null,unresolvedCount:unresolvedAssessments(resultsByLearner.get(u.id)).length,attemptCount:scores.length,completed,total:assigned.reduce((n,c)=>n+c.total,0),courseProgress};
  });
  const average=rows=>rows.length?Math.round(rows.reduce((n,a)=>n+a.score,0)/rows.length):null;
  batches.forEach(batch=>{batch.traineeIds=enrollments.filter(e=>e.batch_id===batch.id).map(e=>e.user_id);batch.courseIds=db.prepare('SELECT course_id FROM batch_courses WHERE batch_id=?').all(batch.id).map(c=>c.course_id);const batchAttempts=attempts.filter(a=>batch.traineeIds.includes(a.userId)&&batch.courseIds.includes(a.courseId));batch.average=average(batchAttempts);batch.attemptCount=batchAttempts.length;});
  const trend=[...new Set(attempts.map(a=>new Date(a.submittedAt).toISOString().slice(0,10)))].map(day=>({day,score:average(attempts.filter(a=>new Date(a.submittedAt).toISOString().startsWith(day)))}));
  assessments.forEach(a=>{a.questions=db.prepare('SELECT * FROM questions WHERE assessment_id=? ORDER BY position').all(a.id).map(q=>({id:q.id,prompt:q.prompt,options:JSON.parse(q.options_json),correctIndex:q.correct_index,explanation:q.explanation}));a.canEdit=user.role==='admin'||courses.find(c=>c.id===a.course_id)?.owner_id===user.id;});
  return {user:publicUser(user),courses,assessments,assignments,batches,learners,attempts,submissions,trend,training:trainingData(db,user,now),
-  summary:{trainees:learners.filter(u=>u.active).length,batches:batches.length,courses:courses.length,average:average(attempts),needsAttention:learners.filter(l=>l.latestScore!==null&&l.latestScore<60).length,pendingReviews:submissions.filter(s=>s.score===null).length,attempts:attempts.length},
+  summary:{trainees:learners.filter(u=>u.active).length,batches:batches.length,courses:courses.length,average:average(attempts),needsAttention:learners.filter(l=>l.unresolvedCount>0).length,pendingReviews:submissions.filter(s=>s.score===null).length,attempts:attempts.length},
   ...(user.role==='admin'?{users,audit:db.prepare('SELECT a.*,u.name actor_name FROM audit_logs a LEFT JOIN users u ON u.id=a.actor_id ORDER BY a.id DESC LIMIT 100').all()}:{} )};
 }

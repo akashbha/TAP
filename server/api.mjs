@@ -1,5 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {hashPassword,verifyPassword,token,digest,HttpError,requireValue,string,email,integer,date,videoUrl,csv} from './security.mjs';
+import {requireLearnerCourseAccess} from './service.mjs';
 import {transaction,audit} from './db.mjs';
 import {role,courseAccess,batchAccess,learnerAccess,assessmentAccess,assignmentAccess,submissionAccess,workspace,publicUser,serializeAttempt} from './service.mjs';
 import {trainingRoute} from './training-api.mjs';
@@ -7,7 +8,13 @@ import {learnerRoute} from './learner-api.mjs';
 import {progressDetail} from './analytics.mjs';
 import {messagingRoute} from './messaging.mjs';
 import {mediaRoute} from './media.mjs';
+import {pushRoute} from './push.mjs';
+import {learningTools,covered} from './learning-tools.mjs';
+import {lessonAnswer} from './lesson-answer.mjs';
+import {discovery,studyRoute} from './study.mjs';
 import {sessionCalendar} from './calendar.mjs';
+import {labRoute} from './lab-insights.mjs';
+import {practicalRoute} from './practical.mjs';
 
 const lifetime=24*60*60*1000;
 const dummyHash=hashPassword('nonexistent-account-comparison');
@@ -39,6 +46,7 @@ export function createApi(db,{secureCookies=false,appOrigin='',demoMode=false,cl
     requireValue(headers['sec-fetch-site']!=='cross-site',403,'Cross-site requests are not allowed.');
    }
    if(method==='GET'&&p==='/api/health')return response(200,{status:'ok',database:'connected'});
+   if(method==='GET'&&p==='/api/discovery')return response(200,discovery(db,now));
    if(method==='GET'&&p==='/api/public-config')return response(200,{demoMode});
    if(method==='POST'&&p==='/api/auth/login'){
     const address=email(body.email),password=string(body.password,'Password',{min:1,max:128}),key=`${ip}:${address}`;
@@ -49,20 +57,36 @@ export function createApi(db,{secureCookies=false,appOrigin='',demoMode=false,cl
     if(!valid||!user?.active){const entry=failures.get(key)||{count:0,until:now+15*60000};entry.count++;if(failures.size<10000||failures.has(key))failures.set(key,entry);throw new HttpError(401,'Email or password is incorrect.')}
     failures.delete(key);db.prepare('DELETE FROM sessions WHERE expires_at<?').run(now);
     const session=token(),csrf=token();db.prepare('INSERT INTO sessions VALUES(?,?,?,?,?)').run(digest(session),user.id,csrf,now+lifetime,now);
+    db.prepare('INSERT INTO access_history VALUES(?,?,?,?,?,NULL)').run(digest(session),user.id,now,now,now+lifetime);
     audit(db,user,'auth.login','user',user.id);
     return response(200,{user:publicUser(user),csrf},{'Set-Cookie':cookie(session)});
    }
+   if(method==='GET' && p.startsWith('/api/verify/')){const item=db.prepare('SELECT title,holder,issued,code FROM certificates WHERE code=? UNION ALL SELECT title,holder,issued,code FROM spatial_awards WHERE code=?').get(p.slice(12),p.slice(12));requireValue(item,404,'Unknown certificate.');return response(200,item);}
+   if(method==='GET' && p==='/api/upcoming-batches')return response(200,db.prepare("SELECT name,starts_on FROM batches WHERE status='active' AND starts_on>=date('now') ORDER BY starts_on LIMIT 6").all());
    const rawCookie=(headers.cookie||'').split(';').map(v=>v.trim()).find(v=>v.startsWith('learnspace_session='))?.slice('learnspace_session='.length);
    const session=rawCookie&&db.prepare('SELECT * FROM sessions WHERE token_hash=? AND expires_at>?').get(digest(rawCookie),now);
    const user=session&&db.prepare('SELECT * FROM users WHERE id=? AND active=1').get(session.user_id);
    requireValue(user,401,'Please sign in to continue.');
    if(unsafe)requireValue(headers['x-csrf-token']===session.csrf,403,'Your request could not be verified. Refresh and try again.');
+   db.prepare('INSERT INTO access_history VALUES(?,?,?,?,?,NULL) ON CONFLICT(session_key) DO UPDATE SET last_seen=excluded.last_seen').run(session.token_hash,user.id,session.created_at,now,session.expires_at);
+   if(method==='POST'&&p==='/api/assistant/lesson')return response(200,await lessonAnswer(db,user,body.question));
+   if(p.startsWith('/api/study')){const result=studyRoute(db,user,method,p,body,now);if(result)return response(200,result)}
    if(method==='GET'&&p==='/api/auth/me')return response(200,{user:publicUser(user),csrf:session.csrf});
-   if(method==='POST'&&p==='/api/auth/logout'){db.prepare('DELETE FROM sessions WHERE token_hash=?').run(session.token_hash);return response(200,{ok:true},{'Set-Cookie':cookie('',0)})}
+   if(method==='POST'&&p==='/api/auth/logout'){audit(db,user,'auth.logout','user',user.id);db.prepare('UPDATE access_history SET ended=? WHERE session_key=?').run(now,session.token_hash);db.prepare('DELETE FROM sessions WHERE token_hash=?').run(session.token_hash);return response(200,{ok:true},{'Set-Cookie':cookie('',0)})}
+   if(p==='/api/push')return response(200,pushRoute(db,user,method,body));
+   if(p.startsWith('/api/tools/'))return response(200,await learningTools(db,user,p,url,body,method));
+   if(p==='/api/practical'||p.startsWith('/api/practical/')){
+    const result=practicalRoute(db,{user,method,path:p,body,now,url});
+    return response(result.status,result.body);
+   }
    if(p.startsWith('/api/messaging')){const result=messagingRoute(db,{user,method,path:p,body,now,url});if(result)return response(result.status,result.body);}
-   if(p.startsWith('/api/media/')||p.endsWith('/playback')){const result=await mediaRoute(db,{user,method,path:p,body,now});if(result)return result.stream?{...response(result.status,result.body,result.headers),stream:result.stream}:response(result.status,result.body,result.headers);}
+   if(p.startsWith('/api/media/')||p.endsWith('/playback')||p.endsWith('/watch')){const result=await mediaRoute(db,{user,method,path:p,body,now});if(result)return result.stream?{...response(result.status,result.body,result.headers),stream:result.stream}:response(result.status,result.body,result.headers);}
    if(method==='GET'&&p==='/api/workspace')return response(200,workspace(db,user,now));
    if(p.startsWith('/api/me/')){const result=learnerRoute(db,{user,method,path:p,body,now});if(result)return response(result.status,result.body);}
+   if (p.startsWith('/api/lab/')) {
+    const result = labRoute(db, {user, method, url, body, now});
+    if (result) return response(result.status, result.body);
+   }
    const calendarMatch=p.match(/^\/api\/training\/sessions\/([^/]+)\/calendar\.ics$/);
    if(method==='GET'&&calendarMatch){const item=db.prepare('SELECT * FROM training_sessions WHERE id=?').get(calendarMatch[1]);requireValue(item,404,'Session not found.');batchAccess(db,user,item.batch_id);return response(200,sessionCalendar(item,now),{'Content-Type':'text/calendar; charset=utf-8','Content-Disposition':'attachment; filename="learnspace-session.ics"'});}
    if(p.startsWith('/api/training/')){const result=trainingRoute(db,{user,method,path:p,body,now});if(result)return response(result.status,result.body);}
@@ -123,7 +147,7 @@ export function createApi(db,{secureCookies=false,appOrigin='',demoMode=false,cl
    }
    if(method==='POST'&&(match=p.match(/^\/api\/lessons\/([^/]+)\/complete$/))){
     role(user,'trainee');const lesson=db.prepare('SELECT l.id,m.course_id FROM lessons l JOIN modules m ON m.id=l.module_id WHERE l.id=?').get(match[1]);requireValue(lesson,404,'Lesson not found.');courseAccess(db,user,lesson.course_id);
-    transaction(db,()=>{const lessons=db.prepare('SELECT l.id FROM lessons l JOIN modules m ON m.id=l.module_id WHERE m.course_id=? ORDER BY m.position,l.position').all(lesson.course_id);const completed=new Set(db.prepare('SELECT lesson_id FROM completions WHERE user_id=?').all(user.id).map(c=>c.lesson_id));const next=lessons.find(l=>!completed.has(l.id));requireValue(completed.has(lesson.id)||next?.id===lesson.id,409,'Complete the earlier lessons first.');db.prepare('INSERT OR IGNORE INTO completions(user_id,lesson_id) VALUES(?,?)').run(user.id,lesson.id);audit(db,user,'lesson.completed','lesson',lesson.id)});return response(200,{ok:true});
+    transaction(db,()=>{const lessons=db.prepare('SELECT l.id FROM lessons l JOIN modules m ON m.id=l.module_id WHERE m.course_id=? ORDER BY m.position,l.position').all(lesson.course_id);const completed=new Set(db.prepare('SELECT lesson_id FROM completions WHERE user_id=?').all(user.id).map(c=>c.lesson_id));if(!completed.has(lesson.id)&&db.prepare('SELECT video_url FROM lessons WHERE id=?').get(lesson.id).video_url){const credit=db.prepare('SELECT frontier,duration FROM watch_credit WHERE user_id=? AND lesson_id=?').get(user.id,lesson.id);requireValue(credit&&credit.duration>0&&credit.frontier>=credit.duration-0.05,409,'Watch the entire video before completing this lesson.');}const next=lessons.find(l=>!completed.has(l.id));requireValue(completed.has(lesson.id)||next?.id===lesson.id,409,'Complete the earlier lessons first.');db.prepare('INSERT OR IGNORE INTO completions(user_id,lesson_id) VALUES(?,?)').run(user.id,lesson.id);audit(db,user,'lesson.completed','lesson',lesson.id)});return response(200,{ok:true});
    }
    if(method==='PUT'&&(match=p.match(/^\/api\/lessons\/([^/]+)\/notes$/))){
     role(user,'trainee');const lesson=db.prepare('SELECT m.course_id FROM lessons l JOIN modules m ON m.id=l.module_id WHERE l.id=?').get(match[1]);requireValue(lesson,404,'Lesson not found.');courseAccess(db,user,lesson.course_id);const content=string(body.content??'','Notes',{min:0,max:30000});db.prepare('INSERT INTO notes(user_id,lesson_id,content) VALUES(?,?,?) ON CONFLICT(user_id,lesson_id) DO UPDATE SET content=excluded.content,updated_at=CURRENT_TIMESTAMP').run(user.id,match[1],content);return response(200,{ok:true});
@@ -144,7 +168,10 @@ export function createApi(db,{secureCookies=false,appOrigin='',demoMode=false,cl
     return response(201,{id:attempt.id,startedAt:attempt.started_at,questions});
    }
    if((method==='GET'||method==='DELETE')&&(match=p.match(/^\/api\/attempts\/([^/]+)$/))){
-    const attempt=db.prepare('SELECT * FROM attempts WHERE id=?').get(match[1]);requireValue(attempt,404,'Attempt not found.');learnerAccess(db,user,attempt.user_id);assessmentAccess(db,user,attempt.assessment_id);
+    const attempt = db.prepare('SELECT * FROM attempts WHERE id=?').get(match[1]);
+    requireValue(attempt, 404, 'Attempt not found.');
+    const assessment = assessmentAccess(db, user, attempt.assessment_id);
+    requireLearnerCourseAccess(db, user, attempt.user_id, assessment.course_id);
     if(method==='DELETE'){role(user,'trainee');requireValue(attempt.user_id===user.id,403,'This is not your attempt.');requireValue(attempt.submitted_at===null,409,'Submitted attempts cannot be removed.');db.prepare('DELETE FROM attempts WHERE id=?').run(attempt.id);return response(200,{ok:true})}
     requireValue(attempt.submitted_at!==null,409,'Submit the assessment before reviewing answers.');return response(200,serializeAttempt(db,attempt,{review:true}));
    }

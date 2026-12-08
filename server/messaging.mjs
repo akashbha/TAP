@@ -38,6 +38,11 @@ export function messagingRoute(db,{user,method,path,body,now,url}){
   db.prepare("INSERT OR IGNORE INTO conversations(id,kind,user_a,user_b,created_at) VALUES(?,'direct',?,?,?)").run(id,...ids,now);return {status:200,body:descriptor(db,user,conversationAccess(db,user,id))};
  }
  let match;
+ if(method==='PUT' && path==='/api/messaging/pin'){
+   const message=db.prepare('SELECT conversation_id FROM messages WHERE id=?').get(body.id);requireValue(message,404,'Message unavailable.');conversationAccess(db,user,message.conversation_id);
+   if(body.pin)db.prepare('INSERT OR IGNORE INTO message_pins VALUES(?,?,?)').run(body.id,user.id,now);else db.prepare('DELETE FROM message_pins WHERE message_id=?').run(body.id);
+   return {status:200,body:{ok:true}};
+ }
  if(method==='POST'&&(match=path.match(/^\/api\/messaging\/batches\/([^/]+)$/))){batchAccess(db,user,match[1]);const id=`batch-${hash(match[1])}`;db.prepare("INSERT OR IGNORE INTO conversations(id,kind,batch_id,created_at) VALUES(?,'batch',?,?)").run(id,match[1],now);return {status:200,body:descriptor(db,user,conversationAccess(db,user,id))};}
  if((match=path.match(/^\/api\/messaging\/conversations\/([^/]+)\/messages$/))){
   const c=conversationAccess(db,user,match[1]);
@@ -47,7 +52,7 @@ export function messagingRoute(db,{user,method,path,body,now,url}){
    const rows=after?db.prepare('SELECT m.*,u.name sender_name,u.role sender_role FROM messages m JOIN users u ON u.id=m.sender_id WHERE conversation_id=? AND m.id>? ORDER BY m.id LIMIT 101').all(c.id,Number(after)):db.prepare('SELECT m.*,u.name sender_name,u.role sender_role FROM messages m JOIN users u ON u.id=m.sender_id WHERE conversation_id=? AND m.id<? ORDER BY m.id DESC LIMIT 51').all(c.id,before?Number(before):Number.MAX_SAFE_INTEGER);
    const limit=after?100:50,more=rows.length>limit,visible=rows.slice(0,limit);if(!after)visible.reverse();
    const otherRead=c.kind==='direct'?db.prepare('SELECT last_message_id FROM conversation_reads WHERE conversation_id=? AND user_id=?').get(c.id,c.user_a===user.id?c.user_b:c.user_a)?.last_message_id||0:0;
-   return {status:200,body:{conversation:descriptor(db,user,c),messages:visible.map(m=>({id:m.id,senderId:m.sender_id,senderName:m.sender_name,senderRole:m.sender_role,text:m.body,createdAt:m.created_at,own:m.sender_id===user.id,read:c.kind==='direct'&&m.sender_id===user.id&&otherRead>=m.id})),hasMore:more,readThrough:otherRead}};
+   return {status:200,body:{conversation:descriptor(db,user,c),messages:visible.map(m=>({id:m.id,pinned:Boolean(db.prepare("SELECT 1 FROM message_pins WHERE message_id=?").get(m.id)),senderId:m.sender_id,senderName:m.sender_name,senderRole:m.sender_role,text:m.body,createdAt:m.created_at,own:m.sender_id===user.id,read:c.kind==='direct'&&m.sender_id===user.id&&otherRead>=m.id})),hasMore:more,readThrough:otherRead}};
   }
   if(method==='POST'){
    const text=string(body.text,'Message',{max:4000}),clientId=string(body.clientId,'Message reference',{max:100});

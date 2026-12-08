@@ -1,0 +1,49 @@
+import React,{useEffect,useState} from 'react';
+import {api} from './api';
+
+export function useDiscovery(){
+ const [data,setData]=useState({courses:[],batches:[],loading:true});
+ useEffect(()=>{api('/discovery').then(setData).catch(e=>setData({courses:[],batches:[],error:e.message}))},[]);
+ return data;
+}
+export function Discovery({user,onEnter}){
+ const data=useDiscovery(),[category,setCategory]=useState('All'),[course,setCourse]=useState(null),[message,setMessage]=useState('');
+ const batches=[...new Map(data.batches.filter(b=>!course||b.course_id===course).map(b=>[b.id,b])).values()];
+ async function request(batch){
+  if(!user){sessionStorage.setItem('learnspace-batch',batch);onEnter();return}
+  try{const r=await api('/study/request',{method:'POST',body:{batch}});setMessage('Seat request: '+r.status)}catch(e){setMessage(e.message)}
+ }
+ return <section className="discovery study-area" id="catalog"><h2>Explore the courses</h2>
+ <label>Course category <select value={category} onChange={e=>{setCategory(e.target.value);setCourse(null)}}>{['All',...new Set(data.courses.map(c=>c.category))].map(c=><option key={c}>{c}</option>)}</select></label>
+ <div className="catalog-grid">{data.courses.filter(c=>category==='All'||category===c.category).map(c=><article key={c.id}><img src={c.image} alt="" loading="lazy"/><small>{c.category}</small><h3>{c.title}</h3><p>{c.description}</p><a href="#batches" onClick={()=>setCourse(c.id)}>View batches →</a></article>)}</div>
+ <section id="batches"><h2>Upcoming batches</h2>{course&&<button onClick={()=>setCourse(null)}>Show all batches</button>}
+ {data.loading?'Loading schedule…':data.error||(!batches.length?'No upcoming batch has been scheduled for this selection.':'')}
+ {batches.map(b=><article key={b.id}><time>{b.starts_on}</time><h3>{b.name}</h3><p>{data.batches.filter(v=>v.id===b.id).map(v=>v.title).join(' · ')}</p><p>{b.trainer||'Trainer to be assigned'}</p>{(!user||user.role==='trainee')&&<button onClick={()=>request(b.id)}>{user?'Request a seat':'Sign in to request a seat'}</button>}</article>)}<p role="status">{message}</p></section>
+ <section id="architecture"><h2>Platform architecture</h2><div className="catalog-grid">{[['Role dashboards','Trainees study, trainers guide batches, and admins manage access.'],['Learning records','The server records lesson coverage, submitted assessments and attendance in SQLite.'],['Progress reports','Individual and batch views turn those records into scores, completion trends and follow-up plans.']].map(([title,desc])=><article key={title}><h3>{title}</h3><p>{desc}</p></article>)}</div></section></section>;
+}
+function words(s){return s.toLowerCase().match(/[a-z0-9]+/g)||[]}
+function reply(question,data,workspace,study){
+ const q=question.toLowerCase(),tokens=words(q).filter(w=>w.length>2&&!['what','when','where','about','course','lesson','the','does','next','teach','please','tell','can','are','how','for','and','explain'].includes(w));
+ const matches=text=>tokens.reduce((n,t)=>n+(text.toLowerCase().includes(t)?1:0),0);
+ if(/batch|schedule|start date/.test(q)){const ranked=data.batches.map(b=>({...b,rank:matches(b.name+' '+b.title)})).sort((a,b)=>b.rank-a.rank);return ranked.slice(0,4).map(b=>b.name+' · '+b.title+' · '+b.starts_on).join('\n')||'There are no upcoming batches in the published schedule.'}
+ if(/certif/.test(q)&&study?.courses){return [...study.courses].sort((a,b)=>matches(b.title)-matches(a.title)).slice(0,4).map(c=>c.title+' · '+(c.eligible?'Ready to download in Study studio.':(c.total-c.done)+' lessons remaining. '+(c.pending.length?'Assessments to pass: '+c.pending.join(', '):'Assessment requirements met.'))).join('\n')}
+ if(/certif|progress|next lesson/.test(q)){
+  if(!workspace?.progress)return 'Sign in as a trainee to see your next lesson and certificate requirements.';
+  return [...workspace.courses].sort((a,b)=>matches(b.title)-matches(a.title)).slice(0,4).map(c=>{const n=workspace.progress[c.id]||0;return c.title+' · '+n+'/'+c.total+' lessons. '+(c.lessonItems[n]?'Next: '+c.lessonItems[n].title+'. ':'Lessons complete. ')}).join('\n')+'\nStudy studio lists the assessments still required for each certificate.';
+ }
+ if(/support|whatsapp|help desk/.test(q))return data.whatsapp?'Use WhatsApp support below to contact the training team.':'Use Messages in your workspace to contact your trainer or administrator.';
+ if(/focus|streak|leaderboard/.test(q))return 'Open Study studio. A focus session lasts 20 visible study minutes. Completing a lesson or submitting an assessment counts toward your UTC daily streak. Each completed batch-course lesson earns one leaderboard point.';
+ const lessons=(workspace?.courses||[]).flatMap(c=>c.lessonItems.map(l=>({title:l.title,text:l.content||'',source:c.title,rank:matches(l.title)*3+matches(l.content||'')}))).filter(l=>l.rank).sort((a,b)=>b.rank-a.rank);
+ if(lessons.length&&/explain|teach|lesson|what is|how do/i.test(q)){const l=lessons[0];return l.title+' — '+l.source+'\n'+(l.text.slice(0,750)||'Open this lesson to watch the explanation.')}
+ const courses=data.courses.map(c=>({...c,rank:matches(c.title+' '+c.category+' '+c.description)})).sort((a,b)=>b.rank-a.rank);
+ if(courses[0]?.rank||/courses|catalog|categories/.test(q))return courses.filter(c=>!courses[0].rank||c.rank).slice(0,4).map(c=>c.title+' · '+c.category+'\n'+c.description).join('\n\n');
+ return 'I couldn’t find this in the available portal material. Try a course title, “Upcoming batches”, or “My next lesson”.';
+}
+export function Assistant({user}){
+ const data=useDiscovery(),[open,setOpen]=useState(false),[messages,setMessages]=useState([]),[input,setInput]=useState(''),[busy,setBusy]=useState(false);
+ async function ask(q){if(!q.trim()||busy)return;setInput('');setBusy(true);
+  try{if(user&&/explain|teach|what is|how do/i.test(q)&&!/certif|progress|batch|focus|streak|leaderboard|support/i.test(q)){const r=await api('/assistant/lesson',{method:'POST',body:{question:q}});setMessages(m=>[...m,{q,a:r.answer}]);return}const workspace=user?await api('/workspace'):null;const study=user?.role==='trainee'&&/certif/i.test(q)?await api('/study'):null;setMessages(m=>[...m,{q,a:reply(q,data,workspace,study)}])}
+  catch(e){setMessages(m=>[...m,{q,a:e.message}])}finally{setBusy(false)}
+ }
+ return <aside className="study-assistant study-area">{open&&<section aria-label="Learning assistant"><h3>Learning assistant</h3><div className="assistant-history" aria-live="polite">{messages.map((m,i)=><div key={i}><strong>{m.q}</strong><p>{m.a}</p></div>)}</div><div className="assistant-prompts">{['Upcoming batches',user?'My next lesson':'Course categories'].map(q=><button disabled={busy} key={q} onClick={()=>ask(q)}>{q}</button>)}</div><form onSubmit={e=>{e.preventDefault();ask(input)}}><input aria-label="Ask about training" maxLength={400} value={input} onChange={e=>setInput(e.target.value)} placeholder="Ask about your training"/><button disabled={!input.trim()||busy}>Send</button></form>{data.whatsapp&&<a href={data.whatsapp} target="_blank" rel="noreferrer">WhatsApp support ↗</a>}</section>}<button aria-expanded={open} onClick={()=>setOpen(!open)}>{open?'Close assistant':'Ask TAP'}</button></aside>;
+}

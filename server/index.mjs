@@ -1,4 +1,5 @@
 import http from 'node:http';
+import {importTracks} from './import-cs-tracks.mjs';
 import {createHash} from 'node:crypto';
 import {readFile,stat} from 'node:fs/promises';
 import {existsSync} from 'node:fs';
@@ -33,7 +34,7 @@ export function createHttpServer(dispatch,{staticDirectory=resolve(projectRoot,'
  const server=http.createServer(async(req,res)=>{
   res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','same-origin');res.setHeader('X-Frame-Options','DENY');
   res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()');
-  res.setHeader('Content-Security-Policy',`default-src 'self'; script-src 'self'${development?" 'unsafe-eval'":''}; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; media-src 'self' https: http:; connect-src 'self'${development?' ws: wss:':''}; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'`);
+  res.setHeader('Content-Security-Policy',`default-src 'self'; script-src 'self'${development?" 'unsafe-eval'":''}; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; media-src 'self' https: http:; connect-src 'self'${development?' ws: wss:':''}; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'`);
   try{
    const url=new URL(req.url,'http://internal');
    if(url.pathname.startsWith('/api/')){
@@ -59,6 +60,7 @@ export function createHttpServer(dispatch,{staticDirectory=resolve(projectRoot,'
 export async function startServer(){
  const dev=process.argv.includes('--dev'),db=connectDatabase(),port=Number(process.env.PORT||4173),host=process.env.HOST||'127.0.0.1';
  const demoMode=(dev||process.argv.includes('--demo'))&&process.env.NODE_ENV!=='production'&&Boolean(db.prepare("SELECT 1 FROM audit_logs WHERE action='demo.seeded' LIMIT 1").get());
+ if(demoMode)importTracks(db,'trainer','december');
  const localRoot=process.env.LOCAL_COURSE_ROOT||(demoMode&&existsSync('C:\\Docker Course')?'C:\\Docker Course':'');
  if(localRoot&&!db.prepare('SELECT 1 FROM media_assets LIMIT 1').get()){
   try{const ownerId=process.env.LOCAL_COURSE_OWNER||(demoMode?'trainer':''),batchIds=process.env.LOCAL_COURSE_BATCHES?process.env.LOCAL_COURSE_BATCHES.split(',').filter(Boolean):demoMode?['december']:[];const report=importLocalCourses(db,{root:localRoot,ownerId,batchIds});console.log(`Linked ${report.lessons} local video lessons across ${report.courses.length} courses.`)}catch(error){console.warn('Local course linking skipped: '+error.message)}

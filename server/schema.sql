@@ -152,3 +152,17 @@ CREATE TABLE IF NOT EXISTS conversation_reads(
  PRIMARY KEY(conversation_id,user_id)
 );
 INSERT OR IGNORE INTO schema_migrations(version) VALUES(4);
+CREATE TABLE IF NOT EXISTS watch_credit(user_id TEXT REFERENCES users, lesson_id TEXT REFERENCES lessons, frontier REAL NOT NULL, duration REAL NOT NULL, updated INTEGER NOT NULL, PRIMARY KEY(user_id,lesson_id));
+CREATE TABLE IF NOT EXISTS focus_sessions(id TEXT PRIMARY KEY,user_id TEXT REFERENCES users,seconds INTEGER DEFAULT 0,updated INTEGER NOT NULL,started INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS study_certificates(id TEXT PRIMARY KEY,user_id TEXT REFERENCES users,course_id TEXT REFERENCES courses,issued INTEGER NOT NULL, UNIQUE(user_id,course_id));
+CREATE TABLE IF NOT EXISTS course_feedback(user_id TEXT REFERENCES users,course_id TEXT REFERENCES courses,rating INTEGER,comment TEXT,updated INTEGER,PRIMARY KEY(user_id,course_id));
+CREATE TABLE IF NOT EXISTS seat_requests(user_id TEXT REFERENCES users,batch_id TEXT REFERENCES batches,status TEXT,PRIMARY KEY(user_id,batch_id));
+CREATE TABLE IF NOT EXISTS access_history(session_key TEXT PRIMARY KEY,user_id TEXT REFERENCES users,started INTEGER,last_seen INTEGER,expires INTEGER,ended INTEGER);
+CREATE TABLE IF NOT EXISTS platform_settings(key TEXT PRIMARY KEY,value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS assessment_deadlines(assessment_id TEXT PRIMARY KEY REFERENCES assessments(id),due_on TEXT NOT NULL);
+INSERT OR IGNORE INTO schema_migrations(version) VALUES(5);
+CREATE TABLE IF NOT EXISTS lecture_references(
+ lesson_id TEXT PRIMARY KEY REFERENCES lessons(id) ON DELETE CASCADE,
+ provider TEXT NOT NULL, lecture_title TEXT NOT NULL, lecture_url TEXT NOT NULL, source_url TEXT NOT NULL
+);
+INSERT OR IGNORE INTO schema_migrations(version) VALUES(6);
