@@ -12,7 +12,7 @@ export async function debrief(db,user,body){
   requireValue(row && row.finished,404,'Completed attempt unavailable.');
   const job=geometry(row.variant), marks=JSON.parse(row.marks), result=evaluate(job,marks);
   const required=inspect(job,[],job.height).map(c=>`${c.x},${c.z}`);
-  const evidence={part:job.name,layer:job.height+1,selected:marks,required,missed:required.filter(x=>!marks.includes(x)),extra:marks.filter(x=>!required.includes(x)),hintUsed:Boolean(row.hinted),result,coach:supportCoach({...row,result}),rule:'A pillar is required for each cell in the projecting layer with no part directly below it. The simulation uses vertical pillars.',lesson:'Support placement lesson, 00:03–00:10'};
+  const evidence={part:job.name,layer:job.height+1,selected:marks,required,missed:required.filter(x=>!marks.includes(x)),extra:marks.filter(x=>!required.includes(x)),hintUsed:Boolean(row.hinted),result,coach:supportCoach({...row,result}),rule:'A pillar is required for each cell in the projecting layer with no part directly below it. A pass requires zero missed cells AND zero extra cells. Any extra cell fails placement. The simulation uses vertical pillars.',lesson:'Support placement lesson, 00:03–00:10'};
   if(!process.env.GEMINI_API_KEY)return {available:false,evidence,message:'AI debrief is unavailable until a Gemini API key is configured.'};
   const model=process.env.GEMINI_MODEL||'gemini-3.5-flash-lite';
   requireValue(/^[a-zA-Z0-9.-]+$/.test(model),500,'Invalid AI model configuration.');
@@ -24,4 +24,5 @@ export async function debrief(db,user,body){
   requireValue(Boolean(answer),503,'AI debrief returned no answer.');
   return {available:true,answer,evidence};
 }
+
 
