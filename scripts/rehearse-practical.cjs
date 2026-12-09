@@ -21,7 +21,7 @@ const path=require('node:path');
    await page.getByRole('button',{name:'Study studio',exact:true}).first().click();
    await page.getByRole('heading',{name:'Course calendar'}).waitFor();
    await page.goto('http://127.0.0.1:4202/');
-   await page.getByRole('button',{name:'Try the 3D assessment'}).click();
+   await page.getByRole('button',{name:'Enter your workspace'}).click(); await page.getByText('Practical lab',{exact:true}).first().click();
    await page.getByRole('heading',{name:'Spatial assessment'}).waitFor();
    return page;
  }
@@ -95,6 +95,11 @@ const path=require('node:path');
  await delayed.click();
  await learner.getByRole('button',{name:'Submit support placement'}).click();
  await learner.getByText(/Delayed skill check .* baseline attempt/).first().waitFor();
+ const printable=learner.waitForEvent('download');
+ await learner.getByRole('button',{name:'Download printable report'}).click();
+ const printableFile=await printable;
+ const html=require('node:fs').readFileSync(await printableFile.path(),'utf8');
+ assert.ok(html.includes('TAP learning evidence')&&html.includes('Trainer feedback'));
  const downloading=learner.waitForEvent('download');
  await learner.getByRole('button',{name:'Download learner evidence'}).click();
  const file=await downloading;
@@ -122,6 +127,7 @@ const path=require('node:path');
  console.log('Verified missed placement, feedback, unassisted transfer and comparison in Chrome.');
  }finally{await browser?.close();server.kill();}
 })().catch(e=>{console.error(e);process.exitCode=1});
+
 
 
 

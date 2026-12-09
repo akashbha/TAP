@@ -4,6 +4,7 @@ import {api} from './api';
 import {Solid} from './PrintStudio';
 import QRCode from 'qrcode';
 import './spatial.css';
+import {downloadEvidenceReport} from './evidence-report';
 
 const coords=Array.from({length:81},(_,i)=>({x:i%9,z:Math.floor(i/9)}));
 function ReadinessPassport({row,staff,onSign,busy}){
@@ -133,7 +134,8 @@ export default function SpatialLab({batch,staff}){
     <SupportLesson onPlay={()=>{if(!staff && row && !row.finished && !row.observations?.some(o=>o.kind==='lesson'))void send('observation',{kind:'lesson',id:row.id})}}/>{error && <p role="alert">{error}</p>}<fieldset disabled={busy}>
     {!staff && <button onClick={()=>send('start')}>{rows.some(r=>!r.finished)?'Resume assessment':rows[0]?.coach?'Practise on '+rows[0].coach.nextPart:'Start spatial assessment'}</button>}
     {!staff && !rows.some(r=>!r.finished) && <button onClick={()=>send('start',{fresh:true})}>Start a fresh practice challenge</button>}
-    {!staff && row?.retention && <section className="sp-passport"><h3>Delayed skill check</h3><p>A fresh challenge opens 24 hours after your latest completed attempt. Due {new Date(row.retention.due).toLocaleString()}.</p><button disabled={Date.now()<new Date(row.retention.due).getTime() || rows.some(r=>!r.finished)} onClick={()=>send('start',{retention:true})}>Start delayed check</button></section>}
+    {!staff && row?.retention && <section className="sp-passport"><h3>Delayed skill check</h3><p>A fresh challenge opens 24 hours after your baseline attempt. Due {new Date(row.retention.due).toLocaleString()}.</p><button disabled={Date.now()<new Date(row.retention.due).getTime() || rows.some(r=>!r.finished)} onClick={()=>send('start',{retention:true})}>Start delayed check</button></section>}
+    {row && <button onClick={()=>downloadEvidenceReport(rows.filter(r=>r.learner===row.learner),batch)}>Download printable report</button>}
     {row && <button onClick={()=>{
       const attempts=rows.filter(r=>r.learner===row.learner&&r.finished).map(r=>({part:r.name,started:r.started,finished:r.finished,selected:r.marks,delayedCheck:r.delayedCheck,result:r.result,hintUsed:Boolean(r.hinted),feedback:r.feedback||null,recommendation:r.coach,observations:r.observations}));
       const blob=new Blob([JSON.stringify({learner:row.learnerName,batch,exported:new Date().toISOString(),certificate:row.award,attempts},null,2)],{type:'application/json'});

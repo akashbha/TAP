@@ -4,6 +4,12 @@ import {batchAccess,role} from './service.mjs';
 import {requireValue,string} from './security.mjs';
 import {geometry,evaluate,supportCoach} from '../shared/spatial.mjs';
 
+function retentionBaseline(db,batch,learner){
+  return db.prepare(`SELECT r.id,r.finished FROM spatial_runs r
+    WHERE r.batch=? AND r.learner=? AND r.finished IS NOT NULL
+    AND NOT EXISTS (SELECT 1 FROM spatial_retention t WHERE t.baseline_id=r.id OR t.run_id=r.id)
+    ORDER BY r.finished,r.rowid LIMIT 1`).get(batch,learner);
+}
 function present(row){
   const marks=JSON.parse(row.marks || '[]');
   const job=geometry(row.variant);
@@ -23,8 +29,8 @@ export function spatial(db,{user,body,method,path,now,url}){
       qualifiedParts,
       award,
       retention: (() => {
-        const baseline=db.prepare('SELECT id,finished FROM spatial_runs WHERE batch=? AND learner=? AND finished IS NOT NULL ORDER BY finished DESC LIMIT 1').get(batch,row.learner);
-        return baseline ? {baseline:baseline.id,due:new Date(new Date(baseline.finished).getTime()+86400000).toISOString()} : null;
+        const baseline=retentionBaseline(db,batch,row.learner);
+        return baseline ? {baseline:baseline.id,due:new Date(baseline.finished+86400000).toISOString()} : null;
       })(),
       observations: db.prepare('SELECT kind,layer,decision,recorded FROM spatial_observations WHERE run_id=? ORDER BY recorded').all(row.id)
     };
@@ -40,14 +46,14 @@ export function spatial(db,{user,body,method,path,now,url}){
       const history=rows();
       if(!history.some(r=>r.finished===null)) {
         if(body.retention){
-          const baseline=history.find(r=>r.finished);
-          requireValue(baseline && new Date(now)-new Date(baseline.finished)>=86400000,409,'The delayed check opens 24 hours after your latest completed attempt.');
+          const baseline=retentionBaseline(db,batch,user.id);
+          requireValue(baseline && new Date(now)-new Date(baseline.finished)>=86400000,409,'The delayed check opens 24 hours after your baseline attempt.');
         }
         const generated=history.filter(r=>r.variant>=100).length;
         const variant=(body.fresh || body.retention) ? 100+generated%64 : history.length ? present(history[0]).coach.nextVariant : 0;
         const runId=randomUUID();
         db.prepare('INSERT INTO spatial_runs(id,batch,learner,variant,started) VALUES(?,?,?,?,?)').run(runId,batch,user.id,variant,now);
-        if(body.retention)db.prepare('INSERT INTO spatial_retention VALUES(?,?)').run(runId,history.find(r=>r.finished).id);
+        if(body.retention)db.prepare('INSERT INTO spatial_retention VALUES(?,?)').run(runId,retentionBaseline(db,batch,user.id).id);
       }
     }else{
       const row=rows().find(r=>r.id===body.id);

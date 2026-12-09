@@ -37,10 +37,12 @@ test('all three dashboards render real API workspace shapes, including empty lea
     const training=renderToStaticMarkup(React.createElement(TrainingWorkspace,{data,user:data.user,onRefresh:()=>{}}));assert.ok(training.includes(user.role==='trainee'?'Your batch, connected.':'Keep your people moving.'));assert.ok(training.includes('Excused and unmarked records are excluded'));
     if(user.role!=='trainee'){const reports=renderToStaticMarkup(React.createElement(ReportsExplorer,{data,batchId:'',setBatchId:()=>{}}));assert.ok(reports.includes('Export filtered CSV'));assert.ok(reports.includes('UTC date'));}
    }
-   const landing=renderToStaticMarkup(React.createElement(LandingPage,{onEnter:()=>{}}));assert.ok(landing.includes('Practise in 3D.'));assert.ok(landing.includes('Illustrative preview'));assert.ok(landing.includes('Try the 3D assessment'));assert.ok(landing.includes('Preview supports'));assert.ok(landing.includes('Change appearance.'));assert.ok(landing.includes('landing-role-panel'));assert.equal((landing.match(/<h1/g)||[]).length,1);
+   const landing=renderToStaticMarkup(React.createElement(LandingPage,{onEnter:()=>{}}));assert.ok(landing.includes('Every lesson.'));assert.ok(landing.includes('Illustrative preview'));assert.ok(landing.includes('Enter your workspace'));assert.ok(landing.includes('Explore portal capabilities'));assert.ok(landing.includes('Change appearance.'));assert.ok(landing.includes('landing-role-panel'));assert.equal((landing.match(/<h1/g)||[]).length,1);
    const empty=renderToStaticMarkup(React.createElement(LearningHome,{courses:[],progress:{},attempts:[],user:{name:'New learner'},go:()=>{},open:()=>{}}));
    assert.ok(empty.includes('Your learning starts here.'));
   }finally{db.close()}
  `;
  try{await build({stdin:{contents:source,resolveDir:root,sourcefile:'ui-contract-entry.jsx'},bundle:true,platform:'node',format:'esm',packages:'external',loader:{'.css':'empty'},outfile:output,logLevel:'silent'});await import(pathToFileURL(output).href)}finally{try{unlinkSync(output)}catch{}}
 });
+
+
