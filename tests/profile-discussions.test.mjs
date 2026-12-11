@@ -47,10 +47,50 @@ test('profile avatar upload validates binary signatures and propagates across au
   const msgIdx=(await f.call(f.trainer,'GET','/api/messaging')).body;
   assert.equal(msgIdx.contacts.find(c=>c.id==='trainee-akash').avatarUrl,VALID_PNG);
 
-  // Removing photo reverts to empty string
+  // Removing photo reverts to empty string while keeping personal profile fields
   const cleared=await f.call(f.trainee,'PUT','/api/me/profile',{avatarUrl:''});
   assert.equal(cleared.status,200);
   assert.equal(cleared.body.user.avatarUrl,'');
+
+  // Detailed personal info saves across trainee, trainer, and admin accounts and validates unsafe input
+  const detailed=await f.call(f.trainee,'PUT','/api/me/profile',{
+   headline:'Platform Reliability Trainee',
+   department:'DevOps Track',
+   location:'Bengaluru, IN',
+   timezone:'Asia/Kolkata',
+   phone:'+91 98765 43210',
+   bio:'Building container lab notes every morning.',
+   learningGoals:'Finish Kubernetes Essentials with 90%+ lab scores.',
+   skills:['Docker','Kubernetes','Docker','Linux'],
+   linkedinUrl:'https://www.linkedin.com/in/akash-demo',
+   portfolioUrl:'https://github.com/akash-demo'
+  });
+  assert.equal(detailed.status,200);
+  assert.equal(detailed.body.user.headline,'Platform Reliability Trainee');
+  assert.equal(detailed.body.user.department,'DevOps Track');
+  assert.equal(detailed.body.user.location,'Bengaluru, IN');
+  assert.equal(detailed.body.user.timezone,'Asia/Kolkata');
+  assert.equal(detailed.body.user.phone,'+91 98765 43210');
+  assert.deepEqual(detailed.body.user.skills,['Docker','Kubernetes','Linux']);
+  assert.equal(detailed.body.user.linkedinUrl,'https://www.linkedin.com/in/akash-demo');
+  assert.ok(detailed.body.user.profileUpdatedAt);
+
+  // Partial updates keep previously saved personal details intact
+  const partial=await f.call(f.trainee,'PUT','/api/me/profile',{location:'Pune, IN'});
+  assert.equal(partial.status,200);
+  assert.equal(partial.body.user.location,'Pune, IN');
+  assert.equal(partial.body.user.headline,'Platform Reliability Trainee');
+  assert.deepEqual(partial.body.user.skills,['Docker','Kubernetes','Linux']);
+
+  // Trainer & Admin can also update their personal details, and unsafe URLs/phones are rejected
+  const trainerUp=await f.call(f.trainer,'PUT','/api/me/profile',{headline:'Lead Technical Coach',skills:['Mentoring','Docker']});
+  assert.equal(trainerUp.status,200);
+  assert.equal((await f.call(f.admin,'PUT','/api/me/profile',{portfolioUrl:'javascript:alert(1)'})).status,400);
+  assert.equal((await f.call(f.admin,'PUT','/api/me/profile',{phone:'not-a-phone!'})).status,400);
+  const adminWorkspace=(await f.call(f.admin,'GET','/api/workspace')).body;
+  const savedTrainee=adminWorkspace.users.find(u=>u.id==='trainee-akash');
+  assert.equal(savedTrainee.location,'Pune, IN');
+  assert.deepEqual(savedTrainee.skills,['Docker','Kubernetes','Linux']);
  }finally{f.db.close()}
 });
 

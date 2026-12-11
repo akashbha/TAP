@@ -1,5 +1,5 @@
 import React,{useCallback,useEffect,useState} from 'react';
-import {MessageCircle} from 'lucide-react';
+import {MessageCircle,Sparkles,X} from 'lucide-react';
 import {api} from './api';
 import {useRealtime} from './realtime';
 
@@ -43,11 +43,30 @@ function reply(question,data,workspace,study){
  if(courses[0]?.rank||/courses|catalog|categories/.test(q))return courses.filter(c=>!courses[0].rank||c.rank).slice(0,4).map(c=>c.title+' · '+c.category+'\n'+c.description).join('\n\n');
  return 'I couldn’t find this in the available portal material. Try a course title, “Upcoming batches”, or “My next lesson”.';
 }
+const PROVIDER_BADGES={gemini:'Gemini AI',groq:'Groq AI',ollama:'Local AI',fallback:'Portal guide'};
 export function Assistant({user}){
  const data=useDiscovery(),[open,setOpen]=useState(false),[messages,setMessages]=useState([]),[input,setInput]=useState(''),[busy,setBusy]=useState(false);
- async function ask(q){if(!q.trim()||busy)return;setInput('');setBusy(true);
-  try{if(user&&/explain|teach|what is|how do/i.test(q)&&!/certif|progress|batch|focus|streak|leaderboard|support/i.test(q)){const r=await api('/assistant/lesson',{method:'POST',body:{question:q}});setMessages(m=>[...m,{q,a:r.answer}]);return}const workspace=user?await api('/workspace'):null;const study=user?.role==='trainee'&&/certif/i.test(q)?await api('/study'):null;setMessages(m=>[...m,{q,a:reply(q,data,workspace,study)}])}
-  catch(e){setMessages(m=>[...m,{q,a:e.message}])}finally{setBusy(false)}
+ async function ask(q){
+  const clean=q.trim();
+  if(!clean||busy)return;
+  setInput('');
+  setBusy(true);
+  try{
+   const endpoint=user?'/assistant/lesson':'/assistant/public';
+   const r=await api(endpoint,{method:'POST',body:{question:clean}});
+   setMessages(m=>[...m,{q:clean,a:r.answer,provider:r.provider||'fallback',source:r.source||''}]);
+  }catch{
+   try{
+    const workspace=user?await api('/workspace'):null;
+    const study=user?.role==='trainee'&&/certif/i.test(clean)?await api('/study'):null;
+    setMessages(m=>[...m,{q:clean,a:reply(clean,data,workspace,study),provider:'fallback',source:''}]);
+   }catch(e){
+    setMessages(m=>[...m,{q:clean,a:e.message||'Could not answer right now.',provider:'fallback',source:''}]);
+   }
+  }finally{
+   setBusy(false);
+  }
  }
- return <aside className="study-assistant study-area">{open&&<section aria-label="Learning assistant"><h3>Learning assistant</h3><div className="assistant-history" aria-live="polite">{messages.map((m,i)=><div key={i}><strong>{m.q}</strong><p>{m.a}</p></div>)}</div><div className="assistant-prompts">{['Upcoming batches',user?'My next lesson':'Course categories'].map(q=><button disabled={busy} key={q} onClick={()=>ask(q)}>{q}</button>)}</div><form onSubmit={e=>{e.preventDefault();ask(input)}}><input id="assistant-question" name="question" aria-label="Ask about training" maxLength={400} value={input} onChange={e=>setInput(e.target.value)} placeholder="Ask about your training"/><button disabled={!input.trim()||busy}>Send</button></form>{data.whatsapp&&<a href={data.whatsapp} target="_blank" rel="noreferrer">WhatsApp support ↗</a>}</section>}<button type="button" className="ask-tap-launcher" aria-expanded={open} onClick={()=>setOpen(!open)}><MessageCircle size={18} className="ask-tap-icon" aria-hidden="true"/><span>{open?'Close assistant':'Ask TAP'}</span></button></aside>;
+ const starters=user?['My next lesson','Explain Docker containers','Upcoming batches']:['Upcoming batches','Explain Docker containers','How does TAP work?'];
+ return <aside className="study-assistant study-area">{open&&<section aria-label="Learning assistant" className="ask-tap-panel"><header className="ask-tap-header"><div><span className="ask-tap-kicker"><Sparkles size={14}/>Ask TAP</span><h3>Training assistant</h3></div><button type="button" className="ask-tap-close" aria-label="Close assistant" onClick={()=>setOpen(false)}><X size={16}/></button></header><div className="assistant-history" aria-live="polite">{!messages.length&&<p className="assistant-empty">Ask about your courses, Docker &amp; CS lessons, upcoming batches, or study progress.</p>}{messages.map((m,i)=><div className="assistant-turn" key={i}><div className="assistant-q">{m.q}</div><div className="assistant-a"><p>{m.a}</p><small>{PROVIDER_BADGES[m.provider]||'Portal guide'}{m.source?` · ${m.source}`:''}</small></div></div>)}{busy&&<p className="assistant-typing">Thinking…</p>}</div><div className="assistant-prompts">{starters.map(q=><button type="button" disabled={busy} key={q} onClick={()=>ask(q)}>{q}</button>)}</div><form onSubmit={e=>{e.preventDefault();ask(input)}}><input id="assistant-question" name="question" aria-label="Ask about training" maxLength={400} value={input} onChange={e=>setInput(e.target.value)} placeholder="Ask TAP anything about training..."/><button type="submit" disabled={!input.trim()||busy}>{busy?'…':'Send'}</button></form>{data.whatsapp&&<a className="ask-tap-whatsapp" href={data.whatsapp} target="_blank" rel="noreferrer">WhatsApp support ↗</a>}</section>}<button type="button" className="ask-tap-launcher" aria-expanded={open} onClick={()=>setOpen(!open)}><MessageCircle size={18} className="ask-tap-icon" aria-hidden="true"/><span>{open?'Close assistant':'Ask TAP'}</span></button></aside>;
 }

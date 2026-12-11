@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" fill="none">
+  <rect width="800" height="500" fill="#E9F2EC"/>
+  <circle cx="640" cy="390" r="130" fill="#D9E8DE"/>
+  <circle cx="150" cy="110" r="105" fill="#FBE5CC"/>
+  <!-- Database stack -->
+  <ellipse cx="320" cy="145" rx="140" ry="42" fill="#2F6B4E"/>
+  <path d="M180 145v80c0 23 63 42 140 42s140-19 140-42v-80" fill="#3E8562"/>
+  <ellipse cx="320" cy="145" rx="140" ry="42" fill="#58A47E"/>
+  <path d="M180 225v80c0 23 63 42 140 42s140-19 140-42v-80" fill="#2F6B4E"/>
+  <path d="M180 305v70c0 23 63 42 140 42s140-19 140-42v-70" fill="#23533C"/>
+  <!-- Query card overlay -->
+  <rect x="420" y="175" width="230" height="190" rx="22" fill="#FDFBF8" stroke="#CFE0D5" stroke-width="4"/>
+  <rect x="450" y="208" width="108" height="18" rx="9" fill="#FF9933"/>
+  <rect x="450" y="244" width="168" height="14" rx="7" fill="#D4DFD7"/>
+  <rect x="450" y="274" width="142" height="14" rx="7" fill="#D4DFD7"/>
+  <rect x="450" y="304" width="168" height="28" rx="10" fill="#2F6B4E"/>
+</svg>

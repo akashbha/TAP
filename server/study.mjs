@@ -4,9 +4,10 @@ import {role,courseAccess,assessmentAccess} from './service.mjs';
 import {transaction} from './db.mjs';
 import {emitToAdmins,emitToBatch,emitToCourse} from './realtime.mjs';
 import {notifyUsers} from './push.mjs';
+import {resolveCourseImage} from './course-art.mjs';
 
 export function discovery(db,now){
- const courses=db.prepare('SELECT id,title,category,description,image FROM courses WHERE published=1 ORDER BY category,title').all();
+ const courses=db.prepare('SELECT id,title,category,description,image FROM courses WHERE published=1 ORDER BY category,title').all().map(c=>({...c,image:resolveCourseImage(c)}));
  const batches=db.prepare(`SELECT b.id,b.name,b.starts_on,u.name trainer,c.title,bc.course_id FROM batches b
  JOIN batch_courses bc ON bc.batch_id=b.id JOIN courses c ON c.id=bc.course_id LEFT JOIN users u ON u.id=b.trainer_id
  WHERE b.status='active' AND c.published=1 AND b.starts_on>=? ORDER BY b.starts_on,b.name,c.title`).all(new Date(now).toISOString().slice(0,10));

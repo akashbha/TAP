@@ -3,7 +3,7 @@ const sql='https://cs50.harvard.edu/sql/weeks/';
 const algorithms='https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/resources/';
 export const tracks=[
  {
-  key:'sql',title:'SQL & Databases',category:'Data & analytics',art:'data',color:'lime',
+  key:'sql',title:'SQL & Databases',category:'Data & analytics',art:'/assets/course-sql.svg',color:'lime',
   description:'Turn a training activity log into a reliable SQL report. Filter attempts, include learners with no submissions, and choose an index for a recurring query.',
   provider:'Harvard CS50 · Carter Zenke',source:'https://cs50.harvard.edu/sql/',
   lessons:[
@@ -19,7 +19,7 @@ export const tracks=[
    ['Which operation can become more expensive after adding an index?',['Reading an unchanged scalar','Renaming a query alias','Counting literal values','Inserting a row'],3,'A write must maintain the new index.']
   ]
  },{
-  key:'dsa',title:'Data Structures & Algorithms',category:'Computer science',art:'problem',color:'lavender',
+  key:'dsa',title:'Data Structures & Algorithms',category:'Computer science',art:'/assets/course-dsa.svg',color:'lavender',
   description:'Build a batch roster, detect duplicate IDs and find a shortest route between study groups.',
   provider:'MIT OpenCourseWare · 6.006 teaching team',source:algorithms.replace('resources/',''),
   lessons:[
@@ -35,7 +35,7 @@ export const tracks=[
    ['What does ordinary BFS minimize in an unweighted graph?',['Node labels','Number of edges','Sum of arbitrary weights','Memory use'],1,'Each layer is one edge farther from the source.']
   ]
  },{
-  key:'os',title:'Operating Systems',category:'Computer science',art:'communication',color:'coral',
+  key:'os',title:'Operating Systems',category:'Computer science',art:'/assets/course-os.svg',color:'coral',
   description:'Trace a system call, distinguish recoverable page faults and explain how a device wakes a waiting task.',
   provider:'MIT · 6.S081 Operating System Engineering, Fall 2020',source:'https://pdos.csail.mit.edu/6.S081/2020/schedule.html',
   lessons:[

@@ -9,7 +9,8 @@ export function importTracks(db,owner,batch){
    const id='learnspace-cs-'+track.key;
    if(db.prepare('SELECT 1 FROM courses WHERE id=?').get(id))continue;
    if(!db.prepare("SELECT 1 FROM users WHERE id=? AND active=1 AND role IN ('trainer','admin')").get(owner))throw Error('Choose an active trainer or administrator as the course owner.');
-   db.prepare('INSERT INTO courses(id,owner_id,title,category,description,image,color,published) VALUES(?,?,?,?,?,?,?,1)').run(id,owner,track.title,track.category,track.description,'/assets/course-'+track.art+'.webp',track.color);
+   const image=track.art.startsWith('/assets/')?track.art:'/assets/course-'+track.art+'.webp';
+   db.prepare('INSERT INTO courses(id,owner_id,title,category,description,image,color,published) VALUES(?,?,?,?,?,?,?,1)').run(id,owner,track.title,track.category,track.description,image,track.color);
    for(const [i,[title,notes,exercise,lecture,url]] of track.lessons.entries()){
     const module=id+'-module-'+(i+1),lesson=id+'-lesson-'+(i+1);
     db.prepare('INSERT INTO modules VALUES(?,?,?,?)').run(module,id,title,i);

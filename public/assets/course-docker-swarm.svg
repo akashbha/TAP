@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" fill="none">
+  <rect width="800" height="500" fill="#F2EFE8"/>
+  <circle cx="650" cy="390" r="130" fill="#E3ECE7"/>
+  <circle cx="140" cy="110" r="95" fill="#FBE5CD"/>
+  <!-- Mesh links -->
+  <g stroke="#C6BEB0" stroke-width="5" stroke-dasharray="10 8">
+    <line x1="250" y1="175" x2="400" y2="250"/>
+    <line x1="550" y1="175" x2="400" y2="250"/>
+    <line x1="250" y1="335" x2="400" y2="250"/>
+    <line x1="550" y1="335" x2="400" y2="250"/>
+    <line x1="250" y1="175" x2="550" y2="175"/>
+    <line x1="250" y1="335" x2="550" y2="335"/>
+  </g>
+  <!-- Worker nodes -->
+  <rect x="175" y="120" width="140" height="100" rx="18" fill="#5D998C"/>
+  <rect x="485" y="120" width="140" height="100" rx="18" fill="#3B6482"/>
+  <rect x="175" y="285" width="140" height="100" rx="18" fill="#3B6482"/>
+  <rect x="485" y="285" width="140" height="100" rx="18" fill="#5D998C"/>
+  <!-- Manager hub -->
+  <rect x="315" y="185" width="170" height="130" rx="22" fill="#FF9933"/>
+  <rect x="345" y="216" width="110" height="22" rx="8" fill="#FFF8EE"/>
+  <rect x="345" y="250" width="76" height="18" rx="7" fill="#FFE0BC"/>
+  <circle cx="442" cy="259" r="10" fill="#1A1A1A"/>
+  <!-- Inner node pills -->
+  <rect x="200" y="150" width="90" height="14" rx="7" fill="#FFFFFF" fill-opacity="0.8"/>
+  <rect x="200" y="176" width="58" height="12" rx="6" fill="#FFFFFF" fill-opacity="0.45"/>
+  <rect x="510" y="150" width="90" height="14" rx="7" fill="#FFFFFF" fill-opacity="0.8"/>
+  <rect x="510" y="176" width="58" height="12" rx="6" fill="#FFFFFF" fill-opacity="0.45"/>
+  <rect x="200" y="315" width="90" height="14" rx="7" fill="#FFFFFF" fill-opacity="0.8"/>
+  <rect x="200" y="341" width="58" height="12" rx="6" fill="#FFFFFF" fill-opacity="0.45"/>
+  <rect x="510" y="315" width="90" height="14" rx="7" fill="#FFFFFF" fill-opacity="0.8"/>
+  <rect x="510" y="341" width="58" height="12" rx="6" fill="#FFFFFF" fill-opacity="0.45"/>
+</svg>

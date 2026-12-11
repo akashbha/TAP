@@ -107,13 +107,13 @@ function Inspector({row,staff,send,batch}){
     })}</div><small>Top view · square = part at this layer · dot = selected pillar</small></div></div>
     {showFault && <p>{uncovered.length} uncovered cells at this layer. Amber shows material extending beyond the layer below in this simplified model.</p>}
     {row.finished&&<section className="sp-replay"><h4>Decision replay</h4><p>Recorded result · {row.result.missed} missed · {row.result.extra} extra</p>
-      {replay===null?<button onClick={()=>setReplay([...row.marks])}>Explore another decision</button>:<><p role="status">What-if result · {evaluate(job,replay).missed} missed · {evaluate(job,replay).extra} extra · {evaluate(job,replay).met?'Pass':'Needs practice'}</p><p>Choose plate cells to see how the exercise score changes. The recorded attempt stays unchanged.</p><button onClick={()=>setReplay([...row.marks])}>Reset choices</button><button onClick={()=>setReplay(null)}>Close replay</button></>}
+      {replay===null?<button className="lab-btn-secondary" onClick={()=>setReplay([...row.marks])}>Explore another decision</button>:<><p role="status">What-if result · {evaluate(job,replay).missed} missed · {evaluate(job,replay).extra} extra · {evaluate(job,replay).met?'Pass':'Needs practice'}</p><p>Choose plate cells to see how the exercise score changes. The recorded attempt stays unchanged.</p><div className="lab-action-row"><button className="lab-btn-secondary" onClick={()=>setReplay([...row.marks])}>Reset choices</button><button className="lab-btn-secondary" onClick={()=>setReplay(null)}>Close replay</button></div></>}
     </section>}
-    {editing && <section><h4>Layer inspection · browser simulation</h4>
+    {editing && <section className="sp-passport"><h4>Layer inspection · browser simulation</h4>
       {row.observations?.some(o=>o.kind==='inspection')?<p>First inspection saved.</p>:<><p>Before adding pillars, does layer {layer+1} need support under the exercise rule?</p>
-      {['needs-support','self-supported'].map(choice=><button key={choice} onClick={()=>send('observation',{id:row.id,kind:'inspection',layer,decision:choice})}>{choice==='needs-support'?'Needs support':'Self-supported'}</button>)}</>}
+      <div className="lab-action-row">{['needs-support','self-supported'].map(choice=><button className="lab-btn-secondary" key={choice} onClick={()=>send('observation',{id:row.id,kind:'inspection',layer,decision:choice})}>{choice==='needs-support'?'Needs support':'Self-supported'}</button>)}</div></>}
     </section>}
-    {editing && <><button onClick={()=>send('submit',{id:row.id,marks})}>Submit support placement</button><button disabled={Boolean(row.hinted)} onClick={()=>send('hint',{id:row.id})}>Reveal unsupported cells</button></>}
+    {editing && <div className="lab-action-row"><button className="lab-btn-primary" onClick={()=>send('submit',{id:row.id,marks})}>Submit support placement</button><button className="lab-btn-secondary" disabled={Boolean(row.hinted)} onClick={()=>send('hint',{id:row.id})}>Reveal unsupported cells</button></div>}
     {row.finished && <><Evidence row={row}/><AttemptDebrief row={row} batch={batch}/></>}</>;
 }
 export default function SpatialLab({batch,staff}){
@@ -132,18 +132,27 @@ export default function SpatialLab({batch,staff}){
   }
   const row=rows.find(r=>r.id===id) || rows[0];
   const previous=row && rows.slice(rows.indexOf(row)+1).find(r=>r.finished && r.learner===row.learner && r.variant!==row.variant);
-  return <section className="surface"><h2>Spatial assessment</h2><p>Inspect a part and place its supports. Each attempt uses a different job from the previous one.</p>
-    <SupportLesson onPlay={()=>{if(!staff && row && !row.finished && !row.observations?.some(o=>o.kind==='lesson'))void send('observation',{kind:'lesson',id:row.id})}}/>{error && <p role="alert">{error}</p>}<fieldset disabled={busy}>
-    {!staff && <button onClick={()=>send('start')}>{rows.some(r=>!r.finished)?'Resume assessment':rows[0]?.coach?'Practise on '+rows[0].coach.nextPart:'Start spatial assessment'}</button>}
-    {!staff && !rows.some(r=>!r.finished) && <button onClick={()=>send('start',{fresh:true})}>Start a fresh practice challenge</button>}
-    {!staff && row?.retention && <section className="sp-passport"><h3>Delayed skill check</h3><p>A fresh challenge opens 24 hours after your baseline attempt. Due {new Date(row.retention.due).toLocaleString()}.</p><button disabled={Date.now()<new Date(row.retention.due).getTime() || rows.some(r=>!r.finished)} onClick={()=>send('start',{retention:true})}>Start delayed check</button></section>}
-    {row && <button onClick={()=>downloadEvidenceReport(rows.filter(r=>r.learner===row.learner),batch)}>Download printable report</button>}
-    {row && <button onClick={()=>{
-      const attempts=rows.filter(r=>r.learner===row.learner&&r.finished).map(r=>({part:r.name,started:r.started,finished:r.finished,selected:r.marks,delayedCheck:r.delayedCheck,result:r.result,hintUsed:Boolean(r.hinted),feedback:r.feedback||null,recommendation:r.coach,observations:r.observations}));
-      const blob=new Blob([JSON.stringify({learner:row.learnerName,batch,exported:new Date().toISOString(),certificate:row.award,attempts},null,2)],{type:'application/json'});
-      const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='TAP-learning-evidence.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
-    }}>Download learner evidence</button>}
-    {rows.length>0 && <label htmlFor="spatial-attempt-select">Attempt<select id="spatial-attempt-select" name="attemptId" value={row.id} onChange={e=>setId(e.target.value)}>{rows.map(r=><option key={r.id} value={r.id}>{r.learnerName} · {r.name} · {new Date(r.started).toLocaleString()}</option>)}</select></label>}
+  return <section className="surface lab-card">
+    <div className="lab-section-head">
+      <div>
+        <span className="eyebrow">3D SPATIAL SUPPORT LAB</span>
+        <h2>Spatial assessment</h2>
+        <p className="lab-muted">Inspect a part and place its supports. Each attempt uses a different job from the previous one.</p>
+      </div>
+    </div>
+    <SupportLesson onPlay={()=>{if(!staff && row && !row.finished && !row.observations?.some(o=>o.kind==='lesson'))void send('observation',{kind:'lesson',id:row.id})}}/>{error && <p className="form-error" role="alert">{error}</p>}<fieldset disabled={busy}>
+    <div className="lab-action-row">
+      {!staff && <button className="lab-btn-primary" onClick={()=>send('start')}>{rows.some(r=>!r.finished)?'Resume assessment':rows[0]?.coach?'Practise on '+rows[0].coach.nextPart:'Start spatial assessment'}</button>}
+      {!staff && !rows.some(r=>!r.finished) && <button className="lab-btn-secondary" onClick={()=>send('start',{fresh:true})}>Start a fresh practice challenge</button>}
+      {row && <button className="lab-btn-secondary" onClick={()=>downloadEvidenceReport(rows.filter(r=>r.learner===row.learner),batch)}>Download printable report</button>}
+      {row && <button className="lab-btn-secondary" onClick={()=>{
+        const attempts=rows.filter(r=>r.learner===row.learner&&r.finished).map(r=>({part:r.name,started:r.started,finished:r.finished,selected:r.marks,delayedCheck:r.delayedCheck,result:r.result,hintUsed:Boolean(r.hinted),feedback:r.feedback||null,recommendation:r.coach,observations:r.observations}));
+        const blob=new Blob([JSON.stringify({learner:row.learnerName,batch,exported:new Date().toISOString(),certificate:row.award,attempts},null,2)],{type:'application/json'});
+        const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='TAP-learning-evidence.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+      }}>Download learner evidence</button>}
+    </div>
+    {!staff && row?.retention && <section className="sp-passport"><h3>Delayed skill check</h3><p>A fresh challenge opens 24 hours after your baseline attempt. Due {new Date(row.retention.due).toLocaleString()}.</p><button className="lab-btn-secondary" disabled={Date.now()<new Date(row.retention.due).getTime() || rows.some(r=>!r.finished)} onClick={()=>send('start',{retention:true})}>Start delayed check</button></section>}
+    {rows.length>0 && <label className="lab-attempt-select" htmlFor="spatial-attempt-select">Attempt<select id="spatial-attempt-select" name="attemptId" value={row.id} onChange={e=>setId(e.target.value)}>{rows.map(r=><option key={r.id} value={r.id}>{r.learnerName} · {r.name} · {new Date(r.started).toLocaleString()}</option>)}</select></label>}
     {previous?.feedback && !row.finished && <p>Trainer feedback from {previous.name}: {previous.feedback}</p>}
     {row && <><ReadinessPassport row={row} staff={staff} onSign={sign} busy={busy}/><div id="attempt-evidence"/><Inspector key={row.id} row={row} staff={staff} send={send} batch={batch}/></>}
     {staff && rows.some(r=>r.finished) && <section><h3>Trainer intervention queue</h3>{[...new Map(rows.filter(r=>r.finished).reverse().map(r=>[r.learner,r])).values()].map(r=>{
@@ -151,7 +160,7 @@ export default function SpatialLab({batch,staff}){
       const improvement=earlier?(r.result.met&&!r.hinted&&!earlier.result.met?'Passed a different part independently after an error':`Earlier: ${earlier.result.missed} missed, ${earlier.result.extra} extra${earlier.hinted?', hint used':''}`):'No earlier part to compare';
       return <article className="sp-passport" key={r.learner}><h4>{r.learnerName}</h4><p><strong>Latest:</strong> {r.name} · {r.result.missed} missed, {r.result.extra} extra · {r.hinted?'hint used':'unassisted'}</p><p><strong>Progress:</strong> {improvement}</p><p><strong>Next action:</strong> {r.coach.advice} Practise on {r.coach.nextPart}.</p><button onClick={()=>{setId(r.id);document.getElementById("attempt-evidence")?.scrollIntoView()}}>Review attempt</button><a href="#support-lesson" onClick={()=>{document.getElementById("support-lesson").parentElement.open=true}}>Open support lesson</a></article>;
     })}</section>}
-    {staff && !rows.length && <p>Learner attempts appear here after a learner starts this assessment.</p>}
+    {staff && !rows.length && <div className="lab-empty-note"><p>Learner attempts appear here after a learner starts this assessment.</p></div>}
     {staff && row?.finished && !row.feedback && <form onSubmit={e=>{e.preventDefault();send('review',{id:row.id,note:new FormData(e.currentTarget).get('note')})}}><label htmlFor="spatial-review-note">Coaching feedback<input id="spatial-review-note" required maxLength={1200} name="note"/></label><button>Save feedback</button></form>}
     {previous && row.finished && <><h3>Performance across parts</h3><p>{row.learnerName} · {previous.name} → {row.name}. {row.result.met && !row.hinted && !previous.result.met ? "Passed a different part independently after an earlier placement error." : "Compare placement accuracy and hint use below."}</p><div className="sp-layout"><div>Previous attempt<Evidence row={previous}/></div><div>Current attempt<Evidence row={row}/></div></div></>}
     </fieldset></section>;

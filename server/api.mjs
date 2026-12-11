@@ -1,5 +1,5 @@
 import {randomUUID} from 'node:crypto';
-import {hashPassword,verifyPassword,token,digest,HttpError,requireValue,string,email,integer,date,videoUrl,avatarDataUrl,csv} from './security.mjs';
+import {hashPassword,verifyPassword,token,digest,HttpError,requireValue,string,email,integer,date,videoUrl,avatarDataUrl,optionalString,optionalPhone,optionalHttpUrl,skillsList,csv} from './security.mjs';
 import {discussionsRoute} from './discussions.mjs';
 import {requireLearnerCourseAccess} from './service.mjs';
 import {transaction,audit} from './db.mjs';
@@ -11,7 +11,7 @@ import {messagingRoute} from './messaging.mjs';
 import {mediaRoute} from './media.mjs';
 import {pushRoute,notifyUsers} from './push.mjs';
 import {learningTools,covered} from './learning-tools.mjs';
-import {lessonAnswer} from './lesson-answer.mjs';
+import {lessonAnswer,publicAssistantAnswer} from './lesson-answer.mjs';
 import {explainLesson,generatePracticeQuiz,generateLessonDiagram} from './lesson-tutor.mjs';
 import {discovery,studyRoute} from './study.mjs';
 import {sessionCalendar} from './calendar.mjs';
@@ -262,6 +262,7 @@ export function createApi(db,{secureCookies=false,appOrigin='',demoMode=false,cl
    }
    if(method==='GET' && p.startsWith('/api/verify/')){const item=db.prepare('SELECT title,holder,issued,code FROM certificates WHERE code=? UNION ALL SELECT title,holder,issued,code FROM spatial_awards WHERE code=?').get(p.slice(12),p.slice(12));requireValue(item,404,'Unknown certificate.');return response(200,item);}
    if(method==='GET' && p==='/api/upcoming-batches')return response(200,db.prepare("SELECT name,starts_on FROM batches WHERE status='active' AND starts_on>=date('now') ORDER BY starts_on LIMIT 6").all());
+   if(method==='POST'&&p==='/api/assistant/public'){assertRateLimit('assistant_public',ip,now,30,'Too many assistant questions. Try again shortly.');return response(200,await publicAssistantAnswer(db,body.question,now));}
    const rawCookie=(headers.cookie||'').split(';').map(v=>v.trim()).find(v=>v.startsWith('learnspace_session='))?.slice('learnspace_session='.length);
    const session=rawCookie&&db.prepare('SELECT * FROM sessions WHERE token_hash=? AND expires_at>?').get(digest(rawCookie),now);
    const user=session&&db.prepare('SELECT * FROM users WHERE id=? AND active=1').get(session.user_id);
@@ -294,7 +295,7 @@ export function createApi(db,{secureCookies=false,appOrigin='',demoMode=false,cl
    if(unsafe)requireValue(headers['x-csrf-token']===session.csrf,403,'Your request could not be verified. Refresh and try again.');
    db.prepare('INSERT INTO access_history VALUES(?,?,?,?,?,NULL) ON CONFLICT(session_key) DO UPDATE SET last_seen=excluded.last_seen').run(session.token_hash,user.id,session.created_at,now,session.expires_at);
    if(method==='GET'&&p==='/api/events')return {status:200,headers:{'Content-Type':'text/event-stream; charset=utf-8','Cache-Control':'no-cache, no-transform','Connection':'keep-alive','X-Accel-Buffering':'no'},sse:({req,res})=>hub.attach(req,res,user,session.token_hash)};
-   if(method==='POST'&&p==='/api/assistant/lesson')return response(200,await lessonAnswer(db,user,body.question));
+   if(method==='POST'&&p==='/api/assistant/lesson')return response(200,await lessonAnswer(db,user,body.question,now));
    if(p.startsWith('/api/study')){const result=studyRoute(db,user,method,p,body,now,hub);if(result)return response(200,result)}
    if(method==='GET'&&p==='/api/auth/me')return response(200,{user:publicUser(user),csrf:session.csrf});
    if(method==='POST'&&p==='/api/auth/logout'){audit(db,user,'auth.logout','user',user.id);db.prepare('UPDATE access_history SET ended=? WHERE session_key=?').run(now,session.token_hash);db.prepare('DELETE FROM sessions WHERE token_hash=?').run(session.token_hash);hub.revokeSession(session.token_hash);return response(200,{ok:true},{'Set-Cookie':cookie('',0)})}
@@ -311,9 +312,25 @@ export function createApi(db,{secureCookies=false,appOrigin='',demoMode=false,cl
    if(method==='PUT'&&p==='/api/me/profile'){
     const name=body.name===undefined?user.name:string(body.name,'Full name');
     const avatar=body.avatarUrl===undefined?(user.avatar_url||''):avatarDataUrl(body.avatarUrl);
+    const headline=body.headline===undefined?(user.headline||''):optionalString(body.headline,'Headline',{max:120});
+    const bio=body.bio===undefined?(user.bio||''):optionalString(body.bio,'Bio',{max:600});
+    const phone=body.phone===undefined?(user.phone||''):optionalPhone(body.phone);
+    const location=body.location===undefined?(user.location||''):optionalString(body.location,'Location',{max:120});
+    const timezone=body.timezone===undefined?(user.timezone||''):optionalString(body.timezone,'Timezone',{max:80});
+    const department=body.department===undefined?(user.department||''):optionalString(body.department,'Department or track',{max:120});
+    const learningGoals=body.learningGoals===undefined?(user.learning_goals||''):optionalString(body.learningGoals,'Focus and goals',{max:400});
+    const skills=body.skills===undefined?(user.skills_json||'[]'):skillsList(body.skills);
+    const linkedinUrl=body.linkedinUrl===undefined?(user.linkedin_url||''):optionalHttpUrl(body.linkedinUrl,'LinkedIn URL');
+    const portfolioUrl=body.portfolioUrl===undefined?(user.portfolio_url||''):optionalHttpUrl(body.portfolioUrl,'Portfolio or GitHub URL');
+    const changed=[];
+    if(name!==user.name)changed.push('name');
+    if(body.avatarUrl!==undefined&&avatar!==(user.avatar_url||''))changed.push('avatarUrl');
+    for(const [k,next,prev] of [['headline',headline,user.headline||''],['bio',bio,user.bio||''],['phone',phone,user.phone||''],['location',location,user.location||''],['timezone',timezone,user.timezone||''],['department',department,user.department||''],['learningGoals',learningGoals,user.learning_goals||''],['skills',skills,user.skills_json||'[]'],['linkedinUrl',linkedinUrl,user.linkedin_url||''],['portfolioUrl',portfolioUrl,user.portfolio_url||'']]){
+     if(next!==prev)changed.push(k);
+    }
     transaction(db,()=>{
-     db.prepare('UPDATE users SET name=?,avatar_url=? WHERE id=?').run(name,avatar,user.id);
-     audit(db,user,'profile.updated','user',user.id,{nameChanged:name!==user.name,avatarUpdated:body.avatarUrl!==undefined});
+     db.prepare('UPDATE users SET name=?,avatar_url=?,headline=?,bio=?,phone=?,location=?,timezone=?,department=?,learning_goals=?,skills_json=?,linkedin_url=?,portfolio_url=?,profile_updated_at=? WHERE id=?').run(name,avatar,headline,bio,phone,location,timezone,department,learningGoals,skills,linkedinUrl,portfolioUrl,now,user.id);
+     audit(db,user,'profile.updated','user',user.id,{nameChanged:name!==user.name,avatarUpdated:body.avatarUrl!==undefined,fieldsChanged:changed});
     });
     emitToLearnerStaff(db,hub,user.id,'workspace.updated',{kind:'user.profile',userId:user.id});
     if(user.role!=='trainee')hub.emitToAllAuthenticated('workspace.updated',{kind:'user.profile',userId:user.id});

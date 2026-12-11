@@ -73,8 +73,8 @@ test('all three dashboards render real API workspace shapes, including empty lea
    assert.ok(tutorHtml.includes('Explain simply')&&tutorHtml.includes('Real-life example')&&tutorHtml.includes('Step-by-step breakdown')&&tutorHtml.includes('Practice quiz')&&tutorHtml.includes('Visual diagram')&&tutorHtml.includes('lesson-tutor-prompt'));
    const diagHtml=renderToStaticMarkup(React.createElement(ArchitectureDiagram,{diagram:{title:'Kubernetes Architecture',subtitle:'Overview',layers:[{name:'Control Plane',tone:'accent',nodes:[{id:'api',label:'API Server',detail:'Gateway'}]}],connections:[]}}));
    assert.ok(diagHtml.includes('Kubernetes Architecture')&&diagHtml.includes('<svg'));
-   const settingsHtml=renderToStaticMarkup(React.createElement(ProfileSettings,{user:{name:'Akash',email:'trainee@learnspace.local'},open:true,onClose:()=>{}}));
-   assert.ok(settingsHtml.includes('Change password')&&settingsHtml.includes('Upload photo'));
+   const settingsHtml=renderToStaticMarkup(React.createElement(ProfileSettings,{user:{name:'Akash',email:'trainee@learnspace.local',role:'trainee',headline:'Cloud Trainee',location:'Pune, IN',skills:['Docker','Linux']},open:true,onClose:()=>{}}));
+   assert.ok(settingsHtml.includes('Change password')&&settingsHtml.includes('Upload photo')&&settingsHtml.includes('PROFILE STRENGTH')&&settingsHtml.includes('Cloud Trainee')&&settingsHtml.includes('Docker'));
    const trainerBadge=renderToStaticMarkup(React.createElement(WelcomeBadge,{user:{name:'Kavya Rao',email:'trainer@learnspace.local',role:'trainer'},justRegistered:false,onContinue:()=>{}}));
    assert.ok(trainerBadge.includes('Kavya Rao')&&trainerBadge.includes('TRAINER')&&trainerBadge.includes('Coaching Department'));
   }finally{db.close()}

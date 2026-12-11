@@ -31,6 +31,41 @@ export function videoUrl(value=''){
  const text=string(value,'Video URL',{max:2000});if(/^\/api\/media\/[a-zA-Z0-9-]+$/.test(text))return text;let url;try{url=new URL(text)}catch{throw new HttpError(400,'Enter an HTTP or HTTPS video URL.')}
  requireValue(['http:','https:'].includes(url.protocol),400,'Video URL must use HTTP or HTTPS.');return text;
 }
+export function optionalString(value='',label='Field',{max=200}={}){
+ if(value===''||value===null||value===undefined)return '';
+ requireValue(typeof value==='string',400,`${label} must be text.`);
+ const text=value.trim();
+ requireValue(text.length<=max,400,`${label} must be ${max} characters or fewer.`);
+ return text;
+}
+export function optionalPhone(value=''){
+ const text=optionalString(value,'Phone number',{max:32});
+ if(!text)return '';
+ const digits=text.replace(/\D/g,'');
+ requireValue(/^[+\d()\s.-]+$/.test(text)&&digits.length>=5&&digits.length<=16,400,'Enter a valid phone or WhatsApp number.');
+ return text;
+}
+export function optionalHttpUrl(value='',label='URL'){
+ const text=optionalString(value,label,{max:300});
+ if(!text)return '';
+ let url;try{url=new URL(text)}catch{throw new HttpError(400,`${label} must be a valid HTTP or HTTPS link.`)}
+ requireValue(['http:','https:'].includes(url.protocol),400,`${label} must use HTTP or HTTPS.`);
+ return text;
+}
+export function skillsList(value=[]){
+ requireValue(Array.isArray(value),400,'Skills must be a list of tags.');
+ const seen=new Set(),out=[];
+ for(const item of value){
+  requireValue(typeof item==='string',400,'Each skill must be text.');
+  const tag=item.trim();
+  if(!tag)continue;
+  requireValue(tag.length<=36,400,'Each skill tag must be 36 characters or fewer.');
+  const key=tag.toLowerCase();
+  if(!seen.has(key)){seen.add(key);out.push(tag);}
+ }
+ requireValue(out.length<=12,400,'Choose up to 12 skill tags.');
+ return JSON.stringify(out);
+}
 export function avatarDataUrl(value=''){
  if(value==='')return '';
  requireValue(typeof value==='string'&&value.length<=360000,400,'Profile photo exceeds the 256 KB limit.');

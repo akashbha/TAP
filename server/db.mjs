@@ -11,9 +11,24 @@ export function connectDatabase(path=process.env.DATABASE_PATH||resolve(projectR
  db.exec(readFileSync(resolve(projectRoot,'server/practical.sql'),'utf8'));
  db.exec(readFileSync(resolve(projectRoot,'server/lab-schema.sql'),'utf8'));
  const userCols=new Set(db.prepare('PRAGMA table_info(users)').all().map(c=>c.name));
- if(!userCols.has('email_verified'))db.exec('ALTER TABLE users ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 1 CHECK(email_verified IN (0,1));');
- if(!userCols.has('email_verified_at'))db.exec('ALTER TABLE users ADD COLUMN email_verified_at INTEGER;');
- if(!userCols.has('avatar_url'))db.exec("ALTER TABLE users ADD COLUMN avatar_url TEXT NOT NULL DEFAULT '';");
+ for(const [col,def] of [
+  ['email_verified','INTEGER NOT NULL DEFAULT 1 CHECK(email_verified IN (0,1))'],
+  ['email_verified_at','INTEGER'],
+  ['avatar_url',"TEXT NOT NULL DEFAULT ''"],
+  ['headline',"TEXT NOT NULL DEFAULT ''"],
+  ['bio',"TEXT NOT NULL DEFAULT ''"],
+  ['phone',"TEXT NOT NULL DEFAULT ''"],
+  ['location',"TEXT NOT NULL DEFAULT ''"],
+  ['timezone',"TEXT NOT NULL DEFAULT ''"],
+  ['department',"TEXT NOT NULL DEFAULT ''"],
+  ['learning_goals',"TEXT NOT NULL DEFAULT ''"],
+  ['skills_json',"TEXT NOT NULL DEFAULT '[]'"],
+  ['linkedin_url',"TEXT NOT NULL DEFAULT ''"],
+  ['portfolio_url',"TEXT NOT NULL DEFAULT ''"],
+  ['profile_updated_at','INTEGER']
+ ]){
+  if(!userCols.has(col))db.exec(`ALTER TABLE users ADD COLUMN ${col} ${def};`);
+ }
  return db;
 }
 export function transaction(db,operation){db.exec('BEGIN IMMEDIATE');try{const value=operation();db.exec('COMMIT');return value}catch(error){db.exec('ROLLBACK');throw error}}

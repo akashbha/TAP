@@ -70,7 +70,8 @@ export async function startServer(){
  const dev=process.argv.includes('--dev'),db=connectDatabase(),port=Number(process.env.PORT||4173),host=process.env.HOST||'127.0.0.1';
  const demoMode=(dev||process.argv.includes('--demo'))&&process.env.NODE_ENV!=='production'&&Boolean(db.prepare("SELECT 1 FROM audit_logs WHERE action='demo.seeded' LIMIT 1").get());
  if(demoMode)importTracks(db,'trainer','december');
- const localRoot=process.env.LOCAL_COURSE_ROOT||(demoMode&&existsSync('C:\\Docker Course')?'C:\\Docker Course':'');
+ const siblingDevops=resolve(projectRoot,'../devops-library');
+ const localRoot=process.env.LOCAL_COURSE_ROOT||(demoMode?(existsSync('C:\\Docker Course')?'C:\\Docker Course':existsSync(siblingDevops)?siblingDevops:''):'');
  if(localRoot&&!db.prepare('SELECT 1 FROM media_assets LIMIT 1').get()){
   try{const ownerId=process.env.LOCAL_COURSE_OWNER||(demoMode?'trainer':''),batchIds=process.env.LOCAL_COURSE_BATCHES?process.env.LOCAL_COURSE_BATCHES.split(',').filter(Boolean):demoMode?['december']:[];const report=importLocalCourses(db,{root:localRoot,ownerId,batchIds});console.log(`Linked ${report.lessons} local video lessons across ${report.courses.length} courses.`)}catch(error){console.warn('Local course linking skipped: '+error.message)}
  }

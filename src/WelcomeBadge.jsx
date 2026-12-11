@@ -1,5 +1,5 @@
 import React,{useEffect,useState} from 'react';
-import {ArrowRight,RotateCw,ShieldCheck} from 'lucide-react';
+import {ArrowRight,MapPin,RotateCw,ShieldCheck} from 'lucide-react';
 import UserAvatar from './UserAvatar';
 import './badge.css';
 
@@ -69,13 +69,15 @@ export default function WelcomeBadge({user,justRegistered=false,onContinue}){
       <div className="badge-identity">
        <h1>{user?.name||'Learnspace User'}</h1>
        <span className="badge-role">{meta.label}</span>
-       <span className="badge-org">TAP · TRAINING ANALYTICS PORTAL</span>
+       {user?.headline?<p className="badge-headline">{user.headline}</p>:<span className="badge-org">TAP · TRAINING ANALYTICS PORTAL</span>}
+       {(user?.location||user?.timezone)&&<span className="badge-meta-line"><MapPin size={11}/>{[user.location,user.timezone].filter(Boolean).join(' · ')}</span>}
+       {Array.isArray(user?.skills)&&user.skills.length>0&&<div className="badge-skills">{user.skills.slice(0,3).map(s=><span key={s}>{s}</span>)}{user.skills.length>3&&<span>+{user.skills.length-3}</span>}</div>}
       </div>
       <div className="badge-footer-stamps">
        <GlobeStamp code={meta.code}/>
        <div className="badge-dept-tag">
         <small>TAP WORKSPACE · {year}</small>
-        <strong>{meta.dept}</strong>
+        <strong>{user?.department||meta.dept}</strong>
        </div>
       </div>
      </div>
@@ -91,8 +93,10 @@ export default function WelcomeBadge({user,justRegistered=false,onContinue}){
        <strong>{user?.name}</strong>
        <small>EMAIL</small>
        <p>{user?.email}</p>
-       <small>ACCESS ROLE</small>
-       <p>{meta.label} · {meta.dept}</p>
+       <small>TRACK &amp; LOCATION</small>
+       <p>{[meta.label,user?.department||meta.dept,user?.location].filter(Boolean).join(' · ')}</p>
+       {(user?.learningGoals||user?.bio)&&<><small>{user?.role==='trainee'?'LEARNING FOCUS':'FOCUS & BIO'}</small><p className="badge-back-clamp">{user.learningGoals||user.bio}</p></>}
+       {user?.phone&&<><small>CONTACT</small><p>{user.phone}</p></>}
       </div>
       <div className="badge-back-foot">
        <span>Training Analytics Portal</span>

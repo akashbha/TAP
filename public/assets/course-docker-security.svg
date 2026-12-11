@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" fill="none">
+  <rect width="800" height="500" fill="#F5EDE4"/>
+  <circle cx="650" cy="130" r="120" fill="#E9DFD1"/>
+  <circle cx="150" cy="390" r="110" fill="#E3ECE7"/>
+  <!-- Layered backdrop cards -->
+  <rect x="200" y="96" width="400" height="308" rx="28" fill="#2B3644"/>
+  <rect x="228" y="124" width="344" height="252" rx="20" fill="#3B495B"/>
+  <!-- Shield -->
+  <path d="M400 132L504 174v82c0 70-44 128-104 150-60-22-104-80-104-150v-82l104-42Z" fill="#FF9933"/>
+  <path d="M400 156L480 188v66c0 54-33 99-80 118-47-19-80-64-80-118v-66l80-32Z" fill="#FDFBF8"/>
+  <!-- Lock icon -->
+  <path d="M376 238v-14c0-13.2 10.8-24 24-24s24 10.8 24 24v14" stroke="#1A1A1A" stroke-width="11" stroke-linecap="round"/>
+  <rect x="364" y="236" width="72" height="56" rx="12" fill="#1A1A1A"/>
+  <circle cx="400" cy="262" r="9" fill="#FF9933"/>
+</svg>

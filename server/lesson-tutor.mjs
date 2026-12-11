@@ -228,8 +228,31 @@ async function loadLessonContext(db,user,lessonId,query){
  return {lesson,cues,citations};
 }
 
-async function runAiCompletion({systemPrompt,userPrompt,jsonMode=false,maxOutputTokens=700,temperature=0.3}){
+async function callGroq({model,apiKey,systemPrompt,userPrompt,jsonMode=false,maxOutputTokens=700,temperature=0.3}){
+ requireValue(/^[a-zA-Z0-9._:/-]+$/.test(model),500,'Invalid Groq model configuration.');
+ const payload={
+  model,
+  messages:[{role:'system',content:systemPrompt},{role:'user',content:userPrompt}],
+  max_tokens:maxOutputTokens,
+  temperature
+ };
+ if(jsonMode)payload.response_format={type:'json_object'};
+ const res=await fetch('https://api.groq.com/openai/v1/chat/completions',{
+  method:'POST',
+  headers:{Authorization:`Bearer ${apiKey}`,'Content-Type':'application/json'},
+  signal:AbortSignal.timeout(25000),
+  body:JSON.stringify(payload)
+ });
+ if(!res.ok)throw new HttpError(503,res.status===429?'Groq quota reached.':'Groq request failed.');
+ const data=await res.json();
+ const answer=String(data.choices?.[0]?.message?.content||'').trim();
+ if(!answer)throw new HttpError(503,'Groq returned an empty answer.');
+ return {answer,model};
+}
+
+export async function runAiCompletion({systemPrompt,userPrompt,jsonMode=false,maxOutputTokens=700,temperature=0.3}){
  const geminiKey=(process.env.GEMINI_API_KEY||'').trim();
+ const groqKey=(process.env.GROQ_API_KEY||'').trim();
  const ollamaUrl=(process.env.OLLAMA_URL||'').trim();
  let text='',provider='fallback',model='lesson-guide',notice='';
 
@@ -243,6 +266,16 @@ async function runAiCompletion({systemPrompt,userPrompt,jsonMode=false,maxOutput
   }
  }
 
+ if(!text&&groqKey){
+  const groqModel=(process.env.GROQ_MODEL||'llama-3.1-8b-instant').trim();
+  try{
+   const out=await callGroq({model:groqModel,apiKey:groqKey,systemPrompt,userPrompt,jsonMode,maxOutputTokens,temperature});
+   text=out.answer;provider='groq';model=out.model;notice='';
+  }catch{
+   notice='Groq AI could not be reached; showing a guided response from this lesson.';
+  }
+ }
+
  if(!text&&ollamaUrl){
   const ollamaModel=(process.env.OLLAMA_MODEL||'llama3.2').trim();
   try{
@@ -252,7 +285,7 @@ async function runAiCompletion({systemPrompt,userPrompt,jsonMode=false,maxOutput
    notice='Local AI model could not be reached; showing a guided response from this lesson.';
   }
  }
- return {text,provider,model,notice,geminiKey,ollamaUrl};
+ return {text,provider,model,notice,geminiKey,groqKey,ollamaUrl};
 }
 
 function parseJsonPayload(raw){

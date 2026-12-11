@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" fill="none">
+  <rect width="800" height="500" fill="#EAE5F4"/>
+  <circle cx="170" cy="390" r="145" fill="#DDD4EE"/>
+  <circle cx="655" cy="115" r="105" fill="#F9E5D2"/>
+  <!-- Outer heptagon ring -->
+  <polygon points="400,72 544,142 578,298 478,422 322,422 222,298 256,142" fill="#FFFFFF" stroke="#6B5BA7" stroke-width="14" stroke-linejoin="round"/>
+  <!-- Spokes -->
+  <g stroke="#9D8ED1" stroke-width="10" stroke-linecap="round">
+    <line x1="400" y1="250" x2="400" y2="96"/>
+    <line x1="400" y1="250" x2="526" y2="158"/>
+    <line x1="400" y1="250" x2="554" y2="294"/>
+    <line x1="400" y1="250" x2="466" y2="400"/>
+    <line x1="400" y1="250" x2="334" y2="400"/>
+    <line x1="400" y1="250" x2="246" y2="294"/>
+    <line x1="400" y1="250" x2="274" y2="158"/>
+  </g>
+  <!-- Center pod hub -->
+  <circle cx="400" cy="250" r="68" fill="#4B3E80"/>
+  <circle cx="400" cy="250" r="32" fill="#FF9933"/>
+  <!-- Pod nodes -->
+  <circle cx="400" cy="94" r="18" fill="#FF9933"/>
+  <circle cx="528" cy="156" r="18" fill="#6B5BA7"/>
+  <circle cx="556" cy="294" r="18" fill="#FF9933"/>
+  <circle cx="468" cy="402" r="18" fill="#6B5BA7"/>
+  <circle cx="332" cy="402" r="18" fill="#6B5BA7"/>
+  <circle cx="244" cy="294" r="18" fill="#FF9933"/>
+  <circle cx="272" cy="156" r="18" fill="#6B5BA7"/>
+</svg>

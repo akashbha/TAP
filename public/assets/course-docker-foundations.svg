@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" fill="none">
+  <rect width="800" height="500" fill="#EDF3F6"/>
+  <circle cx="640" cy="110" r="140" fill="#DDE9F0"/>
+  <circle cx="150" cy="410" r="110" fill="#FBE8D4"/>
+  <!-- Ship hull -->
+  <path d="M165 305h470l-38 78c-12 24-36 39-63 39H256c-29 0-55-17-66-44l-25-73Z" fill="#2A4A62"/>
+  <path d="M180 326h436l-10 22H190l-10-22Z" fill="#3B6482"/>
+  <!-- Containers row 1 -->
+  <rect x="220" y="232" width="110" height="72" rx="10" fill="#FF9933"/>
+  <rect x="342" y="232" width="110" height="72" rx="10" fill="#5AA2C8"/>
+  <rect x="464" y="232" width="110" height="72" rx="10" fill="#3D7EA6"/>
+  <!-- Containers row 2 -->
+  <rect x="280" y="150" width="110" height="72" rx="10" fill="#639E8E"/>
+  <rect x="402" y="150" width="110" height="72" rx="10" fill="#FFAD5C"/>
+  <!-- Top container -->
+  <rect x="342" y="74" width="110" height="66" rx="10" fill="#234157"/>
+  <!-- Container ribs -->
+  <g stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="5" stroke-linecap="round">
+    <line x1="248" y1="248" x2="248" y2="288"/><line x1="275" y1="248" x2="275" y2="288"/><line x1="302" y1="248" x2="302" y2="288"/>
+    <line x1="370" y1="248" x2="370" y2="288"/><line x1="397" y1="248" x2="397" y2="288"/><line x1="424" y1="248" x2="424" y2="288"/>
+    <line x1="492" y1="248" x2="492" y2="288"/><line x1="519" y1="248" x2="519" y2="288"/><line x1="546" y1="248" x2="546" y2="288"/>
+    <line x1="308" y1="166" x2="308" y2="206"/><line x1="335" y1="166" x2="335" y2="206"/><line x1="362" y1="166" x2="362" y2="206"/>
+    <line x1="430" y1="166" x2="430" y2="206"/><line x1="457" y1="166" x2="457" y2="206"/><line x1="484" y1="166" x2="484" y2="206"/>
+    <line x1="370" y1="88" x2="370" y2="124"/><line x1="397" y1="88" x2="397" y2="124"/><line x1="424" y1="88" x2="424" y2="124"/>
+  </g>
+</svg>

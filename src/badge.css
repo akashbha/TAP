@@ -7,7 +7,7 @@
 .lanyard-ring{width:18px;height:14px;margin-top:-2px;border:3px solid #9a9da3;border-radius:999px;box-shadow:0 2px 4px #00000022}
 .lanyard-clasp{width:22px;height:28px;margin-top:-4px;margin-bottom:-14px;border-radius:7px 7px 11px 11px;background:linear-gradient(135deg,#e2e4e6,#8f9298);border:1px solid #6b6e74;box-shadow:0 6px 14px #00000030;display:grid;place-items:center;position:relative;z-index:5}
 .clasp-hook{width:10px;height:14px;border-radius:999px;border:2.5px solid #494b50;border-top-color:transparent;transform:translateY(4px)}
-.badge-deck{position:relative;width:min(300px,84vw);aspect-ratio:318/404;perspective:1200px}
+.badge-deck{position:relative;width:min(332px,88vw);aspect-ratio:332/444;perspective:1200px}
 .badge-shadow-card{position:absolute;inset:0;border-radius:22px;background:#191b1e;color:#f5f4f0;padding:24px;box-shadow:0 26px 60px #00000038;transform-origin:top center;transform:rotate(-3.5deg) translate(-6px,3px);display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
 .badge-shadow-copy{margin-top:auto;display:flex;flex-direction:column;gap:4px;opacity:.92}
 .badge-shadow-copy strong{font:700 28px/1 'Space Grotesk',Inter,sans-serif;letter-spacing:-.04em}
@@ -21,16 +21,21 @@
 .badge-back{transform:rotateY(180deg);background:linear-gradient(155deg,#1d1f23,#121316);color:#f7f5f0;border:1px solid #35383e;justify-content:space-between}
 .badge-slot{width:46px;height:10px;border-radius:999px;background:#d6d4cd;box-shadow:inset 0 2px 4px #00000028;margin:0 auto 18px;flex-shrink:0}
 .badge-back .badge-slot{background:#2d3036}
-.badge-avatar{width:92px;height:92px;border-radius:50%;margin:4px auto 18px;display:grid;place-items:center;font:700 32px/1 'Space Grotesk',Inter,sans-serif;letter-spacing:-.04em;color:#fff;box-shadow:inset 0 -8px 18px #00000020,0 10px 20px #00000018;position:relative;overflow:hidden}
+.badge-avatar{width:84px;height:84px;border-radius:50%;margin:2px auto 14px;display:grid;place-items:center;font:700 30px/1 'Space Grotesk',Inter,sans-serif;letter-spacing:-.04em;color:#fff;box-shadow:inset 0 -8px 18px #00000020,0 10px 20px #00000018;position:relative;overflow:hidden}
 .badge-avatar img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%;position:relative;z-index:1}
 .badge-avatar::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 30% 24%,#ffffff42,transparent 55%)}
 .badge-avatar.tone-sky{background:#2093de}
 .badge-avatar.tone-amber{background:#f07c19}
 .badge-avatar.tone-sage{background:#247a66}
-.badge-identity{display:flex;flex-direction:column;gap:4px;margin-top:8px}
-.badge-identity h1{margin:0;font:600 24px/1.15 'Space Grotesk',Inter,sans-serif;letter-spacing:-.03em;color:#141414;overflow-wrap:anywhere}
-.badge-role{font-size:11px;font-weight:700;letter-spacing:.14em;color:#4a4844;margin-top:4px}
+.badge-identity{display:flex;flex-direction:column;gap:4px;margin-top:4px}
+.badge-identity h1{margin:0;font:600 23px/1.15 'Space Grotesk',Inter,sans-serif;letter-spacing:-.03em;color:#141414;overflow-wrap:anywhere}
+.badge-role{font-size:11px;font-weight:700;letter-spacing:.14em;color:#4a4844;margin-top:3px}
 .badge-org{font-size:10.5px;font-weight:600;letter-spacing:.1em;color:#6c6963}
+.badge-headline{margin:4px 0 0;font-size:12.5px;line-height:1.35;color:#2f2e2b;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.badge-meta-line{display:inline-flex;align-items:center;gap:4px;margin-top:2px;font-size:11px;color:#615e58}
+.badge-skills{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.badge-skills span{font-size:10px;font-weight:600;padding:2px 7px;border-radius:999px;background:#ece8de;color:#2f2d28}
+.badge-back-clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .badge-footer-stamps{margin-top:auto;padding-top:16px;display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
 .badge-globe{width:84px;height:44px;color:#171717;flex-shrink:0}
 .badge-globe-pill{fill:#fcfbf8;stroke:#171717;stroke-width:1.3}

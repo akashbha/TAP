@@ -244,7 +244,7 @@ export default function FocusTimer({onChange,focus:externalFocus,onStartLearning
     return <button key={item.id} type="button" className={`tempo-preset-card ${on?'is-on':''}`} aria-pressed={on} onClick={()=>selectPreset(item.id)}>
      <span className={`tempo-pill ${on?'is-on':''}`}>{on?'ON':'OFF'}</span>
      <strong>{item.label}</strong>
-     <DotMatrixTime value={formatClock(item.seconds)} paused={!on} compact/>
+     <span className="tempo-preset-clock">{formatClock(item.seconds)}</span>
      <small>{Math.round(item.seconds/60)} min</small>
     </button>;
    })}

@@ -2,6 +2,7 @@ import {requireValue} from './security.mjs';
 import {trainingData} from './training-data.mjs';
 import {learnerData} from './learner-data.mjs';
 import {assessmentResults, unresolvedAssessments} from '../shared/quiz-results.mjs';
+import {resolveCourseImage} from './course-art.mjs';
 
 // Used for both list and detail access. Membership and course assignment
 // must coincide in the same batch managed by the requesting trainer.
@@ -23,7 +24,26 @@ export function requireLearnerCourseAccess(db, user, learnerId, courseId) {
    .get(user.id, user.id, learnerId, courseId);
  requireValue(row, 403, 'This record is outside your assigned batches.');
 }
-export const publicUser=user=>({id:user.id,name:user.name,email:user.email,role:user.role,active:Boolean(user.active),emailVerified:user.email_verified===undefined?true:Boolean(user.email_verified),avatarUrl:user.avatar_url||''});
+export function parseSkills(raw){
+ if(!raw)return [];
+ try{const list=JSON.parse(raw);return Array.isArray(list)?list.map(v=>String(v).trim()).filter(Boolean).slice(0,12):[]}catch{return []}
+}
+export const publicUser=user=>({
+ id:user.id,name:user.name,email:user.email,role:user.role,active:Boolean(user.active),
+ emailVerified:user.email_verified===undefined?true:Boolean(user.email_verified),
+ avatarUrl:user.avatar_url||'',
+ headline:user.headline||'',
+ bio:user.bio||'',
+ phone:user.phone||'',
+ location:user.location||'',
+ timezone:user.timezone||'',
+ department:user.department||'',
+ learningGoals:user.learning_goals||'',
+ skills:parseSkills(user.skills_json),
+ linkedinUrl:user.linkedin_url||'',
+ portfolioUrl:user.portfolio_url||'',
+ profileUpdatedAt:user.profile_updated_at||null
+});
 export function role(user,...roles){requireValue(roles.includes(user.role),403,'Your role does not allow this action.')}
 export function batchAccess(db,user,id){
  requireValue(typeof id==='string'&&id.length>0,400,'Choose a batch.');
@@ -62,7 +82,7 @@ export function submissionAccess(db,user,id){
 }
 export function serializeCourse(db,user,course){
  const modules=db.prepare('SELECT * FROM modules WHERE course_id=? ORDER BY position').all(course.id).map(module=>({...module,lessons:db.prepare('SELECT l.*,r.provider,r.lecture_title,r.lecture_url,r.source_url FROM lessons l LEFT JOIN lecture_references r ON r.lesson_id=l.id WHERE l.module_id=? ORDER BY l.position').all(module.id).map(l=>{const asset=db.prepare('SELECT id,subtitle_path,file_size FROM media_assets WHERE lesson_id=?').get(l.id);return {...l,...(asset?{localMedia:true,subtitle_url:asset.subtitle_path?`/api/media/${asset.id}/captions.vtt`:'',video_bytes:asset.file_size}:{})}})}));
- return {...course,canEdit:user.role==='admin'||course.owner_id===user.id,published:Boolean(course.published),moduleItems:modules,modules:modules.map(m=>[m.title,...m.lessons.map(l=>l.title)]),lessonItems:modules.flatMap(m=>m.lessons),total:modules.reduce((n,m)=>n+m.lessons.length,0)};
+ return {...course,image:resolveCourseImage(course),canEdit:user.role==='admin'||course.owner_id===user.id,published:Boolean(course.published),moduleItems:modules,modules:modules.map(m=>[m.title,...m.lessons.map(l=>l.title)]),lessonItems:modules.flatMap(m=>m.lessons),total:modules.reduce((n,m)=>n+m.lessons.length,0)};
 }
 export function userCourses(db,user){
  const rows=user.role==='admin'?db.prepare('SELECT * FROM courses ORDER BY created_at,rowid').all():user.role==='trainer'?db.prepare('SELECT DISTINCT c.* FROM courses c LEFT JOIN batch_courses bc ON bc.course_id=c.id LEFT JOIN batches b ON b.id=bc.batch_id WHERE c.owner_id=? OR b.trainer_id=? ORDER BY c.created_at,c.rowid').all(user.id,user.id):db.prepare('SELECT DISTINCT c.* FROM courses c JOIN batch_courses bc ON bc.course_id=c.id JOIN enrollments e ON e.batch_id=bc.batch_id WHERE e.user_id=? AND c.published=1 ORDER BY c.created_at,c.rowid').all(user.id);
@@ -92,7 +112,7 @@ export function workspace(db,user,now=Date.now()){
  const batchIds=new Set(batches.map(b=>b.id));
  const enrollments=db.prepare('SELECT * FROM enrollments').all().filter(e=>batchIds.has(e.batch_id));
  const learnerIds=new Set(enrollments.map(e=>e.user_id));
- const users=db.prepare('SELECT id,name,email,role,active,email_verified,avatar_url,created_at FROM users ORDER BY name').all().map(u=>({...u,emailVerified:Boolean(u.email_verified),avatarUrl:u.avatar_url||''}));
+ const users=db.prepare('SELECT id,name,email,role,active,email_verified,avatar_url,headline,bio,phone,location,timezone,department,learning_goals,skills_json,linkedin_url,portfolio_url,profile_updated_at,created_at FROM users ORDER BY name').all().map(u=>({...publicUser(u),created_at:u.created_at}));
  const trainerId = user.role === 'admin' ? null : user.id;
  const assignedCourses = new Map();
  for (const row of db.prepare(learnerCourses).all(trainerId, trainerId)) {

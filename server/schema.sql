@@ -7,6 +7,17 @@ CREATE TABLE IF NOT EXISTS users(
  email_verified INTEGER NOT NULL DEFAULT 1 CHECK(email_verified IN (0,1)),
  email_verified_at INTEGER,
  avatar_url TEXT NOT NULL DEFAULT '',
+ headline TEXT NOT NULL DEFAULT '',
+ bio TEXT NOT NULL DEFAULT '',
+ phone TEXT NOT NULL DEFAULT '',
+ location TEXT NOT NULL DEFAULT '',
+ timezone TEXT NOT NULL DEFAULT '',
+ department TEXT NOT NULL DEFAULT '',
+ learning_goals TEXT NOT NULL DEFAULT '',
+ skills_json TEXT NOT NULL DEFAULT '[]',
+ linkedin_url TEXT NOT NULL DEFAULT '',
+ portfolio_url TEXT NOT NULL DEFAULT '',
+ profile_updated_at INTEGER,
  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE TABLE IF NOT EXISTS sessions(

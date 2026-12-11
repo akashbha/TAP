@@ -30,3 +30,5 @@ The user requested Axtroid visual alignment on 9 December 2026. Use the observed
 
 Landing feedback on 9 December: lead with the Training Analytics Portal, courses, coaching and progress. Use an interactive Learn/Coach/Measure preview with explicitly illustrative figures and the custom ascending TAP mark.
 
+Messaging scope update on 11 December 2026: trainees cannot initiate direct messages with administrators (only with assigned batch trainers and same-batch peers), while administrators and trainers can still message administrators/trainees per batch scope and trainees may reply if an administrator initiates a thread.
+

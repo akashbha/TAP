@@ -141,7 +141,7 @@ test('progress and CSV filters cannot expose another cohort or a learner’s oth
 }finally{f.db.close()}});
 
 test('messaging contact scope, private threads, unread counts and receipts are enforced',async()=>{const f=await fixture();try{
- const index=(await f.request(f.trainee,'GET','/api/messaging')).body;assert.ok(index.contacts.some(c=>c.id==='trainer'));assert.ok(index.contacts.some(c=>c.id==='admin'));assert.ok(!index.contacts.some(c=>c.id==='trainee-omar'));assert.ok(!JSON.stringify(index).includes('password_hash'));
+ const index=(await f.request(f.trainee,'GET','/api/messaging')).body;assert.ok(index.contacts.some(c=>c.id==='trainer'));assert.ok(!index.contacts.some(c=>c.id==='admin'));assert.ok(!index.contacts.some(c=>c.id==='trainee-omar'));assert.ok(!JSON.stringify(index).includes('password_hash'));
  const c=await f.request(f.trainee,'POST','/api/messaging/direct',{recipientId:'trainer'});assert.equal(c.status,200);const base='/api/messaging/conversations/'+c.body.id;
  const sent=await f.request(f.trainee,'POST',base+'/messages',{text:'Can you review my Docker notes?',clientId:'same-message',senderId:'admin'});assert.equal(sent.status,201);
  const duplicate=await f.request(f.trainee,'POST',base+'/messages',{text:'Can you review my Docker notes?',clientId:'same-message'});assert.equal(duplicate.body.id,sent.body.id);assert.equal(f.db.prepare('SELECT COUNT(*) n FROM messages').get().n,1);
@@ -150,7 +150,9 @@ test('messaging contact scope, private threads, unread counts and receipts are e
  const thread=(await f.request(f.trainer,'GET',base+'/messages')).body;assert.equal(thread.messages[0].senderId,'trainee-akash');assert.equal(thread.messages[0].text,'Can you review my Docker notes?');
  await f.request(f.trainer,'PUT',base+'/read',{lastMessageId:sent.body.id});assert.equal((await f.request(f.trainer,'GET','/api/messaging')).body.unread,0);assert.equal((await f.request(f.trainee,'GET',base+'/messages')).body.messages[0].read,true);
  assert.equal((await f.request(f.trainee,'POST','/api/messaging/direct',{recipientId:'trainee-omar'})).status,403);
- assert.equal((await f.request(f.admin,'POST','/api/messaging/direct',{recipientId:'trainee-omar'})).status,200);
+ assert.equal((await f.request(f.trainee,'POST','/api/messaging/direct',{recipientId:'admin'})).status,403);
+ const adminDm=await f.request(f.admin,'POST','/api/messaging/direct',{recipientId:'trainee-omar'});assert.equal(adminDm.status,200);
+ assert.equal((await f.request(f.other,'POST','/api/messaging/conversations/'+adminDm.body.id+'/messages',{text:'Reply to admin',clientId:'reply-admin'})).status,201);
  assert.equal((await f.request(f.trainer,'POST','/api/messaging/direct',{recipientId:'admin'})).status,200);
  assert.equal((await f.request(f.trainee,'POST',base+'/messages',{text:' ',clientId:'empty'})).status,400);
  assert.equal((await f.request(f.trainee,'PUT',base+'/read',{lastMessageId:999999})).status,400);
