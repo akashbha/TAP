@@ -25,3 +25,7 @@ The user approved the supplied mobile references and our proposed warm ivory, bu
 The user explicitly added local Docker/DevOps course import and bidirectional messaging among admin/trainer/trainee with batch discussions. Source collection is C:\Docker Course,147MP4s/147SRTs. Link without duplicating13.6GiB; keep scoped streaming, playback privacy and all existing progress. The public navigation must include architecture, about, workflow and upcoming batches. Use real catalog and schedule data. The study assistant must ground replies in accessible portal content. Require continuous visible-tab video coverage for new completions.
 
 Private chat must stay private to its two participants, even from admins; batch rooms follow current enrollment/trainer/admin scope.
+
+The user requested Axtroid visual alignment on 9 December 2026. Use the observed public site palette of warm ivory #fdfbf8, charcoal #1a1a1a, orange #ff9933, Cardo editorial headings and Inter UI typography. Preserve TAP branding, accessible contrast, saved appearance, and reduced-motion support.
+
+Landing feedback on 9 December: lead with the Training Analytics Portal, courses, coaching and progress. Use an interactive Learn/Coach/Measure preview with explicitly illustrative figures and the custom ascending TAP mark.

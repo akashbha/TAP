@@ -59,3 +59,5 @@ CREATE TABLE IF NOT EXISTS spatial_observations (
  recorded INTEGER NOT NULL,
  PRIMARY KEY(run_id,kind)
 );
+
+CREATE TABLE IF NOT EXISTS spatial_retention (run_id TEXT PRIMARY KEY REFERENCES spatial_runs(id), baseline_id TEXT NOT NULL REFERENCES spatial_runs(id));

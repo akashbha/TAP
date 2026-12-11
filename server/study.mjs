@@ -41,7 +41,7 @@ export function studyRoute(db,user,method,path,body,now){
   const sessions=all('SELECT s.title,s.starts_at FROM training_sessions s JOIN enrollments e ON e.batch_id=s.batch_id WHERE e.user_id=? ORDER BY s.starts_at',user.id);
   const deadlines=all('SELECT DISTINCT a.id,a.title,a.due_on FROM assignments a JOIN batch_courses bc ON bc.course_id=a.course_id JOIN courses c ON c.id=bc.course_id JOIN enrollments e ON e.batch_id=bc.batch_id WHERE a.published=1 AND c.published=1 AND e.user_id=?',user.id);
   const checkpoints=all(`SELECT DISTINCT a.id,a.title,d.due_on FROM assessments a JOIN assessment_deadlines d ON a.id=d.assessment_id JOIN batch_courses bc ON bc.course_id=a.course_id JOIN courses c ON c.id=bc.course_id JOIN enrollments e ON e.batch_id=bc.batch_id WHERE a.published=1 AND c.published=1 AND e.user_id=?`,user.id);
-  return {history,courses,boards,sessions,checkpoints,deadlines,streak:streak(days.map(r=>r.day),now),focus:all('SELECT id,seconds,started FROM focus_sessions WHERE user_id=? ORDER BY started DESC LIMIT 20',user.id)};
+  return {history,courses,boards,sessions,checkpoints,deadlines,activityDays:days.map(r=>r.day).filter(Boolean),lessonCount:get('SELECT count(*) AS count FROM completions WHERE user_id=?',user.id).count,streak:streak(days.map(r=>r.day).filter(Boolean),now),focus:all('SELECT id,seconds,started FROM focus_sessions WHERE user_id=? ORDER BY started DESC LIMIT 20',user.id)};
  }
  if(path==='/api/study/support'&&method==='POST'){
   role(user,'admin');const phone=String(body.phone??'').trim().replace(/^\+/,'');

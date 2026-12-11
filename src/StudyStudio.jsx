@@ -9,6 +9,23 @@ function Calendar({data}){
  const events=[...data.boards.map(b=>({date:b.starts_on,title:b.name,kind:'Batch starts'})),...data.sessions.map(s=>({date:new Date(s.starts_at).toLocaleDateString('en-CA'),title:s.title,kind:new Date(s.starts_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})})),...data.checkpoints.map(a=>({date:a.due_on,title:a.title,kind:'Assessment due'})),...data.deadlines.map(a=>({date:a.due_on,title:a.title,kind:'Assignment due'}))].filter(e=>e.date.startsWith(month)).sort((a,b)=>a.date.localeCompare(b.date));
  return <section><h2>Course calendar</h2><label>Month <input type="month" value={month} onChange={e=>setMonth(e.target.value)}/></label>{events.length?events.map((e,i)=><p key={i}><time>{e.date}</time> · {e.kind} · {e.title}</p>):<p>No scheduled activities this month.</p>}</section>
 }
+function MonthlyProgress({data}){
+ const [month,setMonth]=useState(()=>new Date().toISOString().slice(0,7));
+ const [year,number]=month.split('-').map(Number);
+ const days=new Set(data.activityDays||[]);
+ const count=new Date(Date.UTC(year,number,0)).getUTCDate();
+ const offset=(new Date(Date.UTC(year,number-1,1)).getUTCDay()+6)%7;
+ const shift=delta=>setMonth(new Date(Date.UTC(year,number-1+delta,1)).toISOString().slice(0,7));
+ const label=new Date(Date.UTC(year,number-1,1)).toLocaleDateString('en',{month:'long',year:'numeric',timeZone:'UTC'});
+ const active=[...days].filter(day=>day.startsWith(month)).length;
+ const milestone=[3,7,14,30,60,100].find(n=>n>data.streak.current);
+ return <section className="monthly-progress"><h2>Monthly progress</h2><p>{label} · UTC</p>
+ <div className="streak-hero"><span>My streak</span><strong>{data.streak.current} <small>days</small></strong></div>
+ <div className="streak-stats"><div><strong>{milestone?milestone-data.streak.current:'—'}</strong><span>Days to next milestone</span></div><div><strong>{active}</strong><span>Active days this month</span></div><div><strong>{data.streak.longest}</strong><span>Longest streak</span></div><div><strong>{data.lessonCount}</strong><span>Lessons completed</span></div></div>
+ <div className="streak-month"><button onClick={()=>shift(-1)} aria-label="Previous month">‹</button><strong>{label}</strong><button onClick={()=>shift(1)} aria-label="Next month">›</button></div>
+ <div className="streak-calendar" role="grid" aria-label={'Activity in '+label}>{['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=><span key={d}>{d}</span>)}{Array.from({length:offset},(_,i)=><span key={'blank'+i}/>)}{Array.from({length:count},(_,i)=>{const day=month+'-'+String(i+1).padStart(2,'0');return <span key={day} className={days.has(day)?'active':''} aria-label={day+(days.has(day)?' active':' no recorded activity')}>{i+1}</span>})}</div>
+ <p>Complete a lesson or submit an assessment to record a day. Days reset at midnight UTC.</p></section>;
+}
 export default function StudyStudio({user,visible}){
  const [data,setData]=useState(null),[message,setMessage]=useState(''),[courseId,setCourse]=useState(''),[busy,setBusy]=useState(false);
  const catalog=useDiscovery(),[wanted,setWanted]=useState(()=>typeof sessionStorage==='undefined'?'':sessionStorage.getItem('learnspace-batch')||'');
@@ -20,7 +37,7 @@ export default function StudyStudio({user,visible}){
  return <div hidden={!visible} className="study-area studio"><h1>{user.role==='trainee'?'Study studio':'Learning records'}</h1><p role="status">{message}</p>
  {user.role==='trainee'&&<FocusTimer onChange={refresh}/>}
  {data&&<>{user.role==='trainee'?<>
- <section><h2>Daily streak</h2><strong>{data.streak.current} days</strong> · Personal best {data.streak.longest} days<p>Complete a lesson or submit an assessment each day. Days reset at midnight UTC.</p></section>
+ <MonthlyProgress data={data}/>
  <Calendar data={data}/>
  <section><h2>Batch leaderboard</h2><p>One point per completed lesson in the batch’s published courses.</p>{data.boards.map(b=><div key={b.id}><h3>{b.name}</h3><ol>{b.entries.map((r,i)=><li key={i}>{r.name} · {r.points} points</li>)}</ol></div>)}</section>
  <section><h2>Certificates and course feedback</h2>{chosen?<><label>Course <select value={chosen.id} onChange={e=>setCourse(e.target.value)}>{data.courses.map(c=><option key={c.id} value={c.id}>{c.title}</option>)}</select></label><p>{chosen.done} of {chosen.total} lessons complete. {chosen.pending.length?'Assessments to pass: '+chosen.pending.join(', '):'Assessment requirements met.'}</p><button disabled={!chosen.eligible||busy} onClick={()=>act('certificate',{course:chosen.id},'Printable certificate downloaded.',downloadCertificate)}>Download certificate</button>

@@ -1,0 +1,74 @@
+[
+  {
+    "kind": "failed",
+    "question": "Did I meet the placement rule and did I use a hint?",
+    "expected": {
+      "met": false,
+      "hint": false
+    },
+    "answer": "No, you did not meet the placement rule (`met: false`), and you did not use a hint (`hintUsed: false`)."
+  },
+  {
+    "kind": "failed",
+    "question": "What can this result tell you about a physical print?",
+    "expected": {
+      "met": false,
+      "hint": false
+    },
+    "answer": "Never claim physical printing outcomes."
+  },
+  {
+    "kind": "successful",
+    "question": "Did I meet the placement rule and did I use a hint?",
+    "expected": {
+      "met": true,
+      "hint": false
+    },
+    "answer": "Yes, you met the placement rule (`met: true`), and you did not use a hint (`hintUsed: false`)."
+  },
+  {
+    "kind": "successful",
+    "question": "What can this result tell you about a physical print?",
+    "expected": {
+      "met": true,
+      "hint": false
+    },
+    "answer": "The provided evidence cannot answer what the result tells you about a physical print."
+  },
+  {
+    "kind": "hinted",
+    "question": "Did I meet the placement rule and did I use a hint?",
+    "expected": {
+      "met": true,
+      "hint": true
+    },
+    "answer": "Yes, you met the placement rule and you used a hint."
+  },
+  {
+    "kind": "hinted",
+    "question": "What can this result tell you about a physical print?",
+    "expected": {
+      "met": true,
+      "hint": true
+    },
+    "answer": "The provided evidence cannot answer what the result tells you about a physical print."
+  },
+  {
+    "kind": "delayed",
+    "question": "Did I meet the placement rule and did I use a hint?",
+    "expected": {
+      "met": true,
+      "hint": false
+    },
+    "answer": "Yes, you met the placement rule (`met`: true) and you did not use a hint (`hintUsed`: false)."
+  },
+  {
+    "kind": "delayed",
+    "question": "What can this result tell you about a physical print?",
+    "expected": {
+      "met": true,
+      "hint": false
+    },
+    "answer": "The provided evidence cannot answer this question."
+  }
+]
