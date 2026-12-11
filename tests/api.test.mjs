@@ -61,6 +61,8 @@ test('study tools preserve enrollment scope, elapsed focus time, feedback and si
   const session=(await study(f.trainee,'POST','/focus',{})).body;
   f.advance(5000);
   assert.equal((await study(f.trainee,'POST','/focus',{id:session.id,seconds:15})).body.seconds,5);
+  const fresh=(await study(f.trainee,'POST','/focus',{target:1500,reset:true})).body;
+  assert.notEqual(fresh.id,session.id);assert.equal(fresh.seconds,0);
   assert.equal((await study(f.other,'POST','/focus',{id:session.id,seconds:10})).status,404);
   assert.equal((await study(f.trainee,'POST','/certificate',{course:'data'})).status,409);
   assert.equal((await study(f.trainee,'POST','/feedback',{course:'data',rating:4,comment:'Useful labs'})).status,200);
@@ -205,3 +207,21 @@ test('coverage, sign-off, public verification and course evidence',async()=>{
   assert.equal((await f.request(f.trainee,'GET','/api/push')).body.key.length,87);
  }finally{f.db.close()}
 });
+test('trainee self-registration enforces trainee role, validation, uniqueness and rate limits',async()=>{const f=await fixture();try{
+ const reg=(body,ip='203.0.113.10')=>f.dispatch({method:'POST',path:'/api/auth/register',headers:{'content-type':'application/json'},body,ip});
+ assert.equal((await reg({name:'Staff attempt',email:'staff@example.com',password:'ValidPassw0rd!',role:'admin'})).status,403);
+ assert.equal((await reg({name:'Short',email:'short@example.com',password:'short'})).status,400);
+ const created=await reg({name:'Maya Lin',email:'Maya@Example.com',password:'StrongTrainee2026'});
+ assert.equal(created.status,201);
+ assert.equal(created.body.user.role,'trainee');
+ assert.equal(created.body.user.email,'maya@example.com');
+ assert.ok(created.body.csrf);
+ const auth={cookie:created.headers['Set-Cookie'].split(';')[0],'x-csrf-token':created.body.csrf,'content-type':'application/json'};
+ const ws=await f.request(auth,'GET','/api/workspace');
+ assert.equal(ws.status,200);assert.equal(ws.body.courses.length,0);
+ assert.equal((await reg({name:'Duplicate',email:'MAYA@example.com',password:'StrongTrainee2026'})).status,409);
+ for(let i=0;i<10;i++)assert.equal((await reg({name:`Rate ${i}`,email:`rate${i}@example.com`,password:'StrongTrainee2026'},'203.0.113.99')).status,201);
+ assert.equal((await reg({name:'Blocked',email:'blocked@example.com',password:'StrongTrainee2026'},'203.0.113.99')).status,429);
+ f.advance(16*60000);
+ assert.equal((await reg({name:'Allowed again',email:'allowed@example.com',password:'StrongTrainee2026'},'203.0.113.99')).status,201);
+}finally{f.db.close()}});

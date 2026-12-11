@@ -13,6 +13,10 @@ test('all three dashboards render real API workspace shapes, including empty lea
   import {renderToStaticMarkup} from 'react-dom/server';
   import StaffPortal from './src/StaffPortal.jsx';
   import TraineePortal from './src/TraineePortal.jsx';
+  import FocusTimer from './src/FocusTimer.jsx';
+  import MonthlyProgress from './src/MonthlyProgress.jsx';
+  import WelcomeBadge from './src/WelcomeBadge.jsx';
+  import {Login} from './src/PortalApp.jsx';
   import LearnerProgress from './src/LearnerProgress.jsx';
   import {progressDetail} from './server/analytics.mjs';
   import LearningHome from './src/LearningHome.jsx';
@@ -28,7 +32,7 @@ test('all three dashboards render real API workspace shapes, including empty lea
    for(const id of ['admin','trainer','trainee-akash']){
     const user=db.prepare('SELECT * FROM users WHERE id=?').get(id),data=workspace(db,user);
     const html=renderToStaticMarkup(React.createElement(user.role==='trainee'?TraineePortal:StaffPortal,{user:data.user,initialData:data,onLogout:()=>{}}));
-    assert.ok(html.includes('TAP'));assert.ok(html.includes(user.role==='trainee'?'Your course path':user.role==='admin'?'The whole picture.':'Your cohort, in focus.'));
+    assert.ok(html.includes('TAP'));assert.ok(html.includes('Sign out'));assert.ok(html.includes(user.role==='trainee'?'Your course path':user.role==='admin'?'The whole picture.':'Your cohort, in focus.'));
     assert.ok(html.includes('Change appearance.'));
     if(user.role==='trainee'){assert.ok(html.includes('My desk'));const desk=renderToStaticMarkup(React.createElement(LearningDesk,{data,onSaveGoal:()=>{},onSaveCourse:()=>{},onOpen:()=>{},go:()=>{},busy:false}));assert.ok(desk.includes('Your weekly rhythm.'));assert.ok(desk.includes('Keep these close.'));assert.ok(desk.includes('UTC'));const saved=renderToStaticMarkup(React.createElement(CourseSaveButton,{course:data.courses[0],saved:true,onSave:()=>{}}));assert.ok(saved.includes('aria-pressed="true"'));}
     if(user.role==='trainer')assert.ok(!html.includes('Activity log'));
@@ -40,6 +44,18 @@ test('all three dashboards render real API workspace shapes, including empty lea
    const landing=renderToStaticMarkup(React.createElement(LandingPage,{onEnter:()=>{}}));assert.ok(landing.includes('Every lesson.'));assert.ok(landing.includes('Illustrative preview'));assert.ok(landing.includes('Enter your workspace'));assert.ok(landing.includes('Explore portal capabilities'));assert.ok(landing.includes('Change appearance.'));assert.ok(landing.includes('landing-role-panel'));assert.equal((landing.match(/<h1/g)||[]).length,1);
    const empty=renderToStaticMarkup(React.createElement(LearningHome,{courses:[],progress:{},attempts:[],user:{name:'New learner'},go:()=>{},open:()=>{}}));
    assert.ok(empty.includes('Your learning starts here.'));
+   const loginHtml=renderToStaticMarkup(React.createElement(Login,{mode:'login',onLogin:()=>{},onHome:()=>{},retry:()=>{}}));
+   assert.ok(loginHtml.includes('Sign in')&&loginHtml.includes('Register'));
+   const registerHtml=renderToStaticMarkup(React.createElement(Login,{mode:'register',onLogin:()=>{},onHome:()=>{},retry:()=>{}}));
+   assert.ok(registerHtml.includes('Create trainee account')&&registerHtml.includes('Sign in instead'));
+   const focusHtml=renderToStaticMarkup(React.createElement(FocusTimer,{onStartLearning:()=>{},courseTitle:'Data Foundations'}));
+   assert.ok(focusHtml.includes('Focus timer')&&focusHtml.includes('Deep work')&&focusHtml.includes('Start learning with focus'));
+   const streakHtml=renderToStaticMarkup(React.createElement(MonthlyProgress,{data:{streak:{current:4,longest:7},activityDays:['2026-12-08','2026-12-09'],lessonCount:12}}));
+   assert.ok(streakHtml.includes('My streaks')&&streakHtml.includes('Next milestone')&&streakHtml.includes('Longest streak')&&streakHtml.includes('Active days'));
+   const traineeBadge=renderToStaticMarkup(React.createElement(WelcomeBadge,{user:{name:'Maya Lin',email:'maya@example.com',role:'trainee'},justRegistered:true,onContinue:()=>{}}));
+   assert.ok(traineeBadge.includes('Maya Lin')&&traineeBadge.includes('TRAINEE')&&traineeBadge.includes('Learning Department')&&traineeBadge.includes('Enter workspace'));
+   const trainerBadge=renderToStaticMarkup(React.createElement(WelcomeBadge,{user:{name:'Kavya Rao',email:'trainer@learnspace.local',role:'trainer'},justRegistered:false,onContinue:()=>{}}));
+   assert.ok(trainerBadge.includes('Kavya Rao')&&trainerBadge.includes('TRAINER')&&trainerBadge.includes('Coaching Department'));
   }finally{db.close()}
  `;
  try{await build({stdin:{contents:source,resolveDir:root,sourcefile:'ui-contract-entry.jsx'},bundle:true,platform:'node',format:'esm',packages:'external',loader:{'.css':'empty'},outfile:output,logLevel:'silent'});await import(pathToFileURL(output).href)}finally{try{unlinkSync(output)}catch{}}

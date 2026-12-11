@@ -1,14 +1,9 @@
 import React,{useEffect,useState} from 'react';
 import {api} from './api';
+export {default as FocusTimer} from './FocusTimer';
 export function CourseAssistant({course,onOpenLesson}){
  const [question,setQuestion]=useState(''),[hits,setHits]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
  return <section className="surface tap-tools"><h3>Ask this course</h3><form onSubmit={async e=>{e.preventDefault();setBusy(true);setHits(null);setError('');try{setHits((await api('/tools/ask',{method:'POST',body:{course,question}})).hits)}catch(e){setError(e.message)}finally{setBusy(false)}}}><label>Search the lesson notes and transcripts<input required maxLength={400} value={question} onChange={e=>setQuestion(e.target.value)} placeholder="How do Docker volumes work?"/></label><button disabled={busy}>{busy?'Searching…':'Find an explanation'}</button></form>{error && <p role="alert">{error}</p>}{hits?.length===0 && <p>I found no supporting material in this course.</p>}{hits?.map((h,i)=><blockquote key={i}>{h.text}<footer><button type="button" onClick={()=>onOpenLesson(h.lessonId)}>Open {h.title}</button> {h.time ? 'Transcript · '+h.time : 'Lesson notes'}</footer></blockquote>)}</section>;
-}
-export function FocusTimer(){
- const [seconds,setSeconds]=useState(1200),[running,setRunning]=useState(false);
- useEffect(()=>{if(!running)return;let last=performance.now();const reset=()=>{last=performance.now()};document.addEventListener('visibilitychange',reset);const tick=setInterval(()=>{const n=performance.now(),s=Math.floor((n-last)/1000);if(s && !document.hidden)setSeconds(v=>Math.max(0,v-s));last+=s*1000},250);return()=>{clearInterval(tick);document.removeEventListener('visibilitychange',reset)}},[running]);
- useEffect(()=>{if(seconds===0)setRunning(false)},[seconds]);
- return <section className="surface tap-tools"><h3>20-minute focus session</h3><strong>{Math.floor(seconds/60)}m {seconds%60}s </strong><button onClick={()=>{if(!seconds)setSeconds(1200);setRunning(!running)}}>{running?'Pause':seconds===1200?'Start focus session':'Resume or restart'}</button><small> Counts while this page is visible.</small></section>;
 }
 async function subscribe(){
  if(!('serviceWorker' in navigator) || !('PushManager' in window))throw Error('This browser does not support web push.');

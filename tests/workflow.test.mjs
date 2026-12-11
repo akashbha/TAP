@@ -33,8 +33,9 @@ test('real HTTP login, cookie, CSRF, workspace, file routes and logout',async()=
  try{
   const page=await request('/');assert.equal(page.status,200);assert.match(page.headers.get('content-type'),/text\/html/);assert.match(await page.text(),/Learnspace/);
   const themeScript=await request('/theme-init.js');assert.equal(themeScript.status,200);assert.match(themeScript.headers.get('content-type'),/javascript/);assert.match(await themeScript.text(),/learnspace\.appearance/);
-  for(const path of ['/login','/app'])assert.equal((await request(path)).status,200);
+  for(const path of ['/login','/register','/app'])assert.equal((await request(path)).status,200);
   assert.equal((await request('/assets/does-not-exist.js')).status,404);
+  const registered=await request('/api/auth/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Self Learner',email:'self@example.com',password:'SelfTrainee2026!'})});assert.equal(registered.status,201);assert.match(registered.headers.get('set-cookie'),/HttpOnly/);assert.equal((await registered.json()).user.role,'trainee');
   const malformed=await request('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:'{invalid'});assert.equal(malformed.status,400);
   const signed=await request('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:'trainee@learnspace.local',password:demoPassword})});assert.equal(signed.status,200);assert.match(signed.headers.get('set-cookie'),/HttpOnly/);assert.match(signed.headers.get('set-cookie'),/SameSite=Strict/);
   const session=await signed.json(),cookie=signed.headers.get('set-cookie').split(';')[0];

@@ -65,12 +65,17 @@ export function studyRoute(db,user,method,path,body,now){
   return get('SELECT status FROM seat_requests WHERE user_id=? AND batch_id=?',user.id,body.batch);
  }
  if(method==='POST'&&path==='/api/study/focus'){
-  if(!body.id){const previous=get('SELECT * FROM focus_sessions WHERE user_id=? ORDER BY started DESC LIMIT 1',user.id);
-   if(previous&&previous.seconds<1200){run('UPDATE focus_sessions SET updated=? WHERE id=?',now,previous.id);return {id:previous.id,seconds:previous.seconds}}
-   const id=randomUUID();run('INSERT INTO focus_sessions VALUES(?,?,0,?,?)',id,user.id,now,now);return {id,seconds:0}}
+  const target=body.target===undefined?1200:integer(body.target,'Focus target',60,5400);
+  if(!body.id){
+   if(!body.reset){
+    const previous=get('SELECT * FROM focus_sessions WHERE user_id=? ORDER BY started DESC LIMIT 1',user.id);
+    if(previous&&previous.seconds<target){run('UPDATE focus_sessions SET updated=? WHERE id=?',now,previous.id);return {id:previous.id,seconds:previous.seconds}}
+   }
+   const id=randomUUID();run('INSERT INTO focus_sessions VALUES(?,?,0,?,?)',id,user.id,now,now);return {id,seconds:0}
+  }
   const row=get('SELECT * FROM focus_sessions WHERE id=? AND user_id=?',body.id,user.id);requireValue(row,404,'Session unavailable.');
   const elapsed=Math.max(0,Math.floor((now-row.updated)/1000));
-  const seconds=Math.min(1200,row.seconds+Math.min(elapsed,integer(body.seconds,'Study seconds',0,15)));
+  const seconds=Math.min(target,row.seconds+Math.min(elapsed,integer(body.seconds,'Study seconds',0,15)));
   run('UPDATE focus_sessions SET seconds=?,updated=? WHERE id=?',seconds,now,row.id);return {id:row.id,seconds};
  }
  if(method==='POST'&&['/api/study/certificate','/api/study/feedback'].includes(path)){

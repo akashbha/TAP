@@ -21,7 +21,7 @@ const lifetime=24*60*60*1000;
 const dummyHash=hashPassword('nonexistent-account-comparison');
 const artwork={lime:'/assets/course-data.webp',coral:'/assets/course-communication.webp',lavender:'/assets/course-problem.webp'};
 export function createApi(db,{secureCookies=false,appOrigin='',demoMode=false,clock=()=>Date.now()}={}){
- const failures=new Map();
+ const failures=new Map(),registrations=new Map();
  const cookie=(value,maxAge=86400)=>`learnspace_session=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${secureCookies?'; Secure':''}`;
  const response=(status,body,headers={})=>({status,body,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',...headers}});
  function activeTrainer(id){if(id===null||id==='')return null;requireValue(typeof id==='string',400,'Choose an active trainer.');requireValue(db.prepare("SELECT 1 FROM users WHERE id=? AND role='trainer' AND active=1").get(id),400,'Choose an active trainer.');return id}
@@ -61,6 +61,26 @@ export function createApi(db,{secureCookies=false,appOrigin='',demoMode=false,cl
     db.prepare('INSERT INTO access_history VALUES(?,?,?,?,?,NULL)').run(digest(session),user.id,now,now,now+lifetime);
     audit(db,user,'auth.login','user',user.id);
     return response(200,{user:publicUser(user),csrf},{'Set-Cookie':cookie(session)});
+   }
+   if(method==='POST'&&p==='/api/auth/register'){
+    for(const [k,v] of registrations)if(v.until<now)registrations.delete(k);
+    requireValue((registrations.get(ip)?.count??0)<10,429,'Too many registration attempts. Try again in 15 minutes.');
+    const entry=registrations.get(ip)||{count:0,until:now+15*60000};
+    entry.count++;if(registrations.size<10000||registrations.has(ip))registrations.set(ip,entry);
+    requireValue(body.role===undefined||body.role==='trainee',403,'Self-registration is available only for trainee accounts.');
+    const name=string(body.name,'Name'),address=email(body.email),password=string(body.password,'Password',{min:12,max:128});
+    requireValue(!db.prepare('SELECT 1 FROM users WHERE email=?').get(address),409,'An account with this email already exists. Sign in instead.');
+    const id=randomUUID(),encoded=await hashPassword(password),session=token(),csrf=token();
+    const created=transaction(db,()=>{
+     requireValue(!db.prepare('SELECT 1 FROM users WHERE email=?').get(address),409,'An account with this email already exists. Sign in instead.');
+     db.prepare('DELETE FROM sessions WHERE expires_at<?').run(now);
+     db.prepare("INSERT INTO users(id,name,email,password_hash,role) VALUES(?,?,?,?,'trainee')").run(id,name,address,encoded);
+     db.prepare('INSERT INTO sessions VALUES(?,?,?,?,?)').run(digest(session),id,csrf,now+lifetime,now);
+     db.prepare('INSERT INTO access_history VALUES(?,?,?,?,?,NULL)').run(digest(session),id,now,now,now+lifetime);
+     audit(db,{id},'auth.register','user',id,{name,role:'trainee'});
+     return db.prepare('SELECT * FROM users WHERE id=?').get(id);
+    });
+    return response(201,{user:publicUser(created),csrf},{'Set-Cookie':cookie(session)});
    }
    if(method==='GET' && p.startsWith('/api/verify/')){const item=db.prepare('SELECT title,holder,issued,code FROM certificates WHERE code=? UNION ALL SELECT title,holder,issued,code FROM spatial_awards WHERE code=?').get(p.slice(12),p.slice(12));requireValue(item,404,'Unknown certificate.');return response(200,item);}
    if(method==='GET' && p==='/api/upcoming-batches')return response(200,db.prepare("SELECT name,starts_on FROM batches WHERE status='active' AND starts_on>=date('now') ORDER BY starts_on LIMIT 6").all());

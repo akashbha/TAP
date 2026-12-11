@@ -1,0 +1,83 @@
+.badge-stage{min-height:100dvh;width:100%;max-width:none;padding:0 20px 24px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:22px;overflow:hidden;background:radial-gradient(circle at 50% 28%,var(--ls-surface),var(--ls-canvas) 75%);color:var(--ls-text)}
+[data-theme="dark"] .badge-stage{background:radial-gradient(circle at 50% 28%,#242424,#141414 78%)}
+.badge-pendulum{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;transform-origin:top center;will-change:transform}
+.badge-lanyard{display:flex;flex-direction:column;align-items:center;position:relative;z-index:3;pointer-events:none}
+.lanyard-strap{width:34px;height:clamp(44px,8vh,86px);background:repeating-linear-gradient(-45deg,#76797f 0 3px,#686b71 3px 6px);box-shadow:inset 2px 0 6px #ffffff26,inset -2px 0 8px #00000038,0 10px 24px #0000001e;border-radius:0 0 3px 3px}
+.lanyard-collar{width:40px;height:18px;margin-top:-2px;border-radius:4px;background:linear-gradient(90deg,#8b8e94,#dcdedf 48%,#74777d);box-shadow:0 3px 8px #00000028}
+.lanyard-ring{width:18px;height:14px;margin-top:-2px;border:3px solid #9a9da3;border-radius:999px;box-shadow:0 2px 4px #00000022}
+.lanyard-clasp{width:22px;height:28px;margin-top:-4px;margin-bottom:-14px;border-radius:7px 7px 11px 11px;background:linear-gradient(135deg,#e2e4e6,#8f9298);border:1px solid #6b6e74;box-shadow:0 6px 14px #00000030;display:grid;place-items:center;position:relative;z-index:5}
+.clasp-hook{width:10px;height:14px;border-radius:999px;border:2.5px solid #494b50;border-top-color:transparent;transform:translateY(4px)}
+.badge-deck{position:relative;width:min(300px,84vw);aspect-ratio:318/404;perspective:1200px}
+.badge-shadow-card{position:absolute;inset:0;border-radius:22px;background:#191b1e;color:#f5f4f0;padding:24px;box-shadow:0 26px 60px #00000038;transform-origin:top center;transform:rotate(-3.5deg) translate(-6px,3px);display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
+.badge-shadow-copy{margin-top:auto;display:flex;flex-direction:column;gap:4px;opacity:.92}
+.badge-shadow-copy strong{font:700 28px/1 'Space Grotesk',Inter,sans-serif;letter-spacing:-.04em}
+.badge-shadow-copy strong span{color:#ff8a24}
+.badge-shadow-copy>span{font-size:10px;letter-spacing:.16em;color:#a9aeb6}
+.badge-shadow-copy p{margin:6px 0 0;font-size:12px;color:#d0d4da}
+.badge-front-swing{width:100%;height:100%;transform-origin:top center;perspective:1200px}
+.badge-card-3d{position:relative;width:100%;height:100%;padding:0;border:0;background:transparent;transform-style:preserve-3d;transition:transform .48s cubic-bezier(.2,.8,.2,1);cursor:pointer;text-align:left}
+.badge-face{position:absolute;inset:0;border-radius:22px;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;display:flex;flex-direction:column;padding:18px 22px 20px;box-shadow:0 26px 56px #0f10122e,0 2px 6px #00000014}
+.badge-front{background-color:#fcfbf8;background-image:linear-gradient(#ece9e2 1px,transparent 1px),linear-gradient(90deg,#ece9e2 1px,transparent 1px);background-size:24px 24px;color:#171717;border:1px solid #e2dfd7}
+.badge-back{transform:rotateY(180deg);background:linear-gradient(155deg,#1d1f23,#121316);color:#f7f5f0;border:1px solid #35383e;justify-content:space-between}
+.badge-slot{width:46px;height:10px;border-radius:999px;background:#d6d4cd;box-shadow:inset 0 2px 4px #00000028;margin:0 auto 18px;flex-shrink:0}
+.badge-back .badge-slot{background:#2d3036}
+.badge-avatar{width:92px;height:92px;border-radius:50%;margin:4px auto 18px;display:grid;place-items:center;font:700 32px/1 'Space Grotesk',Inter,sans-serif;letter-spacing:-.04em;color:#fff;box-shadow:inset 0 -8px 18px #00000020,0 10px 20px #00000018;position:relative;overflow:hidden}
+.badge-avatar::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 30% 24%,#ffffff42,transparent 55%)}
+.badge-avatar.tone-sky{background:#2093de}
+.badge-avatar.tone-amber{background:#f07c19}
+.badge-avatar.tone-sage{background:#247a66}
+.badge-identity{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+.badge-identity h1{margin:0;font:600 24px/1.15 'Space Grotesk',Inter,sans-serif;letter-spacing:-.03em;color:#141414;overflow-wrap:anywhere}
+.badge-role{font-size:11px;font-weight:700;letter-spacing:.14em;color:#4a4844;margin-top:4px}
+.badge-org{font-size:10.5px;font-weight:600;letter-spacing:.1em;color:#6c6963}
+.badge-footer-stamps{margin-top:auto;padding-top:16px;display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
+.badge-globe{width:84px;height:44px;color:#171717;flex-shrink:0}
+.badge-globe-pill{fill:#fcfbf8;stroke:#171717;stroke-width:1.3}
+.badge-globe-text{fill:#171717;font-family:Inter,sans-serif}
+.badge-dept-tag{background:#151618;color:#faf8f4;padding:7px 11px 8px;border-radius:4px;transform:rotate(-5deg);box-shadow:0 6px 14px #00000024;display:flex;flex-direction:column;gap:2px;max-width:154px}
+.badge-dept-tag small{font-size:7.5px;letter-spacing:.11em;color:#aeb2ba;white-space:nowrap}
+.badge-dept-tag strong{font-size:11px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge-back-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.badge-back-brand{font:700 24px/1 'Space Grotesk',Inter,sans-serif;letter-spacing:-.04em}
+.badge-back-brand span{color:#ff8a24}
+.badge-back-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;font-size:10px;font-weight:700;letter-spacing:.08em;background:#2a2d33;color:#9de0c3}
+.badge-back-body{display:flex;flex-direction:column;gap:5px;margin:auto 0}
+.badge-back-body small{font-size:9.5px;font-weight:700;letter-spacing:.13em;color:#8e949f;margin-top:8px}
+.badge-back-body strong{font:600 20px/1.2 'Space Grotesk',Inter,sans-serif;color:#fff;overflow-wrap:anywhere}
+.badge-back-body p{margin:0;font-size:13px;color:#d6d8dd;overflow-wrap:anywhere}
+.badge-back-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:12px;border-top:1px solid #2b2e34;font-size:11px;color:#8e949f}
+.badge-actions{position:relative;z-index:10;display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:4px;text-align:center}
+.badge-caption{margin:0;font-size:13px;color:var(--ls-muted)}
+.badge-buttons{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+.badge-enter-btn{min-height:46px;padding:12px 24px;border-radius:999px}
+.badge-flip-btn{min-height:46px;padding:11px 18px;border-radius:999px}
+
+@media(prefers-reduced-motion:no-preference){
+ .badge-pendulum{animation:badge-drop-swing 1.55s cubic-bezier(.22,1,.36,1) both}
+ .badge-shadow-card{animation:badge-back-settle 1.35s cubic-bezier(.22,1,.36,1) both}
+ .badge-front-swing{animation:badge-front-settle 1.35s cubic-bezier(.22,1,.36,1) both}
+ .badge-actions{animation:badge-actions-in .6s .45s both}
+ @keyframes badge-drop-swing{
+  0%{opacity:0;transform:translateY(-85%) rotate(-12deg)}
+  45%{opacity:1;transform:translateY(8px) rotate(6deg)}
+  72%{transform:translateY(-2px) rotate(-2.5deg)}
+  100%{opacity:1;transform:translateY(0) rotate(0deg)}
+ }
+ @keyframes badge-back-settle{
+  0%{transform:rotate(-13deg) translate(-18px,8px)}
+  55%{transform:rotate(2deg) translate(2px,-2px)}
+  100%{transform:rotate(-3.5deg) translate(-6px,3px)}
+ }
+ @keyframes badge-front-settle{
+  0%{transform:rotate(9deg)}
+  55%{transform:rotate(-3deg)}
+  100%{transform:rotate(0deg)}
+ }
+ @keyframes badge-actions-in{
+  from{opacity:0;transform:translateY(14px)}
+  to{opacity:1;transform:translateY(0)}
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ .badge-card-3d{transition:none}
+}
