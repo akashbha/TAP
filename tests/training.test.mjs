@@ -14,7 +14,7 @@ async function fixture(){
  return {db,call,admin,trainer,trainee,outsider,other,now:()=>now,advance:ms=>{now+=ms},session:body=>call(trainer,'POST','/api/training/sessions',{batchId:'december',courseId:'data',title:'Dataset workshop',startsAt:new Date(now-3600000).toISOString(),durationMinutes:60,...body}),plan:body=>call(trainer,'POST','/api/training/plans',{userId:'trainee-akash',courseId:'data',title:'Practise data checks',instructions:'Review the checks and explain your approach.',dueOn:'2027-02-20',...body})};
 }
 test('public, login and workspace paths resolve consistently',()=>{
- assert.equal(routeForPath('/'),'landing');assert.equal(routeForPath('/login'),'login');assert.equal(routeForPath('/register'),'register');assert.equal(routeForPath('/app'),'app');assert.equal(routeForPath('/app/courses'),'app');assert.equal(routeForPath('/application'),'landing');
+ assert.equal(routeForPath('/'),'landing');assert.equal(routeForPath('/login'),'login');assert.equal(routeForPath('/register'),'register');assert.equal(routeForPath('/forgot-password'),'forgot');assert.equal(routeForPath('/reset-password'),'reset');assert.equal(routeForPath('/verify-email'),'verify');assert.equal(routeForPath('/invite'),'invite');assert.equal(routeForPath('/app'),'app');assert.equal(routeForPath('/app/courses'),'app');assert.equal(routeForPath('/application'),'landing');
 });
 test('sessions enforce role, batch, assigned course, meeting URL and future-attendance boundaries',async()=>{const f=await fixture();try{
  assert.equal((await f.call(f.trainee,'POST','/api/training/sessions',{})).status,403);

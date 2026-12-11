@@ -16,7 +16,7 @@ test('all three dashboards render real API workspace shapes, including empty lea
   import FocusTimer from './src/FocusTimer.jsx';
   import MonthlyProgress from './src/MonthlyProgress.jsx';
   import WelcomeBadge from './src/WelcomeBadge.jsx';
-  import {Login} from './src/PortalApp.jsx';
+  import {Login,VerifyEmailScreen,ResetPasswordScreen,AcceptInviteScreen} from './src/PortalApp.jsx';
   import LearnerProgress from './src/LearnerProgress.jsx';
   import {progressDetail} from './server/analytics.mjs';
   import LearningHome from './src/LearningHome.jsx';
@@ -45,9 +45,17 @@ test('all three dashboards render real API workspace shapes, including empty lea
    const empty=renderToStaticMarkup(React.createElement(LearningHome,{courses:[],progress:{},attempts:[],user:{name:'New learner'},go:()=>{},open:()=>{}}));
    assert.ok(empty.includes('Your learning starts here.'));
    const loginHtml=renderToStaticMarkup(React.createElement(Login,{mode:'login',onLogin:()=>{},onHome:()=>{},retry:()=>{}}));
-   assert.ok(loginHtml.includes('Sign in')&&loginHtml.includes('Register'));
+   assert.ok(loginHtml.includes('Sign in')&&loginHtml.includes('Register')&&loginHtml.includes('Forgot password?'));
    const registerHtml=renderToStaticMarkup(React.createElement(Login,{mode:'register',onLogin:()=>{},onHome:()=>{},retry:()=>{}}));
    assert.ok(registerHtml.includes('Create trainee account')&&registerHtml.includes('Sign in instead'));
+   const forgotHtml=renderToStaticMarkup(React.createElement(Login,{mode:'forgot',onLogin:()=>{},onHome:()=>{},retry:()=>{}}));
+   assert.ok(forgotHtml.includes('Reset your password')&&forgotHtml.includes('Send reset link'));
+   const verifyHtml=renderToStaticMarkup(React.createElement(VerifyEmailScreen,{onHome:()=>{},onContinue:()=>{}}));
+   assert.ok(verifyHtml.includes('EMAIL VERIFICATION'));
+   const resetHtml=renderToStaticMarkup(React.createElement(ResetPasswordScreen,{onHome:()=>{},onLogin:()=>{},onForgot:()=>{}}));
+   assert.ok(resetHtml.includes('PASSWORD RESET'));
+   const inviteHtml=renderToStaticMarkup(React.createElement(AcceptInviteScreen,{onHome:()=>{},onLogin:()=>{},onAccepted:()=>{}}));
+   assert.ok(inviteHtml.includes('INVITATION'));
    const focusHtml=renderToStaticMarkup(React.createElement(FocusTimer,{onStartLearning:()=>{},courseTitle:'Data Foundations'}));
    assert.ok(focusHtml.includes('Focus timer')&&focusHtml.includes('Deep work')&&focusHtml.includes('Start learning with focus'));
    const streakHtml=renderToStaticMarkup(React.createElement(MonthlyProgress,{data:{streak:{current:4,longest:7},activityDays:['2026-12-08','2026-12-09'],lessonCount:12}}));

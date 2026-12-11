@@ -3,7 +3,10 @@ CREATE TABLE IF NOT EXISTS schema_migrations(version INTEGER PRIMARY KEY, applie
 CREATE TABLE IF NOT EXISTS users(
  id TEXT PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE COLLATE NOCASE,
  password_hash TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('admin','trainer','trainee')),
- active INTEGER NOT NULL DEFAULT 1 CHECK(active IN (0,1)), created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+ active INTEGER NOT NULL DEFAULT 1 CHECK(active IN (0,1)),
+ email_verified INTEGER NOT NULL DEFAULT 1 CHECK(email_verified IN (0,1)),
+ email_verified_at INTEGER,
+ created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE TABLE IF NOT EXISTS sessions(
  token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -166,3 +169,41 @@ CREATE TABLE IF NOT EXISTS lecture_references(
  provider TEXT NOT NULL, lecture_title TEXT NOT NULL, lecture_url TEXT NOT NULL, source_url TEXT NOT NULL
 );
 INSERT OR IGNORE INTO schema_migrations(version) VALUES(6);
+
+-- Extension 007: email verification, self-service password reset tokens and staff/cohort invitations.
+CREATE TABLE IF NOT EXISTS auth_tokens(
+ token_hash TEXT PRIMARY KEY,
+ user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ purpose TEXT NOT NULL CHECK(purpose IN ('verify_email','password_reset')),
+ email TEXT NOT NULL,
+ expires_at INTEGER NOT NULL,
+ used_at INTEGER,
+ created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS auth_tokens_user ON auth_tokens(user_id,purpose);
+CREATE TABLE IF NOT EXISTS invitations(
+ id TEXT PRIMARY KEY,
+ token_hash TEXT NOT NULL UNIQUE,
+ email TEXT NOT NULL COLLATE NOCASE,
+ name TEXT NOT NULL DEFAULT '',
+ role TEXT NOT NULL CHECK(role IN ('admin','trainer','trainee')),
+ batch_id TEXT REFERENCES batches(id) ON DELETE CASCADE,
+ invited_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+ expires_at INTEGER NOT NULL,
+ accepted_at INTEGER,
+ accepted_user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+ revoked_at INTEGER,
+ created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS invitations_email ON invitations(email,accepted_at,revoked_at);
+CREATE TABLE IF NOT EXISTS email_deliveries(
+ id TEXT PRIMARY KEY,
+ recipient TEXT NOT NULL,
+ template TEXT NOT NULL,
+ subject TEXT NOT NULL,
+ provider TEXT NOT NULL,
+ status TEXT NOT NULL CHECK(status IN ('sent','skipped','failed')),
+ error TEXT NOT NULL DEFAULT '',
+ created_at INTEGER NOT NULL
+);
+INSERT OR IGNORE INTO schema_migrations(version) VALUES(7);

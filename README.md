@@ -111,7 +111,7 @@ The compiled application has been verified in the browser, including mobile play
 
 ## Current delivery limits
 
-This is a functional full-stack MVP. Seed videos use explicitly labelled sample footage; trainers can replace them with direct HTTP(S) MP4/WebM links. Hosted media ingestion/transcoding, certificates, payments, email invitations/recovery, real-time sockets and external integrations are not included. The client should complete visual/UAT checks, operational backup/monitoring and deployment configuration before launch. SQLite and local blob storage suit a small single-instance portal; larger deployments should plan database/storage scaling.
+This is a functional full-stack training portal. Seed videos use explicitly labelled sample footage; trainers can replace them with direct HTTP(S) MP4/WebM links. Self-registration, verification emails, expiring password-reset links, and staff/cohort invitations support SMTP, Resend, or AWS SES when configured (and outbox/direct invite links in local/demo mode), while dashboard/chat/lab updates stream over SSE (`/api/events`). Hosted media transcoding, payments, and external CRM integrations are not included. The client should complete visual/UAT checks, operational backup/monitoring and deployment configuration before launch. SQLite and local blob storage suit a small single-instance portal; larger deployments should plan database/storage scaling.
 
 ## Version 1.3.1 continuation
 

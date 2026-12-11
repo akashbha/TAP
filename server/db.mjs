@@ -10,6 +10,9 @@ export function connectDatabase(path=process.env.DATABASE_PATH||resolve(projectR
  db.exec(readFileSync(resolve(projectRoot,'server/schema.sql'),'utf8'));
  db.exec(readFileSync(resolve(projectRoot,'server/practical.sql'),'utf8'));
  db.exec(readFileSync(resolve(projectRoot,'server/lab-schema.sql'),'utf8'));
+ const userCols=new Set(db.prepare('PRAGMA table_info(users)').all().map(c=>c.name));
+ if(!userCols.has('email_verified'))db.exec('ALTER TABLE users ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 1 CHECK(email_verified IN (0,1));');
+ if(!userCols.has('email_verified_at'))db.exec('ALTER TABLE users ADD COLUMN email_verified_at INTEGER;');
  return db;
 }
 export function transaction(db,operation){db.exec('BEGIN IMMEDIATE');try{const value=operation();db.exec('COMMIT');return value}catch(error){db.exec('ROLLBACK');throw error}}
