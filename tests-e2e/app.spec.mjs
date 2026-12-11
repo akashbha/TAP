@@ -184,4 +184,18 @@ test('trainee uses in-lesson Explain Simply AI tutor quick modes and custom prom
  await tutor.getByRole('button',{name:'Explain',exact:true}).click();
  await expect(tutor.getByText('Custom question')).toBeVisible();
  await expect(tutor.getByText('Referenced from this lesson')).toBeVisible();
+
+ await tutor.locator('#lesson-tutor-prompt').fill('Data quality');
+ await tutor.getByRole('button',{name:'Practice quiz'}).click();
+ await expect(tutor.getByText(/Practice quiz · Data quality/i)).toBeVisible();
+ await tutor.locator('#tutor-q-0-0').check();
+ await tutor.locator('#tutor-q-1-0').check();
+ await tutor.locator('#tutor-q-2-0').check();
+ await tutor.getByRole('button',{name:'Check answers'}).click();
+ await expect(tutor.getByText(/Score: \d+ \/ 3/)).toBeVisible();
+
+ await tutor.locator('#lesson-tutor-prompt').fill('Architecture of Kubernetes');
+ await tutor.getByRole('button',{name:'Visual diagram'}).click();
+ await expect(tutor.getByRole('img',{name:/Kubernetes/i})).toBeVisible();
+ await expect(tutor.getByRole('button',{name:'SVG'})).toBeVisible();
 });

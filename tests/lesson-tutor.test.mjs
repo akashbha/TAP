@@ -6,7 +6,7 @@ import {join} from 'node:path';
 import {connectDatabase} from '../server/db.mjs';
 import {seedDemo,demoPassword} from '../server/seed.mjs';
 import {createApi} from '../server/api.mjs';
-import {explainLesson} from '../server/lesson-tutor.mjs';
+import {explainLesson,generatePracticeQuiz,generateLessonDiagram} from '../server/lesson-tutor.mjs';
 
 test('lesson AI tutor provides guided mode fallbacks and includes SRT captions',async()=>{
  const db=connectDatabase(':memory:');
@@ -91,6 +91,31 @@ test('lesson AI tutor uses Gemini or Ollama when configured and enforces API aut
   assert.equal(oRes.body.provider,'ollama');
   assert.equal(oRes.body.model,'llama3.2');
   assert.match(oRes.body.answer,/Step 1/);
+
+  delete process.env.OLLAMA_URL;
+  process.env.GEMINI_API_KEY='gemini-test-key';
+  globalThis.fetch=async()=>({ok:true,json:async()=>({candidates:[{content:{parts:[{text:JSON.stringify({questions:[{prompt:'What handles incoming kubectl calls in Kubernetes?',options:['kube-apiserver','etcd','kube-proxy','containerd'],correctIndex:0,explanation:'The API server validates and processes cluster API requests.'},{prompt:'Where is Kubernetes cluster state persisted?',options:['kubelet','etcd','CoreDNS','Ingress'],correctIndex:1,explanation:'etcd stores the cluster desired and current state.'}]})}]}}]})});
+  const qRes=await dispatch({method:'POST',path:`/api/lessons/${lesson.id}/quiz`,headers,body:{topic:'Kubernetes basics',count:2}});
+  assert.equal(qRes.status,200);
+  assert.equal(qRes.body.provider,'gemini');
+  assert.equal(qRes.body.questions.length,2);
+  assert.equal(qRes.body.questions[0].correctIndex,0);
+
+  globalThis.fetch=async()=>({ok:true,json:async()=>({candidates:[{content:{parts:[{text:JSON.stringify({title:'Kubernetes Architecture',subtitle:'Control plane directs worker nodes',layers:[{name:'Control Plane',tone:'accent',nodes:[{id:'api',label:'API Server',detail:'Cluster entry point'}]},{name:'Worker Nodes',tone:'cool',nodes:[{id:'pod',label:'Pods',detail:'Running app containers'}]}],connections:[{from:'api',to:'pod',label:'schedules'}]})}]}}]})});
+  const dRes=await dispatch({method:'POST',path:`/api/lessons/${lesson.id}/diagram`,headers,body:{topic:'Architecture of Kubernetes'}});
+  assert.equal(dRes.status,200);
+  assert.equal(dRes.body.provider,'gemini');
+  assert.equal(dRes.body.diagram.title,'Kubernetes Architecture');
+  assert.equal(dRes.body.diagram.layers.length,2);
+  assert.equal(dRes.body.diagram.connections.length,1);
+
+  delete process.env.GEMINI_API_KEY;
+  const fallbackQ=await generatePracticeQuiz(db,db.prepare("SELECT * FROM users WHERE id='trainee-akash'").get(),lesson.id,{topic:'Outliers',count:3});
+  assert.equal(fallbackQ.provider,'fallback');
+  assert.equal(fallbackQ.questions.length,3);
+  const fallbackD=await generateLessonDiagram(db,db.prepare("SELECT * FROM users WHERE id='trainee-akash'").get(),lesson.id,{topic:'Docker Pipeline'});
+  assert.equal(fallbackD.provider,'fallback');
+  assert.ok(fallbackD.diagram.layers.length>=2&&fallbackD.diagram.connections.length>=1);
  }finally{
   globalThis.fetch=originalFetch;
   if(oldGemini===undefined)delete process.env.GEMINI_API_KEY;else process.env.GEMINI_API_KEY=oldGemini;
