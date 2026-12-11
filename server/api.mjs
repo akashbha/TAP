@@ -27,16 +27,26 @@ const inviteLifetime=7*24*60*60*1000;
 const dummyHash=hashPassword('nonexistent-account-comparison');
 const artwork={lime:'/assets/course-data.webp',coral:'/assets/course-communication.webp',lavender:'/assets/course-problem.webp'};
 export function createApi(db,{secureCookies=false,appOrigin='',demoMode=false,clock=()=>Date.now(),realtime,mailer,requireVerifiedEmail=process.env.REQUIRE_VERIFIED_EMAIL==='true'}={}){
- const failures=new Map(),registrations=new Map(),resetLimits=new Map(),verifyLimits=new Map(),hub=realtime||createRealtimeHub(),mail=mailer||createMailer(process.env,{clock});
+ const hub=realtime||createRealtimeHub(),mail=mailer||createMailer(process.env,{clock});
  const cookie=(value,maxAge=86400)=>`learnspace_session=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${secureCookies?'; Secure':''}`;
  const response=(status,body,headers={})=>({status,body,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',...headers}});
- function checkLimit(map,key,now,limit=10,message='Too many attempts. Try again in 15 minutes.'){
-  for(const [k,v] of map)if(v.until<now)map.delete(k);
-  const current=map.get(key)?.count??0;
+ function assertRateLimit(scope,key,now,limit=10,message='Too many attempts. Try again in 15 minutes.',increment=true){
+  db.prepare('DELETE FROM rate_limits WHERE reset_at<?').run(now);
+  const row=db.prepare('SELECT count,reset_at FROM rate_limits WHERE scope=? AND key=?').get(scope,key);
+  const current=row&&row.reset_at>=now?row.count:0;
   requireValue(current<limit,429,message);
-  const entry=map.get(key)||{count:0,until:now+15*60000};
-  entry.count++;
-  if(map.size<10000||map.has(key))map.set(key,entry);
+  if(increment)hitRateLimit(scope,key,now);
+ }
+ function hitRateLimit(scope,key,now,windowMs=15*60000){
+  db.prepare(`
+   INSERT INTO rate_limits(scope,key,count,reset_at) VALUES(?,?,1,?)
+   ON CONFLICT(scope,key) DO UPDATE SET
+    count=CASE WHEN rate_limits.reset_at<? THEN 1 ELSE rate_limits.count+1 END,
+    reset_at=CASE WHEN rate_limits.reset_at<? THEN excluded.reset_at ELSE rate_limits.reset_at END
+  `).run(scope,key,now+windowMs,now,now);
+ }
+ function clearRateLimit(scope,key){
+  db.prepare('DELETE FROM rate_limits WHERE scope=? AND key=?').run(scope,key);
  }
  function resolveOrigin(reqHeaders){
   if(appOrigin)return appOrigin.replace(/\/+$/,'');
@@ -102,12 +112,11 @@ export function createApi(db,{secureCookies=false,appOrigin='',demoMode=false,cl
    if(method==='GET'&&p==='/api/public-config')return response(200,{demoMode,emailConfigured:mail.configured,emailProvider:mail.provider,requireVerifiedEmail});
    if(method==='POST'&&p==='/api/auth/login'){
     const address=email(body.email),password=string(body.password,'Password',{min:1,max:128}),key=`${ip}:${address}`;
-    for(const [k,v] of failures)if(v.until<now)failures.delete(k);
-    requireValue((failures.get(key)?.count??0)<10,429,'Too many login attempts. Try again in 15 minutes.');
+    assertRateLimit('login',key,now,10,'Too many login attempts. Try again in 15 minutes.',false);
     const user=db.prepare('SELECT * FROM users WHERE email=?').get(address);
     const valid=await verifyPassword(password,user?.password_hash??await dummyHash);
-    if(!valid||!user?.active){const entry=failures.get(key)||{count:0,until:now+15*60000};entry.count++;if(failures.size<10000||failures.has(key))failures.set(key,entry);throw new HttpError(401,'Email or password is incorrect.')}
-    failures.delete(key);
+    if(!valid||!user?.active){hitRateLimit('login',key,now);throw new HttpError(401,'Email or password is incorrect.')}
+    clearRateLimit('login',key);
     if(requireVerifiedEmail&&!user.email_verified){
      return response(403,{error:'Verify your email address before signing in. Check your inbox or request a new verification email.',code:'EMAIL_NOT_VERIFIED',email:user.email});
     }
@@ -118,7 +127,7 @@ export function createApi(db,{secureCookies=false,appOrigin='',demoMode=false,cl
     return response(200,{user:publicUser(user),csrf},{'Set-Cookie':cookie(session)});
    }
    if(method==='POST'&&p==='/api/auth/register'){
-    checkLimit(registrations,ip,now,10,'Too many registration attempts. Try again in 15 minutes.');
+    assertRateLimit('register',ip,now,10,'Too many registration attempts. Try again in 15 minutes.');
     requireValue(body.role===undefined||body.role==='trainee',403,'Self-registration is available only for trainee accounts.');
     const name=string(body.name,'Name'),address=email(body.email),password=string(body.password,'Password',{min:12,max:128});
     requireValue(!db.prepare('SELECT 1 FROM users WHERE email=?').get(address),409,'An account with this email already exists. Sign in instead.');
@@ -161,9 +170,9 @@ export function createApi(db,{secureCookies=false,appOrigin='',demoMode=false,cl
     return response(200,{ok:true,email:target.email});
    }
    if(method==='POST'&&p==='/api/auth/forgot-password'){
-    checkLimit(resetLimits,`ip:${ip}`,now,10,'Too many password reset requests. Try again in 15 minutes.');
+    assertRateLimit('forgot_ip',`ip:${ip}`,now,10,'Too many password reset requests. Try again in 15 minutes.');
     const address=email(body.email);
-    checkLimit(resetLimits,`addr:${ip}:${address}`,now,5,'Too many password reset requests for this email. Try again in 15 minutes.');
+    assertRateLimit('forgot_addr',`addr:${ip}:${address}`,now,5,'Too many password reset requests for this email. Try again in 15 minutes.');
     const target=db.prepare('SELECT * FROM users WHERE email=? AND active=1').get(address);
     if(target){
      const rawReset=transaction(db,()=>{
@@ -187,7 +196,7 @@ export function createApi(db,{secureCookies=false,appOrigin='',demoMode=false,cl
     return response(200,{valid:true});
    }
    if(method==='POST'&&p==='/api/auth/reset-password'){
-    checkLimit(resetLimits,`complete:${ip}`,now,10,'Too many password reset attempts. Try again in 15 minutes.');
+    assertRateLimit('reset_complete',`complete:${ip}`,now,10,'Too many password reset attempts. Try again in 15 minutes.');
     const raw=string(body.token,'Reset token',{min:16,max:300});
     const newPassword=string(body.password,'Password',{min:12,max:128});
     const record=db.prepare("SELECT * FROM auth_tokens WHERE token_hash=? AND purpose='password_reset'").get(digest(raw));
@@ -218,7 +227,7 @@ export function createApi(db,{secureCookies=false,appOrigin='',demoMode=false,cl
     return response(200,{email:inv.email,name:inv.name,role:inv.role,batchId:inv.batch_id,batchName:inv.batch_name||null,expiresAt:inv.expires_at});
    }
    if(method==='POST'&&p==='/api/invitations/accept'){
-    checkLimit(registrations,ip,now,10,'Too many registration attempts. Try again in 15 minutes.');
+    assertRateLimit('register',ip,now,10,'Too many registration attempts. Try again in 15 minutes.');
     const raw=string(body.token,'Invitation token',{min:16,max:300});
     const name=string(body.name,'Name',{min:1,max:200});
     const password=string(body.password,'Password',{min:12,max:128});
@@ -255,7 +264,7 @@ export function createApi(db,{secureCookies=false,appOrigin='',demoMode=false,cl
    const session=rawCookie&&db.prepare('SELECT * FROM sessions WHERE token_hash=? AND expires_at>?').get(digest(rawCookie),now);
    const user=session&&db.prepare('SELECT * FROM users WHERE id=? AND active=1').get(session.user_id);
    if(method==='POST'&&p==='/api/auth/verification/resend'){
-    checkLimit(verifyLimits,`ip:${ip}`,now,10,'Too many verification requests. Try again in 15 minutes.');
+    assertRateLimit('verify_ip',`ip:${ip}`,now,10,'Too many verification requests. Try again in 15 minutes.');
     let target=null;
     if(user){
      requireValue(headers['x-csrf-token']===session.csrf,403,'Your request could not be verified. Refresh and try again.');
@@ -263,7 +272,7 @@ export function createApi(db,{secureCookies=false,appOrigin='',demoMode=false,cl
      target=user;
     }else{
      const address=email(body.email);
-     checkLimit(verifyLimits,`addr:${ip}:${address}`,now,5,'Too many verification requests for this email. Try again in 15 minutes.');
+     assertRateLimit('verify_addr',`addr:${ip}:${address}`,now,5,'Too many verification requests for this email. Try again in 15 minutes.');
      const candidate=db.prepare('SELECT * FROM users WHERE email=? AND active=1').get(address);
      if(candidate&&!candidate.email_verified)target=candidate;
     }
@@ -309,12 +318,13 @@ export function createApi(db,{secureCookies=false,appOrigin='',demoMode=false,cl
     return response(200,{user:publicUser(db.prepare('SELECT * FROM users WHERE id=?').get(user.id))});
    }
    if(method==='PUT'&&p==='/api/me/password'){
-    checkLimit(failures,`pw:${ip}:${user.id}`,now,10,'Too many password attempts. Try again in 15 minutes.');
+    const pwKey=`pw:${ip}:${user.id}`;
+    assertRateLimit('password_change',pwKey,now,10,'Too many password attempts. Try again in 15 minutes.',false);
     const current=string(body.currentPassword,'Current password',{min:1,max:128});
     const next=string(body.newPassword,'New password',{min:12,max:128});
-    requireValue(await verifyPassword(current,user.password_hash),401,'Current password is incorrect.');
+    if(!await verifyPassword(current,user.password_hash)){hitRateLimit('password_change',pwKey,now);throw new HttpError(401,'Current password is incorrect.')}
     requireValue(next!==current,400,'Choose a different new password.');
-    failures.delete(`pw:${ip}:${user.id}`);
+    clearRateLimit('password_change',pwKey);
     const encoded=await hashPassword(next);
     transaction(db,()=>{
      db.prepare('UPDATE users SET password_hash=? WHERE id=?').run(encoded,user.id);

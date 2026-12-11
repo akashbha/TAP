@@ -235,3 +235,14 @@ CREATE TABLE IF NOT EXISTS lesson_replies(
 );
 CREATE INDEX IF NOT EXISTS lesson_replies_thread ON lesson_replies(thread_id,created_at ASC);
 INSERT OR IGNORE INTO schema_migrations(version) VALUES(8);
+
+-- Extension 009: persistent SQLite-backed rate limits across process restarts.
+CREATE TABLE IF NOT EXISTS rate_limits(
+ scope TEXT NOT NULL,
+ key TEXT NOT NULL,
+ count INTEGER NOT NULL DEFAULT 0,
+ reset_at INTEGER NOT NULL,
+ PRIMARY KEY(scope,key)
+);
+CREATE INDEX IF NOT EXISTS rate_limits_expiry ON rate_limits(reset_at);
+INSERT OR IGNORE INTO schema_migrations(version) VALUES(9);
