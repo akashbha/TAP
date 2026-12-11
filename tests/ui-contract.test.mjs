@@ -18,6 +18,7 @@ test('all three dashboards render real API workspace shapes, including empty lea
   import WelcomeBadge from './src/WelcomeBadge.jsx';
   import LessonDiscussion from './src/LessonDiscussion.jsx';
   import ProfileSettings from './src/ProfileSettings.jsx';
+  import LessonTutor from './src/LessonTutor.jsx';
   import {Login,VerifyEmailScreen,ResetPasswordScreen,AcceptInviteScreen} from './src/PortalApp.jsx';
   import LearnerProgress from './src/LearnerProgress.jsx';
   import {progressDetail} from './server/analytics.mjs';
@@ -67,6 +68,8 @@ test('all three dashboards render real API workspace shapes, including empty lea
    const qaCourse=db.prepare('SELECT * FROM courses WHERE id=?').get('data');
    const qaHtml=renderToStaticMarkup(React.createElement(LessonDiscussion,{course:{id:qaCourse.id,lessonItems:[]},user:{id:'trainee-akash',name:'Akash',role:'trainee'}}));
    assert.ok(qaHtml.includes('Course Q&amp;A discussions')&&qaHtml.includes('Ask a question'));
+   const tutorHtml=renderToStaticMarkup(React.createElement(LessonTutor,{lesson:{id:'lesson-1',title:'Why cleaning precedes charting'}}));
+   assert.ok(tutorHtml.includes('Explain simply')&&tutorHtml.includes('Real-life example')&&tutorHtml.includes('Step-by-step breakdown')&&tutorHtml.includes('Test me with 2 questions')&&tutorHtml.includes('lesson-tutor-prompt'));
    const settingsHtml=renderToStaticMarkup(React.createElement(ProfileSettings,{user:{name:'Akash',email:'trainee@learnspace.local'},open:true,onClose:()=>{}}));
    assert.ok(settingsHtml.includes('Change password')&&settingsHtml.includes('Upload photo'));
    const trainerBadge=renderToStaticMarkup(React.createElement(WelcomeBadge,{user:{name:'Kavya Rao',email:'trainer@learnspace.local',role:'trainer'},justRegistered:false,onContinue:()=>{}}));

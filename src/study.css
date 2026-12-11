@@ -107,3 +107,27 @@
 @media(max-width:560px){.tempo-presets{grid-template-columns:1fr}.tempo-dial{width:min(100%,250px)}}
 @media(prefers-reduced-motion:reduce){.tempo-ring .tick-remaining,.tempo-ring .tick-elapsed,.tempo-digits,.tempo-focus .tempo-play-btn,.tempo-focus .tempo-start-learning{transition:none;transform:none}}
 
+/* In-Lesson Explain Simply AI Tutor */
+.lesson-tutor{padding:20px 22px;margin:0 0 22px;border-radius:20px;border:1px solid var(--ls-line);background:var(--ls-surface);display:grid;gap:14px}
+.lesson-tutor-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.lesson-tutor-head h3{margin:4px 0 0;font-size:18px;letter-spacing:-.02em;color:var(--ls-text)}
+.lesson-tutor-chips{display:flex;flex-wrap:wrap;gap:8px}
+.tutor-chip{display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:999px;border:1px solid var(--ls-line);background:var(--ls-field);color:var(--ls-text);font-size:12px;font-weight:600;cursor:pointer}
+.tutor-chip:hover:not(:disabled){border-color:var(--ls-accent-ink);background:var(--ls-accent-soft);color:var(--ls-accent-ink)}
+.tutor-chip.is-active{border-color:var(--ls-accent-ink);background:var(--ls-accent-soft);color:var(--ls-accent-ink)}
+.tutor-chip:disabled{opacity:.6;cursor:default}
+.lesson-tutor-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+.lesson-tutor-form input{min-width:0;width:100%;padding:11px 14px;border-radius:12px;border:1px solid var(--ls-line);background:var(--ls-field);color:var(--ls-text);font-size:13px}
+.lesson-tutor-form .button{min-height:42px;padding:9px 16px;font-size:13px;white-space:nowrap}
+.lesson-tutor-error{margin:0;color:#b42318;font-size:13px}
+.lesson-tutor-reply{padding:16px;border-radius:14px;background:var(--ls-field);border:1px solid var(--ls-line);display:grid;gap:12px}
+.lesson-tutor-reply-meta{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.lesson-tutor-reply-meta small{color:var(--ls-muted);font-size:11px;font-weight:600}
+.lesson-tutor-answer{margin:0;font-size:14px;line-height:1.7;color:var(--ls-text)}
+.lesson-tutor-notice{margin:0;font-size:12px;color:var(--ls-muted)}
+.lesson-tutor-citations{display:grid;gap:8px;padding-top:10px;border-top:1px solid var(--ls-line)}
+.lesson-tutor-citations>strong{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--ls-muted)}
+.lesson-tutor-citations blockquote{margin:0;padding:8px 12px;border-left:3px solid var(--ls-accent);background:var(--ls-surface);border-radius:0 10px 10px 0;display:grid;gap:4px;font-size:12px;line-height:1.5;color:var(--ls-muted-strong)}
+.lesson-tutor-citations blockquote small{color:var(--ls-muted);font-size:11px}
+@media(max-width:560px){.lesson-tutor-form{grid-template-columns:1fr}}
+

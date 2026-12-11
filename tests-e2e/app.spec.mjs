@@ -165,3 +165,23 @@ test('admin sends cohort invite link and invited trainee accepts into December c
   await inviteCtx.close();
  }
 });
+
+test('trainee uses in-lesson Explain Simply AI tutor quick modes and custom prompt',async({page})=>{
+ await page.goto('/login');
+ await page.getByText(/Using the seeded demonstration database/i).click();
+ await page.getByRole('button',{name:'Trainee',exact:true}).click();
+ await page.getByRole('button',{name:'Sign in'}).click();
+ await dismissBadgeIfPresent(page);
+
+ await page.getByRole('button',{name:/Continue training|Review course/i}).click();
+ const tutor=page.getByRole('region',{name:/Explain simply AI tutor/i});
+ await expect(tutor).toBeVisible();
+ await tutor.getByRole('button',{name:'Explain simply'}).click();
+ await expect(tutor.locator('.lesson-tutor-answer')).toBeVisible();
+ await expect(tutor.getByText('Lesson guide')).toBeVisible();
+
+ await tutor.locator('#lesson-tutor-prompt').fill('Why does cleaning come first?');
+ await tutor.getByRole('button',{name:'Explain',exact:true}).click();
+ await expect(tutor.getByText('Custom question')).toBeVisible();
+ await expect(tutor.getByText('Referenced from this lesson')).toBeVisible();
+});

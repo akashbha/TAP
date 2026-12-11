@@ -12,6 +12,7 @@ import {mediaRoute} from './media.mjs';
 import {pushRoute,notifyUsers} from './push.mjs';
 import {learningTools,covered} from './learning-tools.mjs';
 import {lessonAnswer} from './lesson-answer.mjs';
+import {explainLesson} from './lesson-tutor.mjs';
 import {discovery,studyRoute} from './study.mjs';
 import {sessionCalendar} from './calendar.mjs';
 import {labRoute} from './lab-insights.mjs';
@@ -467,6 +468,10 @@ export function createApi(db,{secureCookies=false,appOrigin='',demoMode=false,cl
    }
    if(method==='PUT'&&(match=p.match(/^\/api\/lessons\/([^/]+)\/notes$/))){
     role(user,'trainee');const lesson=db.prepare('SELECT m.course_id FROM lessons l JOIN modules m ON m.id=l.module_id WHERE l.id=?').get(match[1]);requireValue(lesson,404,'Lesson not found.');courseAccess(db,user,lesson.course_id);const content=string(body.content??'','Notes',{min:0,max:30000});db.prepare('INSERT INTO notes(user_id,lesson_id,content) VALUES(?,?,?) ON CONFLICT(user_id,lesson_id) DO UPDATE SET content=excluded.content,updated_at=CURRENT_TIMESTAMP').run(user.id,match[1],content);return response(200,{ok:true});
+   }
+   if(method==='POST'&&(match=p.match(/^\/api\/lessons\/([^/]+)\/explain$/))){
+    assertRateLimit('lesson_tutor',`tutor:${user.id}`,now,30,'Too many study tutor requests. Wait a few minutes and try again.');
+    return response(200,await explainLesson(db,user,match[1],body));
    }
    if(method==='POST'&&p==='/api/assessments'){
     role(user,'admin','trainer');courseAccess(db,user,body.courseId,{edit:true});const title=string(body.title,'Assessment title'),pass=integer(body.passScore??60,'Pass score',0,100),qs=body.questions;
