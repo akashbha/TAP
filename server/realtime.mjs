@@ -75,6 +75,15 @@ export function createRealtimeHub() {
   if (set) for (const fn of set) try { fn('session.revoked', { reason: 'revoked' }); } catch {}
  }
 
+ function revokeUserExcept(userId, keepSessionHash) {
+  for (const client of [...clients]) {
+   if (client.userId === userId && client.sessionHash !== keepSessionHash) {
+    sendFrame(client.res, 'session.revoked', { reason: 'password_changed' });
+    client.close();
+   }
+  }
+ }
+
  function subscribe(userId, fn) {
   if (!listeners.has(userId)) listeners.set(userId, new Set());
   listeners.get(userId).add(fn);
@@ -91,6 +100,7 @@ export function createRealtimeHub() {
   emitToAllAuthenticated,
   revokeSession,
   revokeUser,
+  revokeUserExcept,
   subscribe,
   closeAll,
   get connectionCount() { return clients.size; }

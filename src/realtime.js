@@ -1,6 +1,6 @@
 import{useEffect,useRef,useState}from 'react';
 
-const EVENT_TYPES=['connected','workspace.updated','messaging.updated','messaging.read','study.updated','practical.updated','discovery.updated','session.revoked'];
+const EVENT_TYPES=['connected','workspace.updated','messaging.updated','messaging.read','study.updated','practical.updated','discovery.updated','discussion.updated','session.revoked'];
 const listeners=new Map();
 const statusListeners=new Set();
 let source=null;

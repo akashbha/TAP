@@ -23,7 +23,7 @@ export function requireLearnerCourseAccess(db, user, learnerId, courseId) {
    .get(user.id, user.id, learnerId, courseId);
  requireValue(row, 403, 'This record is outside your assigned batches.');
 }
-export const publicUser=user=>({id:user.id,name:user.name,email:user.email,role:user.role,active:Boolean(user.active),emailVerified:user.email_verified===undefined?true:Boolean(user.email_verified)});
+export const publicUser=user=>({id:user.id,name:user.name,email:user.email,role:user.role,active:Boolean(user.active),emailVerified:user.email_verified===undefined?true:Boolean(user.email_verified),avatarUrl:user.avatar_url||''});
 export function role(user,...roles){requireValue(roles.includes(user.role),403,'Your role does not allow this action.')}
 export function batchAccess(db,user,id){
  requireValue(typeof id==='string'&&id.length>0,400,'Choose a batch.');
@@ -92,7 +92,7 @@ export function workspace(db,user,now=Date.now()){
  const batchIds=new Set(batches.map(b=>b.id));
  const enrollments=db.prepare('SELECT * FROM enrollments').all().filter(e=>batchIds.has(e.batch_id));
  const learnerIds=new Set(enrollments.map(e=>e.user_id));
- const users=db.prepare('SELECT id,name,email,role,active,email_verified,created_at FROM users ORDER BY name').all().map(u=>({...u,emailVerified:Boolean(u.email_verified)}));
+ const users=db.prepare('SELECT id,name,email,role,active,email_verified,avatar_url,created_at FROM users ORDER BY name').all().map(u=>({...u,emailVerified:Boolean(u.email_verified),avatarUrl:u.avatar_url||''}));
  const trainerId = user.role === 'admin' ? null : user.id;
  const assignedCourses = new Map();
  for (const row of db.prepare(learnerCourses).all(trainerId, trainerId)) {

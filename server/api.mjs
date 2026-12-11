@@ -1,5 +1,6 @@
 import {randomUUID} from 'node:crypto';
-import {hashPassword,verifyPassword,token,digest,HttpError,requireValue,string,email,integer,date,videoUrl,csv} from './security.mjs';
+import {hashPassword,verifyPassword,token,digest,HttpError,requireValue,string,email,integer,date,videoUrl,avatarDataUrl,csv} from './security.mjs';
+import {discussionsRoute} from './discussions.mjs';
 import {requireLearnerCourseAccess} from './service.mjs';
 import {transaction,audit} from './db.mjs';
 import {role,courseAccess,batchAccess,learnerAccess,assessmentAccess,assignmentAccess,submissionAccess,workspace,publicUser,serializeAttempt} from './service.mjs';
@@ -296,6 +297,38 @@ export function createApi(db,{secureCookies=false,appOrigin='',demoMode=false,cl
    if(p.startsWith('/api/messaging')){const result=messagingRoute(db,{user,method,path:p,body,now,url,realtime:hub});if(result)return response(result.status,result.body);}
    if(p.startsWith('/api/media/')||p.endsWith('/playback')||p.endsWith('/watch')){const result=await mediaRoute(db,{user,method,path:p,body,now});if(result)return result.stream?{...response(result.status,result.body,result.headers),stream:result.stream}:response(result.status,result.body,result.headers);}
    if(method==='GET'&&p==='/api/workspace')return response(200,{...workspace(db,user,now),...(user.role==='admin'?{mailer:{provider:mail.provider,configured:mail.configured,requireVerifiedEmail}}:{})});
+   if(method==='PUT'&&p==='/api/me/profile'){
+    const name=body.name===undefined?user.name:string(body.name,'Full name');
+    const avatar=body.avatarUrl===undefined?(user.avatar_url||''):avatarDataUrl(body.avatarUrl);
+    transaction(db,()=>{
+     db.prepare('UPDATE users SET name=?,avatar_url=? WHERE id=?').run(name,avatar,user.id);
+     audit(db,user,'profile.updated','user',user.id,{nameChanged:name!==user.name,avatarUpdated:body.avatarUrl!==undefined});
+    });
+    emitToLearnerStaff(db,hub,user.id,'workspace.updated',{kind:'user.profile',userId:user.id});
+    if(user.role!=='trainee')hub.emitToAllAuthenticated('workspace.updated',{kind:'user.profile',userId:user.id});
+    return response(200,{user:publicUser(db.prepare('SELECT * FROM users WHERE id=?').get(user.id))});
+   }
+   if(method==='PUT'&&p==='/api/me/password'){
+    checkLimit(failures,`pw:${ip}:${user.id}`,now,10,'Too many password attempts. Try again in 15 minutes.');
+    const current=string(body.currentPassword,'Current password',{min:1,max:128});
+    const next=string(body.newPassword,'New password',{min:12,max:128});
+    requireValue(await verifyPassword(current,user.password_hash),401,'Current password is incorrect.');
+    requireValue(next!==current,400,'Choose a different new password.');
+    failures.delete(`pw:${ip}:${user.id}`);
+    const encoded=await hashPassword(next);
+    transaction(db,()=>{
+     db.prepare('UPDATE users SET password_hash=? WHERE id=?').run(encoded,user.id);
+     db.prepare('UPDATE access_history SET ended=? WHERE user_id=? AND session_key<>? AND ended IS NULL').run(now,user.id,session.token_hash);
+     db.prepare('DELETE FROM sessions WHERE user_id=? AND token_hash<>?').run(user.id,session.token_hash);
+     audit(db,user,'auth.password_changed','user',user.id);
+    });
+    hub.revokeUserExcept(user.id,session.token_hash);
+    return response(200,{ok:true,message:'Password updated. Other active sessions were signed out.'});
+   }
+   if(p.startsWith('/api/discussions')||/^\/api\/courses\/[^/]+\/discussions$/.test(p)){
+    const result=discussionsRoute(db,{user,method,path:p,body,now,url,realtime:hub});
+    if(result)return response(result.status,result.body);
+   }
    if(p.startsWith('/api/me/')){const result=learnerRoute(db,{user,method,path:p,body,now});if(result)return response(result.status,result.body);}
    if (p.startsWith('/api/lab/')) {
     const result = labRoute(db, {user, method, url, body, now});

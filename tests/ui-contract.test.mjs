@@ -16,6 +16,8 @@ test('all three dashboards render real API workspace shapes, including empty lea
   import FocusTimer from './src/FocusTimer.jsx';
   import MonthlyProgress from './src/MonthlyProgress.jsx';
   import WelcomeBadge from './src/WelcomeBadge.jsx';
+  import LessonDiscussion from './src/LessonDiscussion.jsx';
+  import ProfileSettings from './src/ProfileSettings.jsx';
   import {Login,VerifyEmailScreen,ResetPasswordScreen,AcceptInviteScreen} from './src/PortalApp.jsx';
   import LearnerProgress from './src/LearnerProgress.jsx';
   import {progressDetail} from './server/analytics.mjs';
@@ -60,8 +62,13 @@ test('all three dashboards render real API workspace shapes, including empty lea
    assert.ok(focusHtml.includes('Focus timer')&&focusHtml.includes('Deep work')&&focusHtml.includes('Start learning with focus'));
    const streakHtml=renderToStaticMarkup(React.createElement(MonthlyProgress,{data:{streak:{current:4,longest:7},activityDays:['2026-12-08','2026-12-09'],lessonCount:12}}));
    assert.ok(streakHtml.includes('My streaks')&&streakHtml.includes('Next milestone')&&streakHtml.includes('Longest streak')&&streakHtml.includes('Active days'));
-   const traineeBadge=renderToStaticMarkup(React.createElement(WelcomeBadge,{user:{name:'Maya Lin',email:'maya@example.com',role:'trainee'},justRegistered:true,onContinue:()=>{}}));
-   assert.ok(traineeBadge.includes('Maya Lin')&&traineeBadge.includes('TRAINEE')&&traineeBadge.includes('Learning Department')&&traineeBadge.includes('Enter workspace'));
+   const traineeBadge=renderToStaticMarkup(React.createElement(WelcomeBadge,{user:{name:'Maya Lin',email:'maya@example.com',role:'trainee',avatarUrl:'data:image/png;base64,iVBORw0KGgo='},justRegistered:true,onContinue:()=>{}}));
+   assert.ok(traineeBadge.includes('Maya Lin')&&traineeBadge.includes('TRAINEE')&&traineeBadge.includes('tap-avatar-img')&&traineeBadge.includes('Enter workspace'));
+   const qaCourse=db.prepare('SELECT * FROM courses WHERE id=?').get('data');
+   const qaHtml=renderToStaticMarkup(React.createElement(LessonDiscussion,{course:{id:qaCourse.id,lessonItems:[]},user:{id:'trainee-akash',name:'Akash',role:'trainee'}}));
+   assert.ok(qaHtml.includes('Course Q&amp;A discussions')&&qaHtml.includes('Ask a question'));
+   const settingsHtml=renderToStaticMarkup(React.createElement(ProfileSettings,{user:{name:'Akash',email:'trainee@learnspace.local'},open:true,onClose:()=>{}}));
+   assert.ok(settingsHtml.includes('Change password')&&settingsHtml.includes('Upload photo'));
    const trainerBadge=renderToStaticMarkup(React.createElement(WelcomeBadge,{user:{name:'Kavya Rao',email:'trainer@learnspace.local',role:'trainer'},justRegistered:false,onContinue:()=>{}}));
    assert.ok(trainerBadge.includes('Kavya Rao')&&trainerBadge.includes('TRAINER')&&trainerBadge.includes('Coaching Department'));
   }finally{db.close()}

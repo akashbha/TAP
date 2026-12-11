@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS users(
  active INTEGER NOT NULL DEFAULT 1 CHECK(active IN (0,1)),
  email_verified INTEGER NOT NULL DEFAULT 1 CHECK(email_verified IN (0,1)),
  email_verified_at INTEGER,
+ avatar_url TEXT NOT NULL DEFAULT '',
  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE TABLE IF NOT EXISTS sessions(
@@ -207,3 +208,30 @@ CREATE TABLE IF NOT EXISTS email_deliveries(
  created_at INTEGER NOT NULL
 );
 INSERT OR IGNORE INTO schema_migrations(version) VALUES(7);
+
+-- Extension 008: threaded lesson Q&A and course discussions.
+CREATE TABLE IF NOT EXISTS lesson_threads(
+ id TEXT PRIMARY KEY,
+ course_id TEXT NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+ lesson_id TEXT NOT NULL REFERENCES lessons(id) ON DELETE CASCADE,
+ author_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ title TEXT NOT NULL CHECK(length(title) BETWEEN 1 AND 200),
+ body TEXT NOT NULL CHECK(length(body) BETWEEN 1 AND 4000),
+ pinned INTEGER NOT NULL DEFAULT 0 CHECK(pinned IN (0,1)),
+ resolved INTEGER NOT NULL DEFAULT 0 CHECK(resolved IN (0,1)),
+ created_at INTEGER NOT NULL,
+ updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS lesson_threads_lesson ON lesson_threads(lesson_id,pinned DESC,updated_at DESC);
+CREATE INDEX IF NOT EXISTS lesson_threads_course ON lesson_threads(course_id,updated_at DESC);
+CREATE TABLE IF NOT EXISTS lesson_replies(
+ id TEXT PRIMARY KEY,
+ thread_id TEXT NOT NULL REFERENCES lesson_threads(id) ON DELETE CASCADE,
+ author_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ parent_reply_id TEXT REFERENCES lesson_replies(id) ON DELETE CASCADE,
+ body TEXT NOT NULL CHECK(length(body) BETWEEN 1 AND 4000),
+ is_answer INTEGER NOT NULL DEFAULT 0 CHECK(is_answer IN (0,1)),
+ created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS lesson_replies_thread ON lesson_replies(thread_id,created_at ASC);
+INSERT OR IGNORE INTO schema_migrations(version) VALUES(8);

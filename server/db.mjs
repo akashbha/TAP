@@ -13,6 +13,7 @@ export function connectDatabase(path=process.env.DATABASE_PATH||resolve(projectR
  const userCols=new Set(db.prepare('PRAGMA table_info(users)').all().map(c=>c.name));
  if(!userCols.has('email_verified'))db.exec('ALTER TABLE users ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 1 CHECK(email_verified IN (0,1));');
  if(!userCols.has('email_verified_at'))db.exec('ALTER TABLE users ADD COLUMN email_verified_at INTEGER;');
+ if(!userCols.has('avatar_url'))db.exec("ALTER TABLE users ADD COLUMN avatar_url TEXT NOT NULL DEFAULT '';");
  return db;
 }
 export function transaction(db,operation){db.exec('BEGIN IMMEDIATE');try{const value=operation();db.exec('COMMIT');return value}catch(error){db.exec('ROLLBACK');throw error}}

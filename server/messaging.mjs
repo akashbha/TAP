@@ -22,15 +22,15 @@ export function conversationAccess(db,user,id){
  requireValue(canContact(db,user,other),403,'This conversation is no longer available under your current access.');return row;
 }
 function descriptor(db,user,c){
- const direct=c.kind==='direct',other=direct?db.prepare('SELECT id,name,role FROM users WHERE id=?').get(c.user_a===user.id?c.user_b:c.user_a):null;
+ const direct=c.kind==='direct',other=direct?db.prepare('SELECT id,name,role,avatar_url FROM users WHERE id=?').get(c.user_a===user.id?c.user_b:c.user_a):null;
  const last=db.prepare('SELECT m.id,m.body,m.created_at,u.name sender_name FROM messages m JOIN users u ON u.id=m.sender_id WHERE conversation_id=? ORDER BY m.id DESC LIMIT 1').get(c.id);
  const read=db.prepare('SELECT last_message_id FROM conversation_reads WHERE conversation_id=? AND user_id=?').get(c.id,user.id)?.last_message_id||0;
  const unread=db.prepare('SELECT COUNT(*) n FROM messages WHERE conversation_id=? AND id>? AND sender_id<>?').get(c.id,read,user.id).n;
- return {id:c.id,kind:c.kind,batchId:c.batch_id,title:other?.name||db.prepare('SELECT name FROM batches WHERE id=?').get(c.batch_id)?.name,recipient:other,unread,lastMessage:last?{id:last.id,text:last.body.slice(0,120),senderName:last.sender_name,createdAt:last.created_at}:null};
+ return {id:c.id,kind:c.kind,batchId:c.batch_id,title:other?.name||db.prepare('SELECT name FROM batches WHERE id=?').get(c.batch_id)?.name,recipient:other?{id:other.id,name:other.name,role:other.role,avatarUrl:other.avatar_url||''}:null,unread,lastMessage:last?{id:last.id,text:last.body.slice(0,120),senderName:last.sender_name,createdAt:last.created_at}:null};
 }
 export function messagingRoute(db,{user,method,path,body,now,url,realtime}){
  if(method==='GET'&&path==='/api/messaging'){
-  const contacts=db.prepare('SELECT id,name,role,active FROM users WHERE active=1 ORDER BY name').all().filter(u=>canContact(db,user,u)).map(({id,name,role})=>({id,name,role}));
+  const contacts=db.prepare('SELECT id,name,role,active,avatar_url FROM users WHERE active=1 ORDER BY name').all().filter(u=>canContact(db,user,u)).map(({id,name,role,avatar_url})=>({id,name,role,avatarUrl:avatar_url||''}));
   const allowed=db.prepare('SELECT * FROM conversations').all().filter(c=>{try{conversationAccess(db,user,c.id);return true}catch{return false}}).map(c=>descriptor(db,user,c));
   const batches=(user.role==='admin'?db.prepare('SELECT id,name FROM batches ORDER BY name').all():user.role==='trainer'?db.prepare('SELECT id,name FROM batches WHERE trainer_id=? ORDER BY name').all(user.id):db.prepare('SELECT b.id,b.name FROM batches b JOIN enrollments e ON e.batch_id=b.id WHERE e.user_id=? ORDER BY b.name').all(user.id));
   const conversations=[...allowed,...batches.filter(b=>!allowed.some(c=>c.batchId===b.id)).map(b=>({id:`batch-${hash(b.id)}`,kind:'batch',batchId:b.id,title:b.name,unread:0,lastMessage:null}))].sort((a,b)=>(b.lastMessage?.createdAt||0)-(a.lastMessage?.createdAt||0));
@@ -56,10 +56,10 @@ export function messagingRoute(db,{user,method,path,body,now,url,realtime}){
   if(method==='GET'){
    const before=url.searchParams.get('before'),after=url.searchParams.get('after');requireValue(!(before&&after),400,'Choose one message cursor.');
    for(const value of [before,after].filter(Boolean))requireValue(/^\d+$/.test(value)&&Number.isSafeInteger(Number(value)),400,'Invalid message cursor.');
-   const rows=after?db.prepare('SELECT m.*,u.name sender_name,u.role sender_role FROM messages m JOIN users u ON u.id=m.sender_id WHERE conversation_id=? AND m.id>? ORDER BY m.id LIMIT 101').all(c.id,Number(after)):db.prepare('SELECT m.*,u.name sender_name,u.role sender_role FROM messages m JOIN users u ON u.id=m.sender_id WHERE conversation_id=? AND m.id<? ORDER BY m.id DESC LIMIT 51').all(c.id,before?Number(before):Number.MAX_SAFE_INTEGER);
+   const rows=after?db.prepare('SELECT m.*,u.name sender_name,u.role sender_role,u.avatar_url sender_avatar FROM messages m JOIN users u ON u.id=m.sender_id WHERE conversation_id=? AND m.id>? ORDER BY m.id LIMIT 101').all(c.id,Number(after)):db.prepare('SELECT m.*,u.name sender_name,u.role sender_role,u.avatar_url sender_avatar FROM messages m JOIN users u ON u.id=m.sender_id WHERE conversation_id=? AND m.id<? ORDER BY m.id DESC LIMIT 51').all(c.id,before?Number(before):Number.MAX_SAFE_INTEGER);
    const limit=after?100:50,more=rows.length>limit,visible=rows.slice(0,limit);if(!after)visible.reverse();
    const otherRead=c.kind==='direct'?db.prepare('SELECT last_message_id FROM conversation_reads WHERE conversation_id=? AND user_id=?').get(c.id,c.user_a===user.id?c.user_b:c.user_a)?.last_message_id||0:0;
-   return {status:200,body:{conversation:descriptor(db,user,c),messages:visible.map(m=>({id:m.id,pinned:Boolean(db.prepare("SELECT 1 FROM message_pins WHERE message_id=?").get(m.id)),senderId:m.sender_id,senderName:m.sender_name,senderRole:m.sender_role,text:m.body,createdAt:m.created_at,own:m.sender_id===user.id,read:c.kind==='direct'&&m.sender_id===user.id&&otherRead>=m.id})),hasMore:more,readThrough:otherRead}};
+   return {status:200,body:{conversation:descriptor(db,user,c),messages:visible.map(m=>({id:m.id,pinned:Boolean(db.prepare("SELECT 1 FROM message_pins WHERE message_id=?").get(m.id)),senderId:m.sender_id,senderName:m.sender_name,senderRole:m.sender_role,senderAvatarUrl:m.sender_avatar||'',text:m.body,createdAt:m.created_at,own:m.sender_id===user.id,read:c.kind==='direct'&&m.sender_id===user.id&&otherRead>=m.id})),hasMore:more,readThrough:otherRead}};
   }
   if(method==='POST'){
    const text=string(body.text,'Message',{max:4000}),clientId=string(body.clientId,'Message reference',{max:100});

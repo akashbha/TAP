@@ -1,5 +1,6 @@
 import React,{useEffect,useState} from 'react';
 import {ArrowRight,RotateCw,ShieldCheck} from 'lucide-react';
+import UserAvatar from './UserAvatar';
 import './badge.css';
 
 const ROLE_META={
@@ -22,7 +23,6 @@ export default function WelcomeBadge({user,justRegistered=false,onContinue}){
  const [flipped,setFlipped]=useState(false);
  const [tilt,setTilt]=useState({x:0,y:0});
  const meta=ROLE_META[user?.role]||ROLE_META.trainee;
- const initials=(user?.name||'User').split(/\s+/).filter(Boolean).map(p=>p[0]).slice(0,2).join('').toUpperCase();
  const year=new Date().getFullYear();
 
  useEffect(()=>{
@@ -65,9 +65,7 @@ export default function WelcomeBadge({user,justRegistered=false,onContinue}){
     <button type="button" className={`badge-card-3d ${flipped?'is-flipped':''}`} aria-label={flipped?'Show front of workspace pass':'Show back of workspace pass'} onClick={()=>setFlipped(f=>!f)} style={{transform:`rotateX(${tilt.x}deg) rotateY(${tilt.y+(flipped?180:0)}deg)`}}>
      <div className="badge-face badge-front">
       <div className="badge-slot" aria-hidden="true"/>
-      <div className={`badge-avatar tone-${meta.tone}`} aria-hidden="true">
-       <span>{initials}</span>
-      </div>
+      <UserAvatar name={user?.name} avatarUrl={user?.avatarUrl} className={`badge-avatar tone-${meta.tone}`}/>
       <div className="badge-identity">
        <h1>{user?.name||'Learnspace User'}</h1>
        <span className="badge-role">{meta.label}</span>
