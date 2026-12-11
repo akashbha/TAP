@@ -1,4 +1,4 @@
-import React,{useEffect,useState} from 'react';
+import React,{useEffect,useRef,useState} from 'react';
 import {motion,useReducedMotion} from 'motion/react';
 import {Discovery} from './Discovery';
 import AppearanceControl from './AppearanceControl';
@@ -29,15 +29,35 @@ const faqs=[
  ['What happens after someone needs more support?','A trainer can assign a learning plan with instructions and a due date. The trainee records their progress and submits it for review. If a score target is set, a new qualifying assessment attempt is required before the trainer resolves the plan.']
 ];
 
+const navLinks=[
+ ['platform','About'],
+ ['workflow','How it works'],
+ ['architecture','Architecture'],
+ ['batches','Upcoming batches']
+];
+
 export default function LandingPage({onEnter,user}){
- const [menu,setMenu]=useState(false),[role,setRole]=useState('trainer'),[feature,setFeature]=useState(0),[faq,setFaq]=useState(null);
- useEffect(()=>{document.title='TAP · Turn learning into progress';const escape=e=>{if(e.key==='Escape')setMenu(false)};document.addEventListener('keydown',escape);return()=>document.removeEventListener('keydown',escape)},[]);
+ const [menu,setMenu]=useState(false),[role,setRole]=useState('trainer'),[feature,setFeature]=useState(0),[faq,setFaq]=useState(null),[activeSection,setActiveSection]=useState('platform');
+ const scrollLock=useRef(0);
+ useEffect(()=>{
+  document.title='TAP · Turn learning into progress';
+  const escape=e=>{if(e.key==='Escape')setMenu(false)};
+  document.addEventListener('keydown',escape);
+  const observer=typeof IntersectionObserver==='undefined'?null:new IntersectionObserver(entries=>{
+   if(Date.now()<scrollLock.current)return;
+   const visible=entries.filter(e=>e.isIntersecting).sort((a,b)=>b.intersectionRatio-a.intersectionRatio)[0];
+   if(visible?.target?.id)setActiveSection(visible.target.id);
+  },{rootMargin:'-25% 0px -55% 0px',threshold:[0.1,0.4]});
+  if(observer)navLinks.forEach(([id])=>{const el=document.getElementById(id);if(el)observer.observe(el)});
+  return()=>{document.removeEventListener('keydown',escape);observer?.disconnect()};
+ },[]);
  const reduced=useReducedMotion();
  const navigate=()=>{setMenu(false);onEnter()};
+ const goRegister=()=>{setMenu(false);onEnter('register')};
  const code=new URLSearchParams(globalThis.location?.search).get("certificate");if(code)return <Certificate code={code}/>;
- return <div className="landing-page"><a className="landing-skip" href="#landing-main">Skip to content</a><header className="landing-nav"><a href="/" className="landing-brand" aria-label="TAP home"><TapMark/><span>TAP<span>.</span></span></a><nav aria-label="Main navigation" className={menu?'is-open':''}><a href="#platform" onClick={()=>setMenu(false)}>About platform</a><a href="#workflow" onClick={()=>setMenu(false)}>How it works</a><a href="#architecture" onClick={()=>setMenu(false)}>Architecture</a><a href="#batches" onClick={()=>setMenu(false)}>Upcoming batches</a></nav><div className="landing-nav-actions"><AppearanceControl onOpen={()=>setMenu(false)}/>{!user&&<button className="landing-signin" onClick={()=>{setMenu(false);onEnter('register')}}>Register</button>}<button className="landing-signin" onClick={navigate}>{user?'Your workspace':'Sign in'}<ArrowUpRight size={16}/></button><button className="landing-menu" aria-label={menu?'Close navigation':'Open navigation'} aria-expanded={menu} onClick={()=>setMenu(!menu)}>{menu?<X size={23}/>:<Menu size={23}/>}</button></div></header>
+ return <div className="landing-page"><a className="landing-skip" href="#landing-main">Skip to content</a><header className="landing-nav"><div className="landing-nav-inner"><a href="/" className="landing-brand" aria-label="TAP home"><TapMark/><span>TAP<span>.</span></span></a><nav aria-label="Main navigation" className={menu?'is-open':''}>{navLinks.map(([id,label])=><a key={id} href={`#${id}`} className={activeSection===id?'is-active':''} aria-current={activeSection===id?'location':undefined} onClick={()=>{scrollLock.current=Date.now()+700;setActiveSection(id);setMenu(false)}}>{label}</a>)}<div className="landing-mobile-extras">{!user&&<button type="button" className="landing-mobile-register" onClick={goRegister}>Register</button>}<div className="landing-mobile-appearance"><span>Appearance</span><AppearanceControl onOpen={()=>{}}/></div></div></nav><div className="landing-nav-actions"><div className="landing-nav-theme"><AppearanceControl onOpen={()=>setMenu(false)}/></div>{!user&&<button type="button" className="landing-register-link" onClick={goRegister}>Register</button>}<button className="landing-signin" onClick={navigate}>{user?'Your workspace':'Sign in'}<ArrowUpRight size={16}/></button><button className="landing-menu" aria-label={menu?'Close navigation':'Open navigation'} aria-expanded={menu} onClick={()=>setMenu(!menu)}>{menu?<X size={23}/>:<Menu size={23}/>}</button></div></div></header>
 
- <main id="landing-main" className="landing-main"><section className="landing-hero tap-training-hero"><div className="landing-hero-copy"><p className="training-eyebrow">TRAINING ANALYTICS PORTAL</p><h1>Every lesson.<br/>Every breakthrough.<br/><span>Progress you can see.</span></h1><p>Track IT trainee session scores, errors and time in one place—turning raw assessment results into clear per-trainee and per-batch progress charts.</p><div className="landing-hero-actions"><button className="landing-button lime" onClick={navigate}>Enter your workspace<ArrowUpRight size={18}/></button>{!user&&<button className="landing-watch" onClick={()=>onEnter('register')}>Register as trainee<ChevronRight size={18}/></button>}<a className="landing-watch" href="#workspace-preview">Explore the platform<ChevronRight size={18}/></a></div><div className="training-capabilities"><span>Scores, errors & time</span><span>Per-trainee & batch charts</span><span>AI study tutor</span></div></div><TrainingPreview onEnter={navigate}/></section><Discovery user={user} onEnter={onEnter}/>
+ <main id="landing-main" className="landing-main"><section className="landing-hero tap-training-hero"><div className="landing-hero-copy"><h1>Track progress across training sessions.</h1></div><TrainingPreview/></section><Discovery user={user} onEnter={onEnter}/>
 
  <section className="landing-preview-section" id="workspace-preview" aria-labelledby="preview-title"><div className="landing-preview-intro"><h2 id="preview-title">A different view.<br/>The same direction.</h2><p>Everyone has a part to play. Explore how each workspace brings the next step into focus.</p></div><div className="landing-product-window"><div className="landing-window-toolbar"><span><BookOpen size={18}/>Inside TAP</span><div className="landing-role-tabs" role="tablist" aria-label="Preview a workspace">{Object.entries(roles).map(([key,value])=><button id={`preview-tab-${key}`} key={key} role="tab" aria-selected={role===key} aria-controls="landing-role-panel" tabIndex={role===key?0:-1} onKeyDown={e=>{const keys=Object.keys(roles),i=keys.indexOf(key);let next;if(e.key==='ArrowRight')next=keys[(i+1)%keys.length];if(e.key==='ArrowLeft')next=keys[(i+keys.length-1)%keys.length];if(e.key==='Home')next=keys[0];if(e.key==='End')next=keys.at(-1);if(next){e.preventDefault();setRole(next);document.getElementById(`preview-tab-${next}`)?.focus()}}} onClick={()=>setRole(key)}>{role===key&&<motion.span className="lp-role-selection" layoutId={reduced?undefined:'landing-role-selection'} transition={{duration:.22,ease:[.16,1,.3,1]}}/>}<span>{value.label}</span></button>)}</div><span className="landing-example-label">Illustrative preview</span></div><motion.div key={role} id="landing-role-panel" role="tabpanel" aria-labelledby={`preview-tab-${role}`} className="landing-preview-content" initial={{opacity:.7}} animate={{opacity:1}} transition={{duration:reduced?.08:.2}}><WorkspacePreview role={role}/></motion.div><div className="landing-window-footer"><span>Sample figures show how the workspace works.</span><button onClick={navigate}>Open your own workspace<ChevronRight size={16}/></button></div></div></section>
 

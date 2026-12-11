@@ -48,13 +48,7 @@ body, button, input, select, textarea, .landing-page {
   background: var(--ls-canvas);
   border-bottom: 1px solid var(--ls-line);
 }
-.landing-page .landing-nav nav a {
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: .065em;
-}
-.landing-page .landing-hero { min-height: 78vh; padding-block: 100px; }
+.landing-page .landing-hero { min-height: 0; padding-block: 72px; }
 .landing-page h1, .landing-page h2, .login-story h1 {
   font-family: Cardo, Georgia, serif;
   font-weight: 400;
