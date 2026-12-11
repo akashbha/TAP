@@ -28,10 +28,13 @@ test('landing page loads fonts, favicon, manifest without CSP/console errors and
   expect(res.status(),`Expected 200 for ${asset}`).toBe(200);
  }
 
- // Toggle dark/light appearance control cleanly
- await page.getByRole('button',{name:/Change appearance/i}).click();
- await page.getByRole('button',{name:'Dark',exact:true}).click();
+ // Toggle dark/light appearance control directly (iOS-style 1-click toggle)
+ const toggle=page.getByRole('button',{name:/Change appearance/i});
+ await expect(page.locator('html')).toHaveAttribute('data-theme','light');
+ await toggle.click();
  await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+ await toggle.click();
+ await expect(page.locator('html')).toHaveAttribute('data-theme','light');
 
  cspViolations.push(...await page.evaluate(()=>window.__csp||[]));
  expect(badResponses).toEqual([]);
