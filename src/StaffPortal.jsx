@@ -4,6 +4,7 @@ import React,{useCallback,useEffect,useRef,useState} from 'react';
 import {BookOpen,LayoutDashboard,Users,Layers,SquareCheck,ClipboardCheck,ChartNoAxesColumn,ShieldCheck,LogOut,Plus,RefreshCw,Search,X,Menu,Download,ChevronRight,AlertCircle,CheckCircle2,CalendarDays,MessageSquare,IdCard} from 'lucide-react';
 import {ResponsiveContainer,AreaChart,Area,XAxis,YAxis,CartesianGrid,Tooltip} from 'recharts';
 import {api} from './api';
+import {useRealtime} from './realtime';
 import {duration} from './data';
 import TrainingWorkspace from './TrainingWorkspace';
 import ReportsExplorer from './ReportsExplorer';
@@ -24,7 +25,8 @@ export default function StaffPortal({practical=false,user,onLogout,onShowBadge,i
  const viewLearner=learner=>{setLearnerId(learner.id);setView('learner')};
  const [data,setData]=useState(initialData),[error,setError]=useState(''),[view,setView]=useState(practical?'lab':'overview'),[query,setQuery]=useState(''),[batchId,setBatchId]=useState(''),[modal,setModal]=useState(null),[busy,setBusy]=useState(false),[toast,setToast]=useState(''),[mobile,setMobile]=useState(false),[reviewFilter,setReviewFilter]=useState('pending');
  const refresh=useCallback(async()=>{const value=await api('/workspace');setData(value);setError('');return value},[]);
- useEffect(()=>{refresh().catch(e=>setError(e.message));const interval=setInterval(()=>{if(document.visibilityState==='visible')refresh().catch(()=>{})},30000);return()=>clearInterval(interval)},[refresh]);
+ useEffect(()=>{refresh().catch(e=>setError(e.message))},[refresh]);
+ useRealtime(['workspace.updated','realtime.reconnected'],()=>{refresh().catch(()=>{})});
  useEffect(()=>{setQuery('');setMobile(false);document.title=`TAP · ${admin?'Admin':'Trainer'} · ${view}`;window.scrollTo(0,0)},[view,admin]);
  useEffect(()=>{if(!toast)return;const timer=setTimeout(()=>setToast(''),5000);return()=>clearTimeout(timer)},[toast]);
  const change=(next,id)=>{setPlanUserId(null);setView(next);if(id!==undefined)setBatchId(id)};

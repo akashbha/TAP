@@ -3,6 +3,7 @@ import SpatialLab from './SpatialLab';
 import React, {useEffect, useState} from 'react';
 import {api} from './api';
 import PrintStudio from './PrintStudio';
+import {useRealtime} from './realtime';
 
 export default function PracticalLab({user}) {
   const [batch, setBatch] = useState('');
@@ -23,6 +24,7 @@ export default function PracticalLab({user}) {
     load().catch(e => current && setError(e.message));
     return () => {current = false;};
   }, [batch, revision, staff]);
+  useRealtime(['practical.updated','workspace.updated','realtime.reconnected'], () => {refresh(v => v + 1);});
   async function action(path, method, body, showRun = false) {
     setError(''); setBusy(true);
     try {

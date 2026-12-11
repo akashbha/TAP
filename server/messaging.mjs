@@ -2,7 +2,11 @@ import {createHash} from 'node:crypto';
 import {batchAccess} from './service.mjs';
 import {requireValue,string,integer} from './security.mjs';
 import {audit,transaction} from './db.mjs';
+import {batchAudienceIds} from './realtime.mjs';
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex').slice(0,32);
+function conversationRecipients(db,c){
+ return c.kind==='direct'?[c.user_a,c.user_b]:batchAudienceIds(db,c.batch_id);
+}
 export function canContact(db,user,target){
  if(!target?.active||target.id===user.id)return false;
  if(user.role==='admin'||target.role==='admin'||user.role==='trainer'&&target.role==='trainer')return true;
@@ -24,7 +28,7 @@ function descriptor(db,user,c){
  const unread=db.prepare('SELECT COUNT(*) n FROM messages WHERE conversation_id=? AND id>? AND sender_id<>?').get(c.id,read,user.id).n;
  return {id:c.id,kind:c.kind,batchId:c.batch_id,title:other?.name||db.prepare('SELECT name FROM batches WHERE id=?').get(c.batch_id)?.name,recipient:other,unread,lastMessage:last?{id:last.id,text:last.body.slice(0,120),senderName:last.sender_name,createdAt:last.created_at}:null};
 }
-export function messagingRoute(db,{user,method,path,body,now,url}){
+export function messagingRoute(db,{user,method,path,body,now,url,realtime}){
  if(method==='GET'&&path==='/api/messaging'){
   const contacts=db.prepare('SELECT id,name,role,active FROM users WHERE active=1 ORDER BY name').all().filter(u=>canContact(db,user,u)).map(({id,name,role})=>({id,name,role}));
   const allowed=db.prepare('SELECT * FROM conversations').all().filter(c=>{try{conversationAccess(db,user,c.id);return true}catch{return false}}).map(c=>descriptor(db,user,c));
@@ -35,15 +39,18 @@ export function messagingRoute(db,{user,method,path,body,now,url}){
  if(method==='POST'&&path==='/api/messaging/direct'){
   const target=db.prepare('SELECT id,name,role,active FROM users WHERE id=?').get(string(body.recipientId,'Recipient'));
   requireValue(canContact(db,user,target),403,'Choose an active contact within your workspace.');const ids=[user.id,target.id].sort(),id=`direct-${hash(ids)}`;
-  db.prepare("INSERT OR IGNORE INTO conversations(id,kind,user_a,user_b,created_at) VALUES(?,'direct',?,?,?)").run(id,...ids,now);return {status:200,body:descriptor(db,user,conversationAccess(db,user,id))};
+  db.prepare("INSERT OR IGNORE INTO conversations(id,kind,user_a,user_b,created_at) VALUES(?,'direct',?,?,?)").run(id,...ids,now);
+  realtime?.emitToUsers([user.id,target.id],'messaging.updated',{conversationId:id,kind:'direct'});
+  return {status:200,body:descriptor(db,user,conversationAccess(db,user,id))};
  }
  let match;
  if(method==='PUT' && path==='/api/messaging/pin'){
-   const message=db.prepare('SELECT conversation_id FROM messages WHERE id=?').get(body.id);requireValue(message,404,'Message unavailable.');conversationAccess(db,user,message.conversation_id);
+   const message=db.prepare('SELECT conversation_id FROM messages WHERE id=?').get(body.id);requireValue(message,404,'Message unavailable.');const conv=conversationAccess(db,user,message.conversation_id);
    if(body.pin)db.prepare('INSERT OR IGNORE INTO message_pins VALUES(?,?,?)').run(body.id,user.id,now);else db.prepare('DELETE FROM message_pins WHERE message_id=?').run(body.id);
+   realtime?.emitToUsers(conversationRecipients(db,conv),'messaging.updated',{conversationId:conv.id,messageId:body.id,pinned:Boolean(body.pin)});
    return {status:200,body:{ok:true}};
  }
- if(method==='POST'&&(match=path.match(/^\/api\/messaging\/batches\/([^/]+)$/))){batchAccess(db,user,match[1]);const id=`batch-${hash(match[1])}`;db.prepare("INSERT OR IGNORE INTO conversations(id,kind,batch_id,created_at) VALUES(?,'batch',?,?)").run(id,match[1],now);return {status:200,body:descriptor(db,user,conversationAccess(db,user,id))};}
+ if(method==='POST'&&(match=path.match(/^\/api\/messaging\/batches\/([^/]+)$/))){batchAccess(db,user,match[1]);const id=`batch-${hash(match[1])}`;db.prepare("INSERT OR IGNORE INTO conversations(id,kind,batch_id,created_at) VALUES(?,'batch',?,?)").run(id,match[1],now);const conv=conversationAccess(db,user,id);realtime?.emitToUsers([user.id],'messaging.updated',{conversationId:id,kind:'batch',batchId:match[1]});return {status:200,body:descriptor(db,user,conv)};}
  if((match=path.match(/^\/api\/messaging\/conversations\/([^/]+)\/messages$/))){
   const c=conversationAccess(db,user,match[1]);
   if(method==='GET'){
@@ -58,9 +65,11 @@ export function messagingRoute(db,{user,method,path,body,now,url}){
    const text=string(body.text,'Message',{max:4000}),clientId=string(body.clientId,'Message reference',{max:100});
    const previous=db.prepare('SELECT id FROM messages WHERE conversation_id=? AND sender_id=? AND client_id=?').get(c.id,user.id,clientId);if(previous)return {status:200,body:{id:previous.id}};
    requireValue(db.prepare('SELECT COUNT(*) n FROM messages WHERE sender_id=? AND created_at>?').get(user.id,now-60000).n<30,429,'Please wait a moment before sending more messages.');
-   const id=transaction(db,()=>{const inserted=db.prepare('INSERT INTO messages(conversation_id,sender_id,body,client_id,created_at) VALUES(?,?,?,?,?)').run(c.id,user.id,text,clientId,now);audit(db,user,'message.sent','conversation',c.id);return Number(inserted.lastInsertRowid)});return {status:201,body:{id}};
+   const id=transaction(db,()=>{const inserted=db.prepare('INSERT INTO messages(conversation_id,sender_id,body,client_id,created_at) VALUES(?,?,?,?,?)').run(c.id,user.id,text,clientId,now);audit(db,user,'message.sent','conversation',c.id);return Number(inserted.lastInsertRowid)});
+   realtime?.emitToUsers(conversationRecipients(db,c),'messaging.updated',{conversationId:c.id,kind:c.kind,batchId:c.batch_id||null,messageId:id,senderId:user.id});
+   return {status:201,body:{id}};
   }
  }
- if(method==='PUT'&&(match=path.match(/^\/api\/messaging\/conversations\/([^/]+)\/read$/))){const c=conversationAccess(db,user,match[1]),id=integer(body.lastMessageId,'Message',0,Number.MAX_SAFE_INTEGER);requireValue(id===0||db.prepare('SELECT 1 FROM messages WHERE id=? AND conversation_id=?').get(id,c.id),400,'Message does not belong to this conversation.');db.prepare('INSERT INTO conversation_reads(conversation_id,user_id,last_message_id,updated_at) VALUES(?,?,?,?) ON CONFLICT(conversation_id,user_id) DO UPDATE SET last_message_id=MAX(last_message_id,excluded.last_message_id),updated_at=excluded.updated_at').run(c.id,user.id,id,now);return {status:200,body:{ok:true}};}
+ if(method==='PUT'&&(match=path.match(/^\/api\/messaging\/conversations\/([^/]+)\/read$/))){const c=conversationAccess(db,user,match[1]),id=integer(body.lastMessageId,'Message',0,Number.MAX_SAFE_INTEGER);requireValue(id===0||db.prepare('SELECT 1 FROM messages WHERE id=? AND conversation_id=?').get(id,c.id),400,'Message does not belong to this conversation.');db.prepare('INSERT INTO conversation_reads(conversation_id,user_id,last_message_id,updated_at) VALUES(?,?,?,?) ON CONFLICT(conversation_id,user_id) DO UPDATE SET last_message_id=MAX(last_message_id,excluded.last_message_id),updated_at=excluded.updated_at').run(c.id,user.id,id,now);realtime?.emitToUsers(conversationRecipients(db,c),'messaging.read',{conversationId:c.id,readerId:user.id,lastMessageId:id});return {status:200,body:{ok:true}};}
  return null;
 }

@@ -1,6 +1,7 @@
 import React,{useCallback,useEffect,useState} from 'react';
 import {ArrowLeft,ArrowUpRight,Download,BookOpen,CheckCircle2,Clock,ClipboardList,RefreshCw} from 'lucide-react';
 import {api} from './api';
+import {useRealtime} from './realtime';
 import {completion,attemptSeries,comparison,attendanceRate} from './analytics';
 import AnalyticsChart,{MetricTabs,metricValue} from './AnalyticsChart';
 import MonthlyProgress from './MonthlyProgress';
@@ -10,7 +11,9 @@ export default function LearnerProgress({user,learnerId,onBack,onPlan,go,onRevie
  const [data,setData]=useState(initialData),[study,setStudy]=useState(null),[error,setError]=useState(''),[loading,setLoading]=useState(!initialData),[courseId,setCourseId]=useState(''),[assessmentId,setAssessmentId]=useState(null),[metric,setMetric]=useState('score');
  const own=user.role==='trainee',endpoint=own?'/me/progress':`/learners/${learnerId}/progress`;
  const load=useCallback(async()=>{setLoading(true);setError('');try{const [d,s]=await Promise.all([api(endpoint),own?api('/study').catch(()=>null):Promise.resolve(null)]);setData(d);if(s)setStudy(s)}catch(e){setError(e.message)}finally{setLoading(false)}},[endpoint,own]);
+ const silentLoad=useCallback(()=>{Promise.all([api(endpoint),own?api('/study').catch(()=>null):Promise.resolve(null)]).then(([d,s])=>{setData(d);if(s)setStudy(s)}).catch(()=>{})},[endpoint,own]);
  useEffect(()=>{let active=true;setLoading(true);setError('');setData(initialData);Promise.all([api(endpoint),own?api('/study').catch(()=>null):Promise.resolve(null)]).then(([d,s])=>{if(active){setData(d);if(s)setStudy(s)}}).catch(e=>{if(active)setError(e.message)}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[endpoint,own]);
+ useRealtime(['workspace.updated','study.updated','practical.updated','realtime.reconnected'],silentLoad);
  if(!data)return <section className="academy-panel academy-empty"><h1>{error?'Could not open this progress view.':'Loading training progress…'}</h1>{error&&<><p role="alert">{error}</p><button className="button primary" onClick={load}>Try again</button></>}{onBack&&<button className="text-link" onClick={onBack}>Return to dashboard</button>}</section>;
  const courses=data.courses.filter(c=>!courseId||c.id===courseId),assessments=data.assessments.filter(a=>!courseId||a.courseId===courseId);
  const selected=assessments.some(a=>a.id===assessmentId)?assessmentId:assessments.find(a=>data.attempts.some(r=>r.assessmentId===a.id))?.id||assessments[0]?.id||'';

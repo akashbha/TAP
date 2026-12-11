@@ -5,6 +5,7 @@ import {Solid} from './PrintStudio';
 import QRCode from 'qrcode';
 import './spatial.css';
 import {downloadEvidenceReport} from './evidence-report';
+import {useRealtime} from './realtime';
 
 const coords=Array.from({length:81},(_,i)=>({x:i%9,z:Math.floor(i/9)}));
 function ReadinessPassport({row,staff,onSign,busy}){
@@ -116,8 +117,9 @@ function Inspector({row,staff,send,batch}){
     {row.finished && <><Evidence row={row}/><AttemptDebrief row={row} batch={batch}/></>}</>;
 }
 export default function SpatialLab({batch,staff}){
-  const [rows,setRows]=useState([]),[id,setId]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(true);
-  useEffect(()=>{let active=true;api('/practical/spatial?batchId='+encodeURIComponent(batch)).then(r=>{if(active)setRows(r)}).catch(e=>active && setError(e.message)).finally(()=>active && setBusy(false));return()=>{active=false}},[batch]);
+  const [rows,setRows]=useState([]),[id,setId]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(true),[rev,setRev]=useState(0);
+  useRealtime(['practical.updated','workspace.updated','realtime.reconnected'],()=>setRev(v=>v+1));
+  useEffect(()=>{let active=true;api('/practical/spatial?batchId='+encodeURIComponent(batch)).then(r=>{if(active)setRows(r)}).catch(e=>active && setError(e.message)).finally(()=>active && setBusy(false));return()=>{active=false}},[batch,rev]);
   async function send(action,body={}){
     setBusy(true);setError('');
     try{const r=await api('/practical/spatial/'+action,{method:'POST',body:{batchId:batch,...body}});setRows(r);if(action==='start')setId(r[0].id)}

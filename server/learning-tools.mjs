@@ -1,4 +1,5 @@
 import {notifyAward} from './push.mjs';
+import {emitToBatch} from './realtime.mjs';
 import {readFile} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
 import {courseAccess,batchAccess,role} from './service.mjs';
@@ -30,7 +31,7 @@ export function requirements(db,learner,course){
   const done=lessons.filter(l=>l.done && covered(db,learner,l)).length;
   return {lessons:lessons.length,done,exams:exams.length,passed:exams.filter(e=>e.passed).length,ready:lessons.length>0 && done===lessons.length && exams.every(e=>e.passed)};
 }
-export async function learningTools(db,user,p,url,body,method){
+export async function learningTools(db,user,p,url,body,method,realtime){
   const arg=k=>method==='GET'?url.searchParams.get(k):body[k];
   if(p.endsWith('/ask') && method==='POST'){
     courseAccess(db,user,body.course);
@@ -57,13 +58,15 @@ export async function learningTools(db,user,p,url,body,method){
     requireValue(mastered.size>=2,409,'Independent passes on two different parts required.');
     const added=db.prepare('INSERT OR IGNORE INTO spatial_awards(code,batch,learner,holder,title,trainer) VALUES(?,?,?,?,?,?)').run(randomUUID(),batch,m.id,m.name,'Spatial support placement',user.id);
     if(added.changes)await notifyAward(db,m.id);
+    emitToBatch(db,realtime,batch,'practical.updated',{kind:'practical-award',batchId:batch,learnerId:m.id});
   }else if(p.endsWith('/award') && method==='POST'){
     role(user,'trainer','admin');const member=roster.find(m=>m.id===body.learner),course=courses.find(c=>c.id===body.course);
     requireValue(member&&course,400,'Select an assigned learner and course.');
     requireValue(requirements(db,member.id,course.id).ready,409,'Complete every lesson, video and published assessment first.');
     const award=db.prepare('INSERT OR IGNORE INTO certificates(code,learner,course,trainer,title,holder) VALUES(?,?,?,?,?,?)').run(randomUUID(),member.id,course.id,user.id,course.title,member.name);
     if(award.changes)await notifyAward(db,member.id);
-  }else if(p.endsWith('/board') && method==='POST'){role(user,'trainer','admin');db.prepare('INSERT OR REPLACE INTO board_settings VALUES(?,?)').run(batch,body.enabled?1:0)}
+    emitToBatch(db,realtime,batch,'practical.updated',{kind:'award',batchId:batch,learnerId:member.id});
+  }else if(p.endsWith('/board') && method==='POST'){role(user,'trainer','admin');db.prepare('INSERT OR REPLACE INTO board_settings VALUES(?,?)').run(batch,body.enabled?1:0);emitToBatch(db,realtime,batch,'practical.updated',{kind:'board',batchId:batch});}
   else requireValue(method==='GET' && p.endsWith('/record'),404,'Unknown operation.');
   const enabled=db.prepare('SELECT enabled FROM board_settings WHERE batch=?').get(batch)?.enabled??1;
   const people=roster.map(m=>{

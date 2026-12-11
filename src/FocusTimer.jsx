@@ -1,6 +1,7 @@
 import React,{useCallback,useEffect,useRef,useState} from 'react';
 import {Bell,ChevronDown,Pause,Play,ArrowUpRight,X} from 'lucide-react';
 import {api} from './api';
+import {useRealtime} from './realtime';
 
 export const FOCUS_PRESETS=[
  {id:'deep',label:'Deep work',seconds:1500,tag:'25m focus'},
@@ -96,6 +97,12 @@ export function useFocusStudy({onSync}={}){
   },500);
   return()=>{alive.current=false;clearInterval(timer);document.removeEventListener('visibilitychange',hide);record();current.current=null};
  },[pause,record]);
+
+ useRealtime('study.updated',payload=>{
+  if(payload?.kind!=='focus'||current.current)return;
+  if(typeof payload.seconds==='number'&&!resetNext.current)setSeconds(Math.min(targetRef.current,payload.seconds));
+  syncRef.current?.();
+ });
 
  const start=useCallback(async({reset:forceReset=false}={})=>{
   if(current.current)return true;

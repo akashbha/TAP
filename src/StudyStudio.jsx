@@ -1,9 +1,10 @@
-import React,{useEffect,useState} from 'react';
+import React,{useCallback,useEffect,useState} from 'react';
 import {api} from './api';
 import {useDiscovery} from './Discovery';
 import FocusTimer from './FocusTimer';
 import MonthlyProgress from './MonthlyProgress';
 import {downloadCertificate} from './certificate';
+import {useRealtime} from './realtime';
 
 function Calendar({data}){
  const [month,setMonth]=useState(()=>new Date().toISOString().slice(0,7));
@@ -13,8 +14,9 @@ function Calendar({data}){
 export default function StudyStudio({user,visible,focus,onStartLearning,courseTitle='',focusRevision=0}){
  const [data,setData]=useState(null),[message,setMessage]=useState(''),[courseId,setCourse]=useState(''),[busy,setBusy]=useState(false);
  const catalog=useDiscovery(),[wanted,setWanted]=useState(()=>typeof sessionStorage==='undefined'?'':sessionStorage.getItem('learnspace-batch')||'');
- const refresh=()=>api('/study').then(setData).catch(e=>setMessage(e.message));
- useEffect(()=>{if(visible)void refresh()},[visible,user.id,focusRevision]);
+ const refresh=useCallback(()=>api('/study').then(setData).catch(e=>setMessage(e.message)),[]);
+ useEffect(()=>{if(visible)void refresh()},[visible,user.id,focusRevision,refresh]);
+ useRealtime(['study.updated','workspace.updated','realtime.reconnected'],()=>{if(visible)void refresh()});
  async function act(endpoint,body,success,after){setBusy(true);try{const r=await api('/study/'+endpoint,{method:'POST',body});after?.(r);setMessage(typeof success==='function'?success(r):success);await refresh()}catch(e){setMessage(e.message)}finally{setBusy(false)}}
  const chosen=data?.courses?.find(c=>c.id===courseId)||data?.courses?.[0];
  const batches=[...new Map(catalog.batches.map(b=>[b.id,b])).values()].filter(b=>!data?.boards?.some(v=>v.id===b.id));

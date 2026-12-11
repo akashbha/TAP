@@ -14,9 +14,27 @@ export function pushRoute(db,user,method,body){
   else {requireValue(method==='POST' && typeof body.keys?.auth==='string' && typeof body.keys?.p256dh==='string',400,'Invalid subscription.');db.prepare('INSERT OR REPLACE INTO push_devices VALUES(?,?,?)').run(endpoint,user.id,JSON.stringify({endpoint,keys:body.keys}));}
   return {ok:true};
 }
-export async function notifyAward(db,id){
-  const devices=db.prepare('SELECT * FROM push_devices WHERE user_id=?').all(id);
-  if(!devices.length)return;
-  const k=keys(db);
-  await Promise.all(devices.map(async d=>{try{await webpush.sendNotification(JSON.parse(d.subscription),JSON.stringify({title:'Course certificate ready',body:'Open your TAP competency record to view it.'}),{TTL:86400,timeout:5000,vapidDetails:{subject:'mailto:notifications@example.org',publicKey:k.public,privateKey:k.private}})}catch(e){if([404,410].includes(e.statusCode))db.prepare('DELETE FROM push_devices WHERE endpoint=?').run(d.endpoint)}}));
+export async function notifyUsers(db, userIds, payload) {
+ const ids = [...new Set((userIds || []).filter(Boolean))];
+ if (!ids.length) return;
+ const placeholders = ids.map(() => '?').join(',');
+ const devices = db.prepare(`SELECT * FROM push_devices WHERE user_id IN (${placeholders})`).all(...ids);
+ if (!devices.length) return;
+ const k = keys(db);
+ const body = JSON.stringify(payload);
+ await Promise.all(devices.map(async d => {
+  try {
+   await webpush.sendNotification(JSON.parse(d.subscription), body, {
+    TTL: 86400,
+    timeout: 5000,
+    vapidDetails: { subject: 'mailto:notifications@example.org', publicKey: k.public, privateKey: k.private }
+   });
+  } catch (e) {
+   if ([404, 410].includes(e.statusCode)) db.prepare('DELETE FROM push_devices WHERE endpoint=?').run(d.endpoint);
+  }
+ }));
+}
+
+export async function notifyAward(db, id) {
+ await notifyUsers(db, [id], { title: 'Course certificate ready', body: 'Open your TAP competency record to view it.' });
 }

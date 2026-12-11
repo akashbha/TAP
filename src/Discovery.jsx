@@ -1,9 +1,12 @@
-import React,{useEffect,useState} from 'react';
+import React,{useCallback,useEffect,useState} from 'react';
 import {api} from './api';
+import {useRealtime} from './realtime';
 
 export function useDiscovery(){
  const [data,setData]=useState({courses:[],batches:[],loading:true});
- useEffect(()=>{api('/discovery').then(setData).catch(e=>setData({courses:[],batches:[],error:e.message}))},[]);
+ const load=useCallback(()=>{api('/discovery').then(setData).catch(e=>setData({courses:[],batches:[],error:e.message}))},[]);
+ useEffect(()=>{load()},[load]);
+ useRealtime(['discovery.updated','workspace.updated','realtime.reconnected'],load);
  return data;
 }
 export function Discovery({user,onEnter}){

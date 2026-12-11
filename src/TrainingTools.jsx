@@ -1,5 +1,6 @@
-import React,{useEffect,useState} from 'react';
+import React,{useCallback,useEffect,useState} from 'react';
 import {api} from './api';
+import {useRealtime} from './realtime';
 export {default as FocusTimer} from './FocusTimer';
 export function CourseAssistant({course,onOpenLesson}){
  const [question,setQuestion]=useState(''),[hits,setHits]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
@@ -15,8 +16,10 @@ async function subscribe(){
 }
 export function CompetencyRecord({batch,staff}){
  const [data,setData]=useState(null),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
+ const load=useCallback(async()=>{try{setData(await api('/tools/record?batch='+encodeURIComponent(batch)))}catch(e){setMessage(e.message)}},[batch]);
  useEffect(()=>{let live=true;api('/tools/record?batch='+encodeURIComponent(batch)).then(d=>live&&setData(d)).catch(e=>live&&setMessage(e.message));return()=>{live=false}},[batch]);
- async function actionRefresh(){try{setData(await api("/tools/record?batch="+encodeURIComponent(batch)))}catch(e){setMessage(e.message)}}
+ useRealtime(['practical.updated','workspace.updated','study.updated','realtime.reconnected'],load);
+ async function actionRefresh(){await load()}
  async function action(path,payload){setBusy(true);try{setData(await api('/tools/'+path,{method:'POST',body:{batch,...payload}}));setMessage('Saved.')}catch(e){setMessage(e.message)}finally{setBusy(false)}}
  return <section className="surface tap-tools"><h2>Competency record</h2><button disabled={busy} onClick={()=>actionRefresh()}>Refresh record</button><p role="status">{message}</p>{data && <><table><thead><tr><th>Learner</th><th>Next step</th><th>Latest coaching note</th></tr></thead><tbody>{data.people.map(m=><tr key={m.id}><td>{m.name}</td><td>{m.action}</td><td>{m.feedback||'—'}{staff && m.mastered>=2 && <button disabled={busy} onClick={()=>action("practical-award",{learner:m.id})}>Sign practical certificate</button>}</td></tr>)}</tbody></table>
  {Boolean(data.enabled) && <><h3>Batch leaderboard</h3><p>Distinct spatial tasks completed independently</p>{data.board.length?<ol>{data.board.map((r,i)=><li key={i}>{r.name} · {r.mastered}</li>)}</ol>:<p>Awaiting the first independent pass.</p>}</>}

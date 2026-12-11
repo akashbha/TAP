@@ -40,6 +40,7 @@ export function createHttpServer(dispatch,{staticDirectory=resolve(projectRoot,'
    if(url.pathname.startsWith('/api/')){
     const body=['POST','PUT','PATCH','DELETE'].includes(req.method)?await readJson(req):{};
     const result=await dispatch({method:req.method,path:req.url,headers:req.headers,body,ip:req.socket.remoteAddress});
+    if(result.sse){req.setTimeout(0);res.setTimeout(0);res.writeHead(result.status,result.headers);result.sse({req,res});return;}
     if(result.stream){await streamMedia(req,res,result.stream,result.headers);return;}
     res.writeHead(result.status,result.headers);res.end(Buffer.isBuffer(result.body)||typeof result.body==='string'?result.body:JSON.stringify(result.body));return;
    }
@@ -55,7 +56,7 @@ export function createHttpServer(dispatch,{staticDirectory=resolve(projectRoot,'
    res.writeHead(200,{'Content-Type':mime[extname(file)]||'application/octet-stream','Cache-Control':file.includes(`${sep}assets${sep}`)?'public, max-age=3600':'no-cache'});res.end(req.method==='HEAD'?undefined:await readFile(file));
   }catch(error){if(res.headersSent){res.end();return;}res.writeHead(error instanceof HttpError?error.status:400,{'Content-Type':'application/json'});res.end(JSON.stringify({error:error instanceof HttpError?error.message:'Invalid request.'}));}
  });
- server.requestTimeout=30000;server.headersTimeout=15000;server.setFrontend=handler=>{frontend=handler};return server;
+ server.requestTimeout=30000;server.headersTimeout=15000;server.setFrontend=handler=>{frontend=handler};server.on('close',()=>dispatch?.realtime?.closeAll?.());return server;
 }
 export async function startServer(){
  const dev=process.argv.includes('--dev'),db=connectDatabase(),port=Number(process.env.PORT||4173),host=process.env.HOST||'127.0.0.1';

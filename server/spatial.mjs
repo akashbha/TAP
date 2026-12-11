@@ -3,6 +3,7 @@ import {transaction} from './db.mjs';
 import {batchAccess,role} from './service.mjs';
 import {requireValue,string} from './security.mjs';
 import {geometry,evaluate,supportCoach} from '../shared/spatial.mjs';
+import {emitToLearnerStaff} from './realtime.mjs';
 
 function retentionBaseline(db,batch,learner){
   return db.prepare(`SELECT r.id,r.finished FROM spatial_runs r
@@ -16,7 +17,7 @@ function present(row){
   const attempt = {...row, marks, name:job.name, result:row.finished ? evaluate(job,marks) : null};
   return {...attempt, coach:supportCoach(attempt)};
 }
-export function spatial(db,{user,body,method,path,now,url}){
+export function spatial(db,{user,body,method,path,now,url,realtime}){
   const batch=method==='GET'?url.searchParams.get('batchId'):body.batchId;
   batchAccess(db,user,batch);
   const withEvidence = row => {
@@ -39,7 +40,8 @@ export function spatial(db,{user,body,method,path,now,url}){
     JOIN enrollments e ON e.user_id=r.learner AND e.batch_id=r.batch WHERE r.batch=? AND (?!='trainee' OR r.learner=?) ORDER BY r.rowid DESC`).all(batch,user.role,user.id);
   if(method==='GET' && path.endsWith('/spatial')) return {status:200,body:rows().map(withEvidence)};
   requireValue(method==='POST',405,'Unsupported operation.');
-  return transaction(db,()=>{
+    return transaction(db,()=>{
+    let targetLearner=user.id;
     if(path.endsWith('/start')){
       role(user,'trainee');
       requireValue(db.prepare('SELECT 1 FROM practical_labs WHERE batch_id=?').get(batch),409,'Enable the practical first.');
@@ -58,6 +60,7 @@ export function spatial(db,{user,body,method,path,now,url}){
     }else{
       const row=rows().find(r=>r.id===body.id);
       requireValue(row,404,'Attempt unavailable.');
+      targetLearner=row.learner;
       if(path.endsWith('/review')){
         role(user,'trainer','admin');
         const note=string(body.note,'Feedback',{max:1200});
@@ -85,6 +88,7 @@ export function spatial(db,{user,body,method,path,now,url}){
         }
       }
     }
+    emitToLearnerStaff(db,realtime,targetLearner,'practical.updated',{kind:'spatial',batchId:batch});
     return {status:200,body:rows().map(withEvidence)};
   });
 }

@@ -2,6 +2,8 @@ import {randomUUID} from 'node:crypto';
 import {requireValue,string,integer,date} from './security.mjs';
 import {role,courseAccess,assessmentAccess} from './service.mjs';
 import {transaction} from './db.mjs';
+import {emitToAdmins,emitToBatch,emitToCourse} from './realtime.mjs';
+import {notifyUsers} from './push.mjs';
 
 export function discovery(db,now){
  const courses=db.prepare('SELECT id,title,category,description,image FROM courses WHERE published=1 ORDER BY category,title').all();
@@ -24,7 +26,7 @@ export function streak(days,now){
  for(const day of values){run=day===last+1?run+1:1;longest=Math.max(run,longest);last=day}
  return {current:last>=Math.floor(now/86400000)-1?run:0,longest};
 }
-export function studyRoute(db,user,method,path,body,now){
+export function studyRoute(db,user,method,path,body,now,realtime){
  const get=(sql,...args)=>db.prepare(sql).get(...args),all=(sql,...args)=>db.prepare(sql).all(...args),run=(sql,...args)=>db.prepare(sql).run(...args);
  if(path==='/api/study'&&method==='GET'){
   const history=all(`SELECT u.name,h.started,h.ended,h.last_seen,CASE WHEN h.ended IS NOT NULL THEN 'Signed out' WHEN s.token_hash IS NULL OR h.expires<=? THEN 'Expired' ELSE 'Active' END status FROM access_history h JOIN users u ON h.user_id=u.id LEFT JOIN sessions s ON s.token_hash=h.session_key WHERE h.user_id=? OR ?='admin' ORDER BY started DESC LIMIT 100`,now,user.id,user.role);
@@ -46,22 +48,31 @@ export function studyRoute(db,user,method,path,body,now){
  if(path==='/api/study/support'&&method==='POST'){
   role(user,'admin');const phone=String(body.phone??'').trim().replace(/^\+/,'');
   requireValue(/^[1-9]\d{7,14}$/.test(phone),400,'Enter the support number with country code.');
-  run("INSERT INTO platform_settings VALUES('whatsapp',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",phone);return {ok:true};
+  run("INSERT INTO platform_settings VALUES('whatsapp',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",phone);
+  realtime?.emitToAllAuthenticated('discovery.updated',{kind:'support'});
+  return {ok:true};
  }
  if(path==='/api/study/deadline'&&method==='POST'){
-  role(user,'trainer','admin');assessmentAccess(db,user,body.assessment,{edit:true});
-  run('INSERT INTO assessment_deadlines VALUES(?,?) ON CONFLICT(assessment_id) DO UPDATE SET due_on=excluded.due_on',body.assessment,date(body.due,'Assessment deadline'));return {ok:true};
+  role(user,'trainer','admin');const assessment=assessmentAccess(db,user,body.assessment,{edit:true});
+  run('INSERT INTO assessment_deadlines VALUES(?,?) ON CONFLICT(assessment_id) DO UPDATE SET due_on=excluded.due_on',body.assessment,date(body.due,'Assessment deadline'));
+  emitToCourse(db,realtime,assessment.course_id,'study.updated',{kind:'deadline',assessmentId:body.assessment});
+  return {ok:true};
  }
  if(path==='/api/study/decision'&&method==='POST'){
   role(user,'admin');requireValue(['approved','declined'].includes(body.status),400,'Choose a decision.');
   return transaction(db,()=>{requireValue(run("UPDATE seat_requests SET status=? WHERE batch_id=? AND user_id=? AND status='pending'",body.status,body.batch,body.learner).changes,409,'Request already handled.');
-   if(body.status==='approved')run('INSERT OR IGNORE INTO enrollments VALUES(?,?)',body.batch,body.learner);return {ok:true}});
+   if(body.status==='approved'){run('INSERT OR IGNORE INTO enrollments VALUES(?,?)',body.batch,body.learner);void notifyUsers(db,[body.learner],{title:'Batch seat approved',body:'You have been enrolled in your requested batch.'});}
+   emitToAdmins(db,realtime,'study.updated',{kind:'request',batchId:body.batch});
+   if(body.status==='approved')emitToBatch(db,realtime,body.batch,'workspace.updated',{kind:'enrollment',batchId:body.batch,userId:body.learner});
+   realtime?.emitToUsers([body.learner],'study.updated',{kind:'request.decision',status:body.status,batchId:body.batch});
+   return {ok:true}});
  }
  role(user,'trainee');
  if(method==='POST'&&path==='/api/study/request'){
   requireValue(discovery(db,now).batches.some(b=>b.id===body.batch),404,'Batch unavailable.');
   requireValue(!get('SELECT 1 FROM enrollments WHERE user_id=? AND batch_id=?',user.id,body.batch),409,'Already enrolled.');
   run("INSERT OR IGNORE INTO seat_requests VALUES(?,?,'pending')",user.id,body.batch);
+  emitToAdmins(db,realtime,'study.updated',{kind:'request',batchId:body.batch,userId:user.id});
   return get('SELECT status FROM seat_requests WHERE user_id=? AND batch_id=?',user.id,body.batch);
  }
  if(method==='POST'&&path==='/api/study/focus'){
@@ -69,20 +80,23 @@ export function studyRoute(db,user,method,path,body,now){
   if(!body.id){
    if(!body.reset){
     const previous=get('SELECT * FROM focus_sessions WHERE user_id=? ORDER BY started DESC LIMIT 1',user.id);
-    if(previous&&previous.seconds<target){run('UPDATE focus_sessions SET updated=? WHERE id=?',now,previous.id);return {id:previous.id,seconds:previous.seconds}}
+    if(previous&&previous.seconds<target){run('UPDATE focus_sessions SET updated=? WHERE id=?',now,previous.id);realtime?.emitToUsers([user.id],'study.updated',{kind:'focus',id:previous.id,seconds:previous.seconds,target});return {id:previous.id,seconds:previous.seconds}}
    }
-   const id=randomUUID();run('INSERT INTO focus_sessions VALUES(?,?,0,?,?)',id,user.id,now,now);return {id,seconds:0}
+   const id=randomUUID();run('INSERT INTO focus_sessions VALUES(?,?,0,?,?)',id,user.id,now,now);realtime?.emitToUsers([user.id],'study.updated',{kind:'focus',id,seconds:0,target});return {id,seconds:0}
   }
   const row=get('SELECT * FROM focus_sessions WHERE id=? AND user_id=?',body.id,user.id);requireValue(row,404,'Session unavailable.');
   const elapsed=Math.max(0,Math.floor((now-row.updated)/1000));
   const seconds=Math.min(target,row.seconds+Math.min(elapsed,integer(body.seconds,'Study seconds',0,15)));
-  run('UPDATE focus_sessions SET seconds=?,updated=? WHERE id=?',seconds,now,row.id);return {id:row.id,seconds};
+  run('UPDATE focus_sessions SET seconds=?,updated=? WHERE id=?',seconds,now,row.id);
+  realtime?.emitToUsers([user.id],'study.updated',{kind:'focus',id:row.id,seconds,target});
+  return {id:row.id,seconds};
  }
  if(method==='POST'&&['/api/study/certificate','/api/study/feedback'].includes(path)){
   const c=courseAccess(db,user,body.course);
-  if(path.endsWith('/feedback')){run('INSERT INTO course_feedback VALUES(?,?,?,?,?) ON CONFLICT(user_id,course_id) DO UPDATE SET rating=excluded.rating,comment=excluded.comment,updated=excluded.updated',user.id,c.id,integer(body.rating,'Rating',1,5),string(body.comment??'','Feedback',{min:0,max:2000}),now);return {ok:true}}
+  if(path.endsWith('/feedback')){run('INSERT INTO course_feedback VALUES(?,?,?,?,?) ON CONFLICT(user_id,course_id) DO UPDATE SET rating=excluded.rating,comment=excluded.comment,updated=excluded.updated',user.id,c.id,integer(body.rating,'Rating',1,5),string(body.comment??'','Feedback',{min:0,max:2000}),now);emitToCourse(db,realtime,c.id,'study.updated',{kind:'feedback',courseId:c.id});return {ok:true}}
   requireValue(requirements(db,user,c.id).eligible,409,'Complete all lessons and pass the published assessments first.');
   run('INSERT OR IGNORE INTO study_certificates VALUES(?,?,?,?)',randomUUID(),user.id,c.id,now);
+  realtime?.emitToUsers([user.id],'study.updated',{kind:'certificate',courseId:c.id});
   return {...get('SELECT id,issued FROM study_certificates WHERE user_id=? AND course_id=?',user.id,c.id),name:user.name,title:c.title};
  }
  return null;

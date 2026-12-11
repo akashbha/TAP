@@ -1,4 +1,5 @@
 import {spatial} from './spatial.mjs';
+import {emitToBatch,emitToLearnerStaff} from './realtime.mjs';
 import { randomUUID } from 'node:crypto';
 import { audit, transaction } from './db.mjs';
 import { batchAccess, role } from './service.mjs';
@@ -125,8 +126,8 @@ function recordEvent(db, user, id, body, now) {
   });
 }
 
-export function practicalRoute(db, { user, path, method, body, now, url }) {
-  if (path.startsWith('/api/practical/spatial')) return spatial(db,{user,path,method,body,now,url});
+export function practicalRoute(db, { user, path, method, body, now, url, realtime }) {
+  if (path.startsWith('/api/practical/spatial')) return spatial(db,{user,path,method,body,now,url,realtime});
   if (path === '/api/practical' && method === 'GET') {
     const batches = visibleBatches(db, user);
     const batchId = url.searchParams.get('batchId') || batches[0]?.id;
@@ -137,15 +138,23 @@ export function practicalRoute(db, { user, path, method, body, now, url }) {
     role(user, 'admin', 'trainer');
     batchAccess(db, user, body.batchId);
     db.prepare('INSERT OR IGNORE INTO practical_labs VALUES(?,?,?)').run(body.batchId, user.id, now);
+    emitToBatch(db, realtime, body.batchId, 'practical.updated', { kind: 'enable', batchId: body.batchId });
     return { status:200, body:{ok:true} };
   }
-  if (path === '/api/practical/runs' && method === 'POST')
-    return {status:201,body:startRun(db,user,body.batchId,now)};
+  if (path === '/api/practical/runs' && method === 'POST') {
+    const bodyOut = startRun(db,user,body.batchId,now);
+    emitToLearnerStaff(db, realtime, user.id, 'practical.updated', { kind: 'run', batchId: body.batchId });
+    return {status:201,body:bodyOut};
+  }
   const match = path.match(/^\/api\/practical\/runs\/([^/]+)(?:\/(events|review))?$/);
   if (!match) throw new HttpError(404,'Unknown practical route.');
   const [,id,action] = match;
   if (!action && method === 'GET') return {status:200,body:replay(db,checkRun(db,user,id))};
-  if (action === 'events' && method === 'POST') return {status:200,body:recordEvent(db,user,id,body,now)};
+  if (action === 'events' && method === 'POST') {
+    const detail = recordEvent(db,user,id,body,now);
+    if (detail.completedAt !== null) emitToLearnerStaff(db, realtime, user.id, 'practical.updated', { kind: 'run.completed', batchId: detail.batchId, id });
+    return {status:200,body:detail};
+  }
   if (action === 'review' && method === 'POST') {
     role(user,'admin','trainer');
     return transaction(db, () => {
@@ -161,6 +170,7 @@ export function practicalRoute(db, { user, path, method, body, now, url }) {
         db.prepare('INSERT INTO practical_reviews VALUES(?,?,?,?,?)').run(id,user.id,body.disposition,note,now);
         audit(db,user,'practical.reviewed','practical_run',id,{disposition:body.disposition});
       }
+      emitToLearnerStaff(db, realtime, run.user_id, 'practical.updated', { kind: 'run.reviewed', batchId: run.batch_id, id });
       return {status:200,body:replay(db,run)};
     });
   }

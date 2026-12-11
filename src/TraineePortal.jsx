@@ -4,6 +4,7 @@ import React,{useCallback,useEffect,useState} from 'react';
 import {Home,BookOpen,SquareCheck,ChartNoAxesColumn,ArrowLeft,ChevronDown,ChevronRight,Check,Play,CheckCircle2,FileText,Download,Upload,Clock,X,RotateCcw,CalendarDays,Bookmark,MessageSquare} from 'lucide-react';
 import {ResponsiveContainer,LineChart,Line,XAxis,YAxis,CartesianGrid,Tooltip} from 'recharts';
 import {api,readAttachment} from './api';
+import {useRealtime} from './realtime';
 import {duration} from './data';
 import Messages,{useInboxUnread} from './Messages';
 import {CourseAssistant} from './TrainingTools';
@@ -27,7 +28,8 @@ export default function TraineePortal({practical=false,user,onLogout,onShowBadge
  const [focusRevision,setFocusRevision]=useState(0);
  const focus=useFocusStudy({onSync:()=>setFocusRevision(n=>n+1)});
  const refresh=useCallback(async()=>{const value=await api('/workspace');setData(value);setError('');return value},[]);
- useEffect(()=>{refresh().catch(e=>setError(e.message));const interval=setInterval(()=>{if(document.visibilityState==='visible')refresh().catch(()=>{})},30000);return()=>clearInterval(interval)},[refresh]);
+ useEffect(()=>{refresh().catch(e=>setError(e.message))},[refresh]);
+ useRealtime(['workspace.updated','realtime.reconnected'],()=>{refresh().catch(()=>{})});
  useEffect(()=>{document.title=`TAP · ${page==='home'?'My learning':page}`;window.scrollTo(0,0);setMenu(null);setMobile(false);setQuery('')},[page]);
  useEffect(()=>{if(!toast)return;const timer=setTimeout(()=>setToast(''),5000);return()=>clearTimeout(timer)},[toast]);
  useEffect(()=>{const escape=e=>{if(e.key==='Escape'){setMenu(null);setMobile(false);setQuery('');if(leave)setLeave(null)}};document.addEventListener('keydown',escape);return()=>document.removeEventListener('keydown',escape)},[leave]);

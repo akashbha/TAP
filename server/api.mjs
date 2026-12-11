@@ -8,7 +8,7 @@ import {learnerRoute} from './learner-api.mjs';
 import {progressDetail} from './analytics.mjs';
 import {messagingRoute} from './messaging.mjs';
 import {mediaRoute} from './media.mjs';
-import {pushRoute} from './push.mjs';
+import {pushRoute,notifyUsers} from './push.mjs';
 import {learningTools,covered} from './learning-tools.mjs';
 import {lessonAnswer} from './lesson-answer.mjs';
 import {discovery,studyRoute} from './study.mjs';
@@ -16,12 +16,13 @@ import {sessionCalendar} from './calendar.mjs';
 import {labRoute} from './lab-insights.mjs';
 import {practicalRoute} from './practical.mjs';
 import {debrief} from './debrief.mjs';
+import {createRealtimeHub,emitToAdmins,emitToBatch,emitToCourse,emitToLearnerStaff} from './realtime.mjs';
 
 const lifetime=24*60*60*1000;
 const dummyHash=hashPassword('nonexistent-account-comparison');
 const artwork={lime:'/assets/course-data.webp',coral:'/assets/course-communication.webp',lavender:'/assets/course-problem.webp'};
-export function createApi(db,{secureCookies=false,appOrigin='',demoMode=false,clock=()=>Date.now()}={}){
- const failures=new Map(),registrations=new Map();
+export function createApi(db,{secureCookies=false,appOrigin='',demoMode=false,clock=()=>Date.now(),realtime}={}){
+ const failures=new Map(),registrations=new Map(),hub=realtime||createRealtimeHub();
  const cookie=(value,maxAge=86400)=>`learnspace_session=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${secureCookies?'; Secure':''}`;
  const response=(status,body,headers={})=>({status,body,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',...headers}});
  function activeTrainer(id){if(id===null||id==='')return null;requireValue(typeof id==='string',400,'Choose an active trainer.');requireValue(db.prepare("SELECT 1 FROM users WHERE id=? AND role='trainer' AND active=1").get(id),400,'Choose an active trainer.');return id}
@@ -34,7 +35,7 @@ export function createApi(db,{secureCookies=false,appOrigin='',demoMode=false,cl
    module.lessons.forEach((lesson,i)=>db.prepare('INSERT INTO lessons(id,module_id,title,position,video_url,content) VALUES(?,?,?,?,?,?)').run(randomUUID(),id,string(lesson.title,'Lesson title'),i,videoUrl(lesson.videoUrl),string(lesson.content??'','Lesson content',{min:0,max:30000})));
   });
  }
- return async function dispatch({method,path,headers={},body={},ip='local'}){
+  async function dispatch({method,path,headers={},body={},ip='local'}){
   headers=Object.fromEntries(Object.entries(headers).map(([key,value])=>[key.toLowerCase(),value]));
   try{
    const url=new URL(path,'http://internal'),p=url.pathname,now=clock();
@@ -80,6 +81,7 @@ export function createApi(db,{secureCookies=false,appOrigin='',demoMode=false,cl
      audit(db,{id},'auth.register','user',id,{name,role:'trainee'});
      return db.prepare('SELECT * FROM users WHERE id=?').get(id);
     });
+    emitToAdmins(db,hub,'workspace.updated',{kind:'user',userId:id});
     return response(201,{user:publicUser(created),csrf},{'Set-Cookie':cookie(session)});
    }
    if(method==='GET' && p.startsWith('/api/verify/')){const item=db.prepare('SELECT title,holder,issued,code FROM certificates WHERE code=? UNION ALL SELECT title,holder,issued,code FROM spatial_awards WHERE code=?').get(p.slice(12),p.slice(12));requireValue(item,404,'Unknown certificate.');return response(200,item);}
@@ -90,33 +92,34 @@ export function createApi(db,{secureCookies=false,appOrigin='',demoMode=false,cl
    requireValue(user,401,'Please sign in to continue.');
    if(unsafe)requireValue(headers['x-csrf-token']===session.csrf,403,'Your request could not be verified. Refresh and try again.');
    db.prepare('INSERT INTO access_history VALUES(?,?,?,?,?,NULL) ON CONFLICT(session_key) DO UPDATE SET last_seen=excluded.last_seen').run(session.token_hash,user.id,session.created_at,now,session.expires_at);
+   if(method==='GET'&&p==='/api/events')return {status:200,headers:{'Content-Type':'text/event-stream; charset=utf-8','Cache-Control':'no-cache, no-transform','Connection':'keep-alive','X-Accel-Buffering':'no'},sse:({req,res})=>hub.attach(req,res,user,session.token_hash)};
    if(method==='POST'&&p==='/api/assistant/lesson')return response(200,await lessonAnswer(db,user,body.question));
-   if(p.startsWith('/api/study')){const result=studyRoute(db,user,method,p,body,now);if(result)return response(200,result)}
+   if(p.startsWith('/api/study')){const result=studyRoute(db,user,method,p,body,now,hub);if(result)return response(200,result)}
    if(method==='GET'&&p==='/api/auth/me')return response(200,{user:publicUser(user),csrf:session.csrf});
-   if(method==='POST'&&p==='/api/auth/logout'){audit(db,user,'auth.logout','user',user.id);db.prepare('UPDATE access_history SET ended=? WHERE session_key=?').run(now,session.token_hash);db.prepare('DELETE FROM sessions WHERE token_hash=?').run(session.token_hash);return response(200,{ok:true},{'Set-Cookie':cookie('',0)})}
+   if(method==='POST'&&p==='/api/auth/logout'){audit(db,user,'auth.logout','user',user.id);db.prepare('UPDATE access_history SET ended=? WHERE session_key=?').run(now,session.token_hash);db.prepare('DELETE FROM sessions WHERE token_hash=?').run(session.token_hash);hub.revokeSession(session.token_hash);return response(200,{ok:true},{'Set-Cookie':cookie('',0)})}
    if(p==='/api/push')return response(200,pushRoute(db,user,method,body));
-   if(p.startsWith('/api/tools/'))return response(200,await learningTools(db,user,p,url,body,method));
+   if(p.startsWith('/api/tools/'))return response(200,await learningTools(db,user,p,url,body,method,hub));
    if(method==='POST'&&p==='/api/practical/debrief')return response(200,await debrief(db,user,body));
    if(p==='/api/practical'||p.startsWith('/api/practical/')){
-    const result=practicalRoute(db,{user,method,path:p,body,now,url});
+    const result=practicalRoute(db,{user,method,path:p,body,now,url,realtime:hub});
     return response(result.status,result.body);
    }
-   if(p.startsWith('/api/messaging')){const result=messagingRoute(db,{user,method,path:p,body,now,url});if(result)return response(result.status,result.body);}
+   if(p.startsWith('/api/messaging')){const result=messagingRoute(db,{user,method,path:p,body,now,url,realtime:hub});if(result)return response(result.status,result.body);}
    if(p.startsWith('/api/media/')||p.endsWith('/playback')||p.endsWith('/watch')){const result=await mediaRoute(db,{user,method,path:p,body,now});if(result)return result.stream?{...response(result.status,result.body,result.headers),stream:result.stream}:response(result.status,result.body,result.headers);}
    if(method==='GET'&&p==='/api/workspace')return response(200,workspace(db,user,now));
    if(p.startsWith('/api/me/')){const result=learnerRoute(db,{user,method,path:p,body,now});if(result)return response(result.status,result.body);}
    if (p.startsWith('/api/lab/')) {
     const result = labRoute(db, {user, method, url, body, now});
-    if (result) return response(result.status, result.body);
+    if (result) {if(unsafe)emitToBatch(db,hub,body.batchId,'practical.updated',{kind:'lab',batchId:body.batchId});return response(result.status, result.body);}
    }
    const calendarMatch=p.match(/^\/api\/training\/sessions\/([^/]+)\/calendar\.ics$/);
    if(method==='GET'&&calendarMatch){const item=db.prepare('SELECT * FROM training_sessions WHERE id=?').get(calendarMatch[1]);requireValue(item,404,'Session not found.');batchAccess(db,user,item.batch_id);return response(200,sessionCalendar(item,now),{'Content-Type':'text/calendar; charset=utf-8','Content-Disposition':'attachment; filename="learnspace-session.ics"'});}
-   if(p.startsWith('/api/training/')){const result=trainingRoute(db,{user,method,path:p,body,now});if(result)return response(result.status,result.body);}
+   if(p.startsWith('/api/training/')){const result=trainingRoute(db,{user,method,path:p,body,now,realtime:hub});if(result)return response(result.status,result.body);}
 
    if(method==='POST'&&p==='/api/users'){
     role(user,'admin');const name=string(body.name,'Name'),address=email(body.email),password=string(body.password,'Password',{min:12,max:128});
     requireValue(['admin','trainer','trainee'].includes(body.role),400,'Choose a valid role.');
-    const id=randomUUID(),encoded=await hashPassword(password);transaction(db,()=>{db.prepare('INSERT INTO users(id,name,email,password_hash,role) VALUES(?,?,?,?,?)').run(id,name,address,encoded,body.role);audit(db,user,'user.created','user',id,{name,role:body.role})});return response(201,{id});
+    const id=randomUUID(),encoded=await hashPassword(password);transaction(db,()=>{db.prepare('INSERT INTO users(id,name,email,password_hash,role) VALUES(?,?,?,?,?)').run(id,name,address,encoded,body.role);audit(db,user,'user.created','user',id,{name,role:body.role})});emitToAdmins(db,hub,'workspace.updated',{kind:'user',userId:id});return response(201,{id});
    }
    let match;
    if(method==='PATCH'&&(match=p.match(/^\/api\/users\/([^/]+)$/))){
@@ -125,51 +128,51 @@ export function createApi(db,{secureCookies=false,appOrigin='',demoMode=false,cl
     requireValue(body.role===undefined||body.role===target.role,400,'Roles are fixed after account creation. Create an account with the required role.');
     if(!active){requireValue(target.id!==user.id,400,'You cannot deactivate your own account.');if(target.role==='admin')requireValue(db.prepare("SELECT COUNT(*) n FROM users WHERE role='admin' AND active=1").get().n>1,409,'Keep at least one active administrator.');}
     const name=body.name===undefined?target.name:string(body.name,'Name');
-    transaction(db,()=>{db.prepare('UPDATE users SET name=?,active=? WHERE id=?').run(name,active,target.id);if(!active)db.prepare('DELETE FROM sessions WHERE user_id=?').run(target.id);audit(db,user,'user.updated','user',target.id,{active:Boolean(active),name})});return response(200,{ok:true});
+    transaction(db,()=>{db.prepare('UPDATE users SET name=?,active=? WHERE id=?').run(name,active,target.id);if(!active)db.prepare('DELETE FROM sessions WHERE user_id=?').run(target.id);audit(db,user,'user.updated','user',target.id,{active:Boolean(active),name})});if(!active)hub.revokeUser(target.id);emitToAdmins(db,hub,'workspace.updated',{kind:'user',userId:target.id});return response(200,{ok:true});
    }
    if(method==='POST'&&(match=p.match(/^\/api\/users\/([^/]+)\/password$/))){
     role(user,'admin');requireValue(db.prepare('SELECT 1 FROM users WHERE id=?').get(match[1]),404,'User not found.');const password=await hashPassword(string(body.password,'Password',{min:12,max:128}));
-    transaction(db,()=>{db.prepare('UPDATE users SET password_hash=? WHERE id=?').run(password,match[1]);db.prepare('DELETE FROM sessions WHERE user_id=?').run(match[1]);audit(db,user,'password.reset','user',match[1])});return response(200,{ok:true});
+    transaction(db,()=>{db.prepare('UPDATE users SET password_hash=? WHERE id=?').run(password,match[1]);db.prepare('DELETE FROM sessions WHERE user_id=?').run(match[1]);audit(db,user,'password.reset','user',match[1])});hub.revokeUser(match[1]);return response(200,{ok:true});
    }
    if(method==='POST'&&p==='/api/batches'){
     role(user,'admin');const id=randomUUID(),name=string(body.name,'Batch name'),trainer=activeTrainer(body.trainerId??null),starts=date(body.startsOn,'Start date');
-    transaction(db,()=>{db.prepare('INSERT INTO batches(id,name,trainer_id,starts_on) VALUES(?,?,?,?)').run(id,name,trainer,starts);audit(db,user,'batch.created','batch',id,{name})});return response(201,{id});
+    transaction(db,()=>{db.prepare('INSERT INTO batches(id,name,trainer_id,starts_on) VALUES(?,?,?,?)').run(id,name,trainer,starts);audit(db,user,'batch.created','batch',id,{name})});emitToBatch(db,hub,id,'workspace.updated',{kind:'batch',batchId:id});hub.emitToAllAuthenticated('discovery.updated',{kind:'batch'});return response(201,{id});
    }
    if(method==='PATCH'&&(match=p.match(/^\/api\/batches\/([^/]+)$/))){
     role(user,'admin');const current=batchAccess(db,user,match[1]);const name=body.name===undefined?current.name:string(body.name,'Batch name'),trainer=body.trainerId===undefined?current.trainer_id:activeTrainer(body.trainerId),status=body.status??current.status;
-    requireValue(['active','completed'].includes(status),400,'Invalid batch status.');transaction(db,()=>{db.prepare('UPDATE batches SET name=?,trainer_id=?,status=? WHERE id=?').run(name,trainer,status,current.id);audit(db,user,'batch.updated','batch',current.id,{name,trainer,status})});return response(200,{ok:true});
+    requireValue(['active','completed'].includes(status),400,'Invalid batch status.');transaction(db,()=>{db.prepare('UPDATE batches SET name=?,trainer_id=?,status=? WHERE id=?').run(name,trainer,status,current.id);audit(db,user,'batch.updated','batch',current.id,{name,trainer,status})});emitToBatch(db,hub,current.id,'workspace.updated',{kind:'batch',batchId:current.id});if(current.trainer_id&&current.trainer_id!==trainer)hub.emitToUsers([current.trainer_id],'workspace.updated',{kind:'batch',batchId:current.id});hub.emitToAllAuthenticated('discovery.updated',{kind:'batch'});return response(200,{ok:true});
    }
    if(method==='POST'&&(match=p.match(/^\/api\/batches\/([^/]+)\/enrollments$/))){
     role(user,'admin');batchAccess(db,user,match[1]);requireValue(typeof body.userId==='string',400,'Choose an active trainee.');const trainee=db.prepare("SELECT * FROM users WHERE id=? AND role='trainee' AND active=1").get(body.userId);requireValue(trainee,400,'Choose an active trainee.');
-    transaction(db,()=>{db.prepare('INSERT OR IGNORE INTO enrollments VALUES(?,?)').run(match[1],trainee.id);audit(db,user,'trainee.enrolled','batch',match[1],{userId:trainee.id})});return response(201,{ok:true});
+    transaction(db,()=>{db.prepare('INSERT OR IGNORE INTO enrollments VALUES(?,?)').run(match[1],trainee.id);audit(db,user,'trainee.enrolled','batch',match[1],{userId:trainee.id})});emitToBatch(db,hub,match[1],'workspace.updated',{kind:'enrollment',batchId:match[1],userId:trainee.id});return response(201,{ok:true});
    }
    if(method==='DELETE'&&(match=p.match(/^\/api\/batches\/([^/]+)\/enrollments\/([^/]+)$/))){
-    role(user,'admin');batchAccess(db,user,match[1]);transaction(db,()=>{db.prepare('DELETE FROM enrollments WHERE batch_id=? AND user_id=?').run(match[1],match[2]);audit(db,user,'trainee.unenrolled','batch',match[1],{userId:match[2]})});return response(200,{ok:true});
+    role(user,'admin');batchAccess(db,user,match[1]);transaction(db,()=>{db.prepare('DELETE FROM enrollments WHERE batch_id=? AND user_id=?').run(match[1],match[2]);audit(db,user,'trainee.unenrolled','batch',match[1],{userId:match[2]})});emitToBatch(db,hub,match[1],'workspace.updated',{kind:'enrollment',batchId:match[1],userId:match[2]});hub.emitToUsers([match[2]],'workspace.updated',{kind:'enrollment',batchId:match[1]});return response(200,{ok:true});
    }
    if(method==='POST'&&(match=p.match(/^\/api\/batches\/([^/]+)\/courses$/))){
-    role(user,'admin','trainer');batchAccess(db,user,match[1]);courseAccess(db,user,body.courseId,{edit:true});transaction(db,()=>{db.prepare('INSERT OR IGNORE INTO batch_courses VALUES(?,?)').run(match[1],body.courseId);audit(db,user,'course.assigned','batch',match[1],{courseId:body.courseId})});return response(201,{ok:true});
+    role(user,'admin','trainer');batchAccess(db,user,match[1]);courseAccess(db,user,body.courseId,{edit:true});transaction(db,()=>{db.prepare('INSERT OR IGNORE INTO batch_courses VALUES(?,?)').run(match[1],body.courseId);audit(db,user,'course.assigned','batch',match[1],{courseId:body.courseId})});emitToBatch(db,hub,match[1],'workspace.updated',{kind:'course.assigned',batchId:match[1],courseId:body.courseId});hub.emitToAllAuthenticated('discovery.updated',{kind:'course'});return response(201,{ok:true});
    }
    if(method==='DELETE'&&(match=p.match(/^\/api\/batches\/([^/]+)\/courses\/([^/]+)$/))){
-    role(user,'admin');batchAccess(db,user,match[1]);transaction(db,()=>{db.prepare('DELETE FROM batch_courses WHERE batch_id=? AND course_id=?').run(match[1],match[2]);audit(db,user,'course.unassigned','batch',match[1],{courseId:match[2]})});return response(200,{ok:true});
+    role(user,'admin');batchAccess(db,user,match[1]);transaction(db,()=>{db.prepare('DELETE FROM batch_courses WHERE batch_id=? AND course_id=?').run(match[1],match[2]);audit(db,user,'course.unassigned','batch',match[1],{courseId:match[2]})});emitToBatch(db,hub,match[1],'workspace.updated',{kind:'course.unassigned',batchId:match[1],courseId:match[2]});hub.emitToAllAuthenticated('discovery.updated',{kind:'course'});return response(200,{ok:true});
    }
    if(method==='POST'&&p==='/api/courses'){
     role(user,'admin','trainer');const id=randomUUID(),title=string(body.title,'Course title'),category=string(body.category,'Category'),description=string(body.description,'Description',{max:3000}),color=body.color??'lime';
     requireValue(artwork[color],400,'Choose an available artwork style.');
     requireValue(body.published===undefined||typeof body.published==='boolean',400,'Published must be true or false.');
-    transaction(db,()=>{db.prepare('INSERT INTO courses(id,owner_id,title,category,description,image,color,published) VALUES(?,?,?,?,?,?,?,?)').run(id,user.id,title,category,description,artwork[color],color,Number(Boolean(body.published)));addModules(id,body.modules);audit(db,user,'course.created','course',id,{title})});return response(201,{id});
+    transaction(db,()=>{db.prepare('INSERT INTO courses(id,owner_id,title,category,description,image,color,published) VALUES(?,?,?,?,?,?,?,?)').run(id,user.id,title,category,description,artwork[color],color,Number(Boolean(body.published)));addModules(id,body.modules);audit(db,user,'course.created','course',id,{title})});emitToCourse(db,hub,id,'workspace.updated',{kind:'course',courseId:id});if(body.published)hub.emitToAllAuthenticated('discovery.updated',{kind:'course'});return response(201,{id});
    }
    if(method==='PATCH'&&(match=p.match(/^\/api\/courses\/([^/]+)$/))){
     role(user,'admin','trainer');const course=courseAccess(db,user,match[1],{edit:true});requireValue(body.published===undefined||typeof body.published==='boolean',400,'Published must be true or false.');
     const title=body.title===undefined?course.title:string(body.title,'Course title'),description=body.description===undefined?course.description:string(body.description,'Description',{max:3000});
-    transaction(db,()=>{db.prepare('UPDATE courses SET title=?,description=?,published=? WHERE id=?').run(title,description,body.published===undefined?course.published:Number(body.published),course.id);audit(db,user,'course.updated','course',course.id,{title,published:body.published??Boolean(course.published)})});return response(200,{ok:true});
+    transaction(db,()=>{db.prepare('UPDATE courses SET title=?,description=?,published=? WHERE id=?').run(title,description,body.published===undefined?course.published:Number(body.published),course.id);audit(db,user,'course.updated','course',course.id,{title,published:body.published??Boolean(course.published)})});emitToCourse(db,hub,course.id,'workspace.updated',{kind:'course',courseId:course.id});hub.emitToAllAuthenticated('discovery.updated',{kind:'course'});return response(200,{ok:true});
    }
    if(method==='PUT'&&(match=p.match(/^\/api\/lessons\/([^/]+)$/))){
     role(user,'admin','trainer');const lesson=db.prepare('SELECT l.*,m.course_id FROM lessons l JOIN modules m ON m.id=l.module_id WHERE l.id=?').get(match[1]);requireValue(lesson,404,'Lesson not found.');courseAccess(db,user,lesson.course_id,{edit:true});
-    transaction(db,()=>{db.prepare('UPDATE lessons SET title=?,video_url=?,content=? WHERE id=?').run(string(body.title,'Lesson title'),videoUrl(body.videoUrl),string(body.content??'','Lesson content',{min:0,max:30000}),lesson.id);audit(db,user,'lesson.updated','lesson',lesson.id)});return response(200,{ok:true});
+    transaction(db,()=>{db.prepare('UPDATE lessons SET title=?,video_url=?,content=? WHERE id=?').run(string(body.title,'Lesson title'),videoUrl(body.videoUrl),string(body.content??'','Lesson content',{min:0,max:30000}),lesson.id);audit(db,user,'lesson.updated','lesson',lesson.id)});emitToCourse(db,hub,lesson.course_id,'workspace.updated',{kind:'lesson',courseId:lesson.course_id});return response(200,{ok:true});
    }
    if(method==='POST'&&(match=p.match(/^\/api\/lessons\/([^/]+)\/complete$/))){
     role(user,'trainee');const lesson=db.prepare('SELECT l.id,m.course_id FROM lessons l JOIN modules m ON m.id=l.module_id WHERE l.id=?').get(match[1]);requireValue(lesson,404,'Lesson not found.');courseAccess(db,user,lesson.course_id);
-    transaction(db,()=>{const lessons=db.prepare('SELECT l.id FROM lessons l JOIN modules m ON m.id=l.module_id WHERE m.course_id=? ORDER BY m.position,l.position').all(lesson.course_id);const completed=new Set(db.prepare('SELECT lesson_id FROM completions WHERE user_id=?').all(user.id).map(c=>c.lesson_id));if(!completed.has(lesson.id)&&db.prepare('SELECT video_url FROM lessons WHERE id=?').get(lesson.id).video_url){const credit=db.prepare('SELECT frontier,duration FROM watch_credit WHERE user_id=? AND lesson_id=?').get(user.id,lesson.id);requireValue(credit&&credit.duration>0&&credit.frontier>=credit.duration-0.05,409,'Watch the entire video before completing this lesson.');}const next=lessons.find(l=>!completed.has(l.id));requireValue(completed.has(lesson.id)||next?.id===lesson.id,409,'Complete the earlier lessons first.');db.prepare('INSERT OR IGNORE INTO completions(user_id,lesson_id) VALUES(?,?)').run(user.id,lesson.id);audit(db,user,'lesson.completed','lesson',lesson.id)});return response(200,{ok:true});
+    transaction(db,()=>{const lessons=db.prepare('SELECT l.id FROM lessons l JOIN modules m ON m.id=l.module_id WHERE m.course_id=? ORDER BY m.position,l.position').all(lesson.course_id);const completed=new Set(db.prepare('SELECT lesson_id FROM completions WHERE user_id=?').all(user.id).map(c=>c.lesson_id));if(!completed.has(lesson.id)&&db.prepare('SELECT video_url FROM lessons WHERE id=?').get(lesson.id).video_url){const credit=db.prepare('SELECT frontier,duration FROM watch_credit WHERE user_id=? AND lesson_id=?').get(user.id,lesson.id);requireValue(credit&&credit.duration>0&&credit.frontier>=credit.duration-0.05,409,'Watch the entire video before completing this lesson.');}const next=lessons.find(l=>!completed.has(l.id));requireValue(completed.has(lesson.id)||next?.id===lesson.id,409,'Complete the earlier lessons first.');db.prepare('INSERT OR IGNORE INTO completions(user_id,lesson_id) VALUES(?,?)').run(user.id,lesson.id);audit(db,user,'lesson.completed','lesson',lesson.id)});emitToLearnerStaff(db,hub,user.id,'workspace.updated',{kind:'lesson.completed',courseId:lesson.course_id});return response(200,{ok:true});
    }
    if(method==='PUT'&&(match=p.match(/^\/api\/lessons\/([^/]+)\/notes$/))){
     role(user,'trainee');const lesson=db.prepare('SELECT m.course_id FROM lessons l JOIN modules m ON m.id=l.module_id WHERE l.id=?').get(match[1]);requireValue(lesson,404,'Lesson not found.');courseAccess(db,user,lesson.course_id);const content=string(body.content??'','Notes',{min:0,max:30000});db.prepare('INSERT INTO notes(user_id,lesson_id,content) VALUES(?,?,?) ON CONFLICT(user_id,lesson_id) DO UPDATE SET content=excluded.content,updated_at=CURRENT_TIMESTAMP').run(user.id,match[1],content);return response(200,{ok:true});
@@ -177,10 +180,10 @@ export function createApi(db,{secureCookies=false,appOrigin='',demoMode=false,cl
    if(method==='POST'&&p==='/api/assessments'){
     role(user,'admin','trainer');courseAccess(db,user,body.courseId,{edit:true});const title=string(body.title,'Assessment title'),pass=integer(body.passScore??60,'Pass score',0,100),qs=body.questions;
     requireValue(Array.isArray(qs)&&qs.length>=1&&qs.length<=50,400,'Add 1–50 questions.');const id=randomUUID();
-    transaction(db,()=>{db.prepare('INSERT INTO assessments VALUES(?,?,?,?,?,?)').run(id,body.courseId,user.id,title,pass,Number(body.published===true));qs.forEach((q,i)=>{const prompt=string(q.prompt,'Question',{max:2000});requireValue(Array.isArray(q.options)&&q.options.length===4,400,'Each question needs four options.');const options=q.options.map(v=>string(v,'Answer option',{max:1000}));requireValue(new Set(options).size===4,400,'Answer options must be distinct.');db.prepare('INSERT INTO questions VALUES(?,?,?,?,?,?,?)').run(randomUUID(),id,i,prompt,JSON.stringify(options),integer(q.correctIndex,'Correct answer',0,3),string(q.explanation??'','Explanation',{min:0,max:3000}))});audit(db,user,'assessment.created','assessment',id,{title})});return response(201,{id});
+    transaction(db,()=>{db.prepare('INSERT INTO assessments VALUES(?,?,?,?,?,?)').run(id,body.courseId,user.id,title,pass,Number(body.published===true));qs.forEach((q,i)=>{const prompt=string(q.prompt,'Question',{max:2000});requireValue(Array.isArray(q.options)&&q.options.length===4,400,'Each question needs four options.');const options=q.options.map(v=>string(v,'Answer option',{max:1000}));requireValue(new Set(options).size===4,400,'Answer options must be distinct.');db.prepare('INSERT INTO questions VALUES(?,?,?,?,?,?,?)').run(randomUUID(),id,i,prompt,JSON.stringify(options),integer(q.correctIndex,'Correct answer',0,3),string(q.explanation??'','Explanation',{min:0,max:3000}))});audit(db,user,'assessment.created','assessment',id,{title})});emitToCourse(db,hub,body.courseId,'workspace.updated',{kind:'assessment',courseId:body.courseId,id});return response(201,{id});
    }
    if(method==='PATCH'&&(match=p.match(/^\/api\/assessments\/([^/]+)$/))){
-    role(user,'admin','trainer');const item=assessmentAccess(db,user,match[1],{edit:true});requireValue(typeof body.published==='boolean',400,'Published must be true or false.');transaction(db,()=>{db.prepare('UPDATE assessments SET published=? WHERE id=?').run(Number(body.published),item.id);audit(db,user,'assessment.publication','assessment',item.id,{published:body.published})});return response(200,{ok:true});
+    role(user,'admin','trainer');const item=assessmentAccess(db,user,match[1],{edit:true});requireValue(typeof body.published==='boolean',400,'Published must be true or false.');transaction(db,()=>{db.prepare('UPDATE assessments SET published=? WHERE id=?').run(Number(body.published),item.id);audit(db,user,'assessment.publication','assessment',item.id,{published:body.published})});emitToCourse(db,hub,item.course_id,'workspace.updated',{kind:'assessment',courseId:item.course_id,id:item.id});return response(200,{ok:true});
    }
    if(method==='POST'&&(match=p.match(/^\/api\/assessments\/([^/]+)\/start$/))){
     role(user,'trainee');assessmentAccess(db,user,match[1]);let attempt=db.prepare('SELECT * FROM attempts WHERE assessment_id=? AND user_id=? AND submitted_at IS NULL').get(match[1],user.id);
@@ -201,21 +204,21 @@ export function createApi(db,{secureCookies=false,appOrigin='',demoMode=false,cl
     role(user,'trainee');const attempt=db.prepare('SELECT * FROM attempts WHERE id=?').get(match[1]);requireValue(attempt,404,'Attempt not found.');requireValue(attempt.user_id===user.id,403,'This is not your attempt.');assessmentAccess(db,user,attempt.assessment_id);requireValue(attempt.submitted_at===null,409,'This attempt is already submitted.');requireValue(now-attempt.started_at<=2*3600000,409,'This attempt expired. Start a new attempt.');
     const qs=db.prepare('SELECT * FROM questions WHERE assessment_id=? ORDER BY position').all(attempt.assessment_id);requireValue(Array.isArray(body.answers)&&body.answers.length===qs.length,400,'Answer every question.');body.answers.forEach(a=>integer(a,'Answer',0,3));
     const correct=qs.reduce((n,q,i)=>n+Number(body.answers[i]===q.correct_index),0),score=Math.round(correct/qs.length*10000)/100;
-    transaction(db,()=>{db.prepare('UPDATE attempts SET submitted_at=?,score=?,errors=?,seconds=?,answers_json=?,correct=?,total=? WHERE id=? AND submitted_at IS NULL').run(now,score,qs.length-correct,Math.max(1,Math.round((now-attempt.started_at)/1000)),JSON.stringify(body.answers),correct,qs.length,attempt.id);audit(db,user,'assessment.submitted','attempt',attempt.id,{score})});return response(200,serializeAttempt(db,db.prepare('SELECT * FROM attempts WHERE id=?').get(attempt.id),{review:true}));
+    transaction(db,()=>{db.prepare('UPDATE attempts SET submitted_at=?,score=?,errors=?,seconds=?,answers_json=?,correct=?,total=? WHERE id=? AND submitted_at IS NULL').run(now,score,qs.length-correct,Math.max(1,Math.round((now-attempt.started_at)/1000)),JSON.stringify(body.answers),correct,qs.length,attempt.id);audit(db,user,'assessment.submitted','attempt',attempt.id,{score})});emitToLearnerStaff(db,hub,user.id,'workspace.updated',{kind:'attempt.submitted',attemptId:attempt.id});return response(200,serializeAttempt(db,db.prepare('SELECT * FROM attempts WHERE id=?').get(attempt.id),{review:true}));
    }
    if(method==='POST'&&p==='/api/assignments'){
     role(user,'admin','trainer');courseAccess(db,user,body.courseId,{edit:true});const id=randomUUID(),title=string(body.title,'Assignment title'),brief=string(body.brief,'Brief',{max:30000}),due=date(body.dueOn,'Due date'),max=integer(body.maxScore??100,'Maximum score',1,1000);
-    transaction(db,()=>{db.prepare('INSERT INTO assignments(id,course_id,owner_id,title,brief,due_on,max_score) VALUES(?,?,?,?,?,?,?)').run(id,body.courseId,user.id,title,brief,due,max);audit(db,user,'assignment.created','assignment',id,{title})});return response(201,{id});
+    transaction(db,()=>{db.prepare('INSERT INTO assignments(id,course_id,owner_id,title,brief,due_on,max_score) VALUES(?,?,?,?,?,?,?)').run(id,body.courseId,user.id,title,brief,due,max);audit(db,user,'assignment.created','assignment',id,{title})});emitToCourse(db,hub,body.courseId,'workspace.updated',{kind:'assignment',courseId:body.courseId,id});return response(201,{id});
    }
    if(method==='PUT'&&(match=p.match(/^\/api\/assignments\/([^/]+)\/submission$/))){
     role(user,'trainee');assignmentAccess(db,user,match[1]);const existing=db.prepare('SELECT * FROM submissions WHERE assignment_id=? AND user_id=?').get(match[1],user.id);requireValue(existing?.score==null,409,'A graded submission cannot be edited.');
     const text=string(body.response??'','Response',{min:0,max:30000});let file=body.removeAttachment?null:existing?.file_data??null,name=body.removeAttachment?null:existing?.file_name??null,type=body.removeAttachment?null:existing?.file_type??null;
     if(body.file){name=string(body.file.name,'Filename',{max:180});requireValue(!/[\r\n\\/]/.test(name)&&/\.(pdf|txt|doc|docx|csv|xlsx|png|jpe?g)$/i.test(name),400,'Unsupported filename or file type.');const base64=body.file.base64;requireValue(typeof base64==='string'&&base64.length<=13981016&&/^[A-Za-z0-9+/]*={0,2}$/.test(base64),400,'Invalid attachment.');file=Buffer.from(base64,'base64');requireValue(file.length>0&&file.length<=10*1024*1024,400,'Choose a file of at most 10 MB.');type='application/octet-stream';}
-    requireValue(text||file,400,'Add a response or attach your work.');const id=existing?.id??randomUUID();transaction(db,()=>{db.prepare('INSERT INTO submissions(id,assignment_id,user_id,response,file_name,file_type,file_data) VALUES(?,?,?,?,?,?,?) ON CONFLICT(assignment_id,user_id) DO UPDATE SET response=excluded.response,file_name=excluded.file_name,file_type=excluded.file_type,file_data=excluded.file_data,submitted_at=CURRENT_TIMESTAMP').run(id,match[1],user.id,text,name,type,file);audit(db,user,'assignment.submitted','submission',id)});return response(200,{id});
+    requireValue(text||file,400,'Add a response or attach your work.');const id=existing?.id??randomUUID();transaction(db,()=>{db.prepare('INSERT INTO submissions(id,assignment_id,user_id,response,file_name,file_type,file_data) VALUES(?,?,?,?,?,?,?) ON CONFLICT(assignment_id,user_id) DO UPDATE SET response=excluded.response,file_name=excluded.file_name,file_type=excluded.file_type,file_data=excluded.file_data,submitted_at=CURRENT_TIMESTAMP').run(id,match[1],user.id,text,name,type,file);audit(db,user,'assignment.submitted','submission',id)});emitToLearnerStaff(db,hub,user.id,'workspace.updated',{kind:'submission',id});return response(200,{id});
    }
    if(method==='POST'&&(match=p.match(/^\/api\/submissions\/([^/]+)\/grade$/))){
     role(user,'admin','trainer');const submission=submissionAccess(db,user,match[1]),assignment=assignmentAccess(db,user,submission.assignment_id);requireValue(typeof body.score==='number'&&Number.isFinite(body.score)&&body.score>=0&&body.score<=assignment.max_score,400,`Score must be between 0 and ${assignment.max_score}.`);const feedback=string(body.feedback??'','Feedback',{min:0,max:10000});
-    transaction(db,()=>{db.prepare('UPDATE submissions SET score=?,feedback=?,graded_by=?,graded_at=CURRENT_TIMESTAMP WHERE id=?').run(body.score,feedback,user.id,submission.id);audit(db,user,'submission.graded','submission',submission.id,{score:body.score})});return response(200,{ok:true});
+    transaction(db,()=>{db.prepare('UPDATE submissions SET score=?,feedback=?,graded_by=?,graded_at=CURRENT_TIMESTAMP WHERE id=?').run(body.score,feedback,user.id,submission.id);audit(db,user,'submission.graded','submission',submission.id,{score:body.score})});emitToLearnerStaff(db,hub,submission.user_id,'workspace.updated',{kind:'submission.graded',id:submission.id});void notifyUsers(db,[submission.user_id],{title:'Assignment graded',body:`${assignment.title}: ${body.score}/${assignment.max_score}`});return response(200,{ok:true});
    }
    if(method==='GET'&&(match=p.match(/^\/api\/submissions\/([^/]+)\/file$/))){
     const item=submissionAccess(db,user,match[1]);requireValue(item.file_data,404,'No attachment found.');return response(200,Buffer.from(item.file_data),{'Content-Type':'application/octet-stream','Content-Disposition':`attachment; filename*=UTF-8''${encodeURIComponent(item.file_name)}`});
@@ -243,5 +246,7 @@ export function createApi(db,{secureCookies=false,appOrigin='',demoMode=false,cl
    console.error('API error:',error);return response(500,{error:'The request could not be completed.'});
   }
  };
+ dispatch.realtime=hub;
+ return dispatch;
 }
 
