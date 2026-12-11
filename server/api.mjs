@@ -19,6 +19,7 @@ import {practicalRoute} from './practical.mjs';
 import {debrief} from './debrief.mjs';
 import {createRealtimeHub,emitToAdmins,emitToBatch,emitToCourse,emitToLearnerStaff} from './realtime.mjs';
 import {createMailer} from './mailer.mjs';
+import {createTelemetry} from './telemetry.mjs';
 
 const lifetime=24*60*60*1000;
 const verifyLifetime=24*60*60*1000;
@@ -26,8 +27,8 @@ const resetLifetime=60*60*1000;
 const inviteLifetime=7*24*60*60*1000;
 const dummyHash=hashPassword('nonexistent-account-comparison');
 const artwork={lime:'/assets/course-data.webp',coral:'/assets/course-communication.webp',lavender:'/assets/course-problem.webp'};
-export function createApi(db,{secureCookies=false,appOrigin='',demoMode=false,clock=()=>Date.now(),realtime,mailer,requireVerifiedEmail=process.env.REQUIRE_VERIFIED_EMAIL==='true'}={}){
- const hub=realtime||createRealtimeHub(),mail=mailer||createMailer(process.env,{clock});
+export function createApi(db,{secureCookies=false,appOrigin='',demoMode=false,clock=()=>Date.now(),realtime,mailer,telemetry,requireVerifiedEmail=process.env.REQUIRE_VERIFIED_EMAIL==='true'}={}){
+ const hub=realtime||createRealtimeHub(),mail=mailer||createMailer(process.env,{clock}),metrics=telemetry||createTelemetry(process.env,{clock});
  const cookie=(value,maxAge=86400)=>`learnspace_session=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${secureCookies?'; Secure':''}`;
  const response=(status,body,headers={})=>({status,body,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',...headers}});
  function assertRateLimit(scope,key,now,limit=10,message='Too many attempts. Try again in 15 minutes.',increment=true){
@@ -107,7 +108,7 @@ export function createApi(db,{secureCookies=false,appOrigin='',demoMode=false,cl
      requireValue(appOrigin?origin===appOrigin:new URL(origin).host===headers.host,403,'Origin is not allowed.');}
     requireValue(headers['sec-fetch-site']!=='cross-site',403,'Cross-site requests are not allowed.');
    }
-   if(method==='GET'&&p==='/api/health')return response(200,{status:'ok',database:'connected'});
+   if(method==='GET'&&p==='/api/health')return response(200,{status:'ok',database:'connected',...metrics.snapshot({sseConnections:hub.connectionCount})});
    if(method==='GET'&&p==='/api/discovery')return response(200,discovery(db,now));
    if(method==='GET'&&p==='/api/public-config')return response(200,{demoMode,emailConfigured:mail.configured,emailProvider:mail.provider,requireVerifiedEmail});
    if(method==='POST'&&p==='/api/auth/login'){
@@ -533,10 +534,11 @@ export function createApi(db,{secureCookies=false,appOrigin='',demoMode=false,cl
    if(error instanceof HttpError)return response(error.status,{error:error.message});
    if(/UNIQUE constraint failed/.test(error.message))return response(409,{error:'A record with these details already exists.'});
    if(/FOREIGN KEY constraint failed/.test(error.message))return response(400,{error:'A referenced record does not exist.'});
-   console.error('API error:',error);return response(500,{error:'The request could not be completed.'});
+   void metrics.captureError(error,{requestId:headers['x-request-id']||'',method,path:String(path||'').split('?')[0],status:500});return response(500,{error:'The request could not be completed.'});
   }
  };
  dispatch.realtime=hub;
+ dispatch.telemetry=metrics;
  return dispatch;
 }
 

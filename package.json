@@ -12,6 +12,7 @@
     "setup": "node --env-file-if-exists=.env server/seed.mjs --demo",
     "bootstrap": "node --env-file-if-exists=.env server/seed.mjs",
     "test": "node --test tests/*.test.mjs",
+    "test:e2e": "playwright test",
     "import:courses": "node --env-file-if-exists=.env server/import-courses.mjs"
   },
   "dependencies": {
@@ -27,5 +28,8 @@
   },
   "engines": {
     "node": ">=24.0.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0"
   }
 }

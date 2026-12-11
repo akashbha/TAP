@@ -10,6 +10,7 @@ import {createApi} from './api.mjs';
 import {importLocalCourses} from './import-courses.mjs';
 import {streamMedia} from './media.mjs';
 import {HttpError} from './security.mjs';
+import {createTelemetry} from './telemetry.mjs';
 
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2','.txt':'text/plain; charset=utf-8','.svg':'image/svg+xml','.ico':'image/x-icon','.webmanifest':'application/manifest+json'};
 const maxBody=14*1024*1024;
@@ -31,7 +32,14 @@ function readJson(req){return new Promise((done,fail)=>{
 })}
 export function createHttpServer(dispatch,{staticDirectory=resolve(projectRoot,'dist/client'),development=false}={}){
  let frontend;
+ const metrics=dispatch?.telemetry||createTelemetry();
  const server=http.createServer(async(req,res)=>{
+  const started=performance.now();
+  const reqId=typeof req.headers['x-request-id']==='string'&&/^[a-zA-Z0-9._-]{1,80}$/.test(req.headers['x-request-id'])?req.headers['x-request-id']:metrics.requestId();
+  res.setHeader('X-Request-Id',reqId);
+  res.on('finish',()=>{
+   metrics.recordRequest({requestId:reqId,method:req.method,path:req.url,status:res.statusCode,durationMs:performance.now()-started,ip:req.socket?.remoteAddress||''});
+  });
   res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','same-origin');res.setHeader('X-Frame-Options','DENY');
   res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()');
   res.setHeader('Content-Security-Policy',`default-src 'self'; script-src 'self'${development?" 'unsafe-eval'":''}; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; media-src 'self' https: http:; connect-src 'self'${development?' ws: wss:':''}; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'`);
@@ -39,7 +47,7 @@ export function createHttpServer(dispatch,{staticDirectory=resolve(projectRoot,'
    const url=new URL(req.url,'http://internal');
    if(url.pathname.startsWith('/api/')){
     const body=['POST','PUT','PATCH','DELETE'].includes(req.method)?await readJson(req):{};
-    const result=await dispatch({method:req.method,path:req.url,headers:req.headers,body,ip:req.socket.remoteAddress});
+    const result=await dispatch({method:req.method,path:req.url,headers:{...req.headers,'x-request-id':reqId},body,ip:req.socket.remoteAddress});
     if(result.sse){req.setTimeout(0);res.setTimeout(0);res.writeHead(result.status,result.headers);result.sse({req,res});return;}
     if(result.stream){await streamMedia(req,res,result.stream,result.headers);return;}
     res.writeHead(result.status,result.headers);res.end(Buffer.isBuffer(result.body)||typeof result.body==='string'?result.body:JSON.stringify(result.body));return;

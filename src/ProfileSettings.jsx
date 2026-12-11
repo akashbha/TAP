@@ -64,7 +64,7 @@ export default function ProfileSettings({user,open,onClose,onUpdated}){
   }else if(dialog.current?.open){
    dialog.current.close();
   }
- },[open,user?.id,user?.name,user?.avatarUrl]);
+ },[open,user?.id]);
 
  if(!open)return null;
 
