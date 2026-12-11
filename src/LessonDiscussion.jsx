@@ -140,28 +140,28 @@ export default function LessonDiscussion({course,lesson=null,user}){
    <div className="qa-pill-group" role="group" aria-label="Discussion filter">
     {[['all','All'],['open','Open'],['resolved','Answered']].map(([id,label])=><button key={id} type="button" className={filter===id?'chosen':''} onClick={()=>setFilter(id)}>{label}</button>)}
    </div>
-   <label className="qa-search">
+   <label className="qa-search" htmlFor="qa-search-input">
     <Search size={15}/>
-    <input type="search" aria-label="Search discussions" placeholder="Search questions" value={query} onChange={e=>setQuery(e.target.value)}/>
+    <input id="qa-search-input" name="qaSearch" type="search" aria-label="Search discussions" placeholder="Search questions" value={query} onChange={e=>setQuery(e.target.value)}/>
    </label>
   </div>
 
   {error&&<p className="form-error" role="alert">{error}</p>}
 
   {showForm&&<form className="qa-composer surface" onSubmit={createThread}>
-   {(!lesson||scope==='course')&&lessons.length>0&&<label className="portal-field">
+   {(!lesson||scope==='course')&&lessons.length>0&&<label className="portal-field" htmlFor="qa-lesson-select">
     <span>Lesson</span>
-    <select value={chosenLesson} onChange={e=>setChosenLesson(e.target.value)} required>
+    <select id="qa-lesson-select" name="lessonId" value={chosenLesson} onChange={e=>setChosenLesson(e.target.value)} required>
      {lessons.map(l=><option key={l.id} value={l.id}>{l.title}</option>)}
     </select>
    </label>}
-   <label className="portal-field">
+   <label className="portal-field" htmlFor="qa-thread-title">
     <span>Question title</span>
-    <input type="text" required maxLength={200} value={title} onChange={e=>setTitle(e.target.value)} placeholder="What part would you like clarified?"/>
+    <input id="qa-thread-title" name="title" type="text" required maxLength={200} value={title} onChange={e=>setTitle(e.target.value)} placeholder="What part would you like clarified?"/>
    </label>
-   <label className="portal-field">
+   <label className="portal-field" htmlFor="qa-thread-body">
     <span>Details</span>
-    <textarea rows={3} required maxLength={4000} value={body} onChange={e=>setBody(e.target.value)} placeholder="Include what you tried or which timestamp confused you…"/>
+    <textarea id="qa-thread-body" name="body" rows={3} required maxLength={4000} value={body} onChange={e=>setBody(e.target.value)} placeholder="Include what you tried or which timestamp confused you…"/>
    </label>
    <button className="button primary" disabled={busy}>{busy?'Posting…':'Post question'}</button>
   </form>}
@@ -223,7 +223,7 @@ export default function LessonDiscussion({course,lesson=null,user}){
 
      {replyOpen===t.id&&<form className="qa-reply-form" onSubmit={e=>postReply(t.id,e)}>
       {parentReply&&<div className="qa-reply-target"><span>Replying to {parentReply.authorName}</span><button type="button" className="text-link" onClick={()=>setParentReply(null)}>Reply to thread instead</button></div>}
-      <textarea rows={2} required maxLength={4000} value={replyText} onChange={e=>setReplyText(e.target.value)} placeholder="Write a helpful reply…"/>
+      <textarea id={`qa-reply-${t.id}`} name="replyBody" aria-label="Reply text" rows={2} required maxLength={4000} value={replyText} onChange={e=>setReplyText(e.target.value)} placeholder="Write a helpful reply…"/>
       <button className="button primary" disabled={busy}><Send size={14}/>Post reply</button>
      </form>}
     </article>;

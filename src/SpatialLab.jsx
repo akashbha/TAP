@@ -65,7 +65,7 @@ function AttemptDebrief({row,batch}){
     }catch(error){setAnswer(error.message)}finally{setBusy(false)}
   }
   return <section className="sp-passport"><h4>AI attempt debrief</h4><p>Ask about your recorded support decision. Answers use the saved attempt and exercise rule.</p>
-    <form onSubmit={explain}><label>Your question <input value={question} onChange={e=>setQuestion(e.target.value)} required maxLength={400} placeholder="Why did I lose marks?"/></label><button disabled={busy}>{busy?'Preparing answer…':'Explain attempt'}</button></form>
+    <form onSubmit={explain}><label htmlFor="spatial-debrief-q">Your question <input id="spatial-debrief-q" name="question" value={question} onChange={e=>setQuestion(e.target.value)} required maxLength={400} placeholder="Why did I lose marks?"/></label><button disabled={busy}>{busy?'Preparing answer…':'Explain attempt'}</button></form>
     {answer&&<div role="status"><p>{answer}</p><p><small>Sources: {row.name} saved attempt · layer {job.height+1} · support placement lesson 00:03–00:10</small></p></div>}
   </section>;
 }
@@ -100,7 +100,7 @@ function Inspector({row,staff,send,batch}){
         {visible.map(c=><Solid key={c.y} x={sx} z={sz} y={c.y*14+7} w={14.8} d={14.8} h={14} color={selected?'#a58ade':fault && c.y===layer?'#ffad53':'#6dbdaf'}/>)}
       </div>;
     })}</div></div><div className="ps-tools"><button onClick={()=>setAngle(a=>a-45)}>Rotate left</button><button onClick={()=>setAngle(a=>a+45)}>Rotate right</button><button onClick={()=>setTilt(t=>t===-22?28:-22)}>Flip view</button></div></div>
-    <div><label>Layer {layer+1} of {job.height+1}<input aria-label="Inspection layer" type="range" min="0" max={job.height} value={layer} onChange={e=>setLayer(+e.target.value)}/></label>
+    <div><label htmlFor="spatial-layer-range">Layer {layer+1} of {job.height+1}<input id="spatial-layer-range" name="layer" aria-label="Inspection layer" type="range" min="0" max={job.height} value={layer} onChange={e=>setLayer(+e.target.value)}/></label>
     <div className="sp-grid">{coords.map(({x,z})=>{
       const k=x+','+z,solid=job.cells.some(c=>c.x===x && c.z===z && c.y===layer);
       return <button key={k} disabled={!editing&&replay===null} aria-label={'Plate '+k} aria-pressed={marks.includes(k)} className={solid?'occupied':''} onClick={()=>toggle(x,z)}>{marks.includes(k)?'●':solid?'▪':'·'}</button>;
@@ -143,7 +143,7 @@ export default function SpatialLab({batch,staff}){
       const blob=new Blob([JSON.stringify({learner:row.learnerName,batch,exported:new Date().toISOString(),certificate:row.award,attempts},null,2)],{type:'application/json'});
       const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='TAP-learning-evidence.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
     }}>Download learner evidence</button>}
-    {rows.length>0 && <label>Attempt<select value={row.id} onChange={e=>setId(e.target.value)}>{rows.map(r=><option key={r.id} value={r.id}>{r.learnerName} · {r.name} · {new Date(r.started).toLocaleString()}</option>)}</select></label>}
+    {rows.length>0 && <label htmlFor="spatial-attempt-select">Attempt<select id="spatial-attempt-select" name="attemptId" value={row.id} onChange={e=>setId(e.target.value)}>{rows.map(r=><option key={r.id} value={r.id}>{r.learnerName} · {r.name} · {new Date(r.started).toLocaleString()}</option>)}</select></label>}
     {previous?.feedback && !row.finished && <p>Trainer feedback from {previous.name}: {previous.feedback}</p>}
     {row && <><ReadinessPassport row={row} staff={staff} onSign={sign} busy={busy}/><div id="attempt-evidence"/><Inspector key={row.id} row={row} staff={staff} send={send} batch={batch}/></>}
     {staff && rows.some(r=>r.finished) && <section><h3>Trainer intervention queue</h3>{[...new Map(rows.filter(r=>r.finished).reverse().map(r=>[r.learner,r])).values()].map(r=>{
@@ -152,7 +152,7 @@ export default function SpatialLab({batch,staff}){
       return <article className="sp-passport" key={r.learner}><h4>{r.learnerName}</h4><p><strong>Latest:</strong> {r.name} · {r.result.missed} missed, {r.result.extra} extra · {r.hinted?'hint used':'unassisted'}</p><p><strong>Progress:</strong> {improvement}</p><p><strong>Next action:</strong> {r.coach.advice} Practise on {r.coach.nextPart}.</p><button onClick={()=>{setId(r.id);document.getElementById("attempt-evidence")?.scrollIntoView()}}>Review attempt</button><a href="#support-lesson" onClick={()=>{document.getElementById("support-lesson").parentElement.open=true}}>Open support lesson</a></article>;
     })}</section>}
     {staff && !rows.length && <p>Learner attempts appear here after a learner starts this assessment.</p>}
-    {staff && row?.finished && !row.feedback && <form onSubmit={e=>{e.preventDefault();send('review',{id:row.id,note:new FormData(e.currentTarget).get('note')})}}><label>Coaching feedback<input required maxLength={1200} name="note"/></label><button>Save feedback</button></form>}
+    {staff && row?.finished && !row.feedback && <form onSubmit={e=>{e.preventDefault();send('review',{id:row.id,note:new FormData(e.currentTarget).get('note')})}}><label htmlFor="spatial-review-note">Coaching feedback<input id="spatial-review-note" required maxLength={1200} name="note"/></label><button>Save feedback</button></form>}
     {previous && row.finished && <><h3>Performance across parts</h3><p>{row.learnerName} · {previous.name} → {row.name}. {row.result.met && !row.hinted && !previous.result.met ? "Passed a different part independently after an earlier placement error." : "Compare placement accuracy and hint use below."}</p><div className="sp-layout"><div>Previous attempt<Evidence row={previous}/></div><div>Current attempt<Evidence row={row}/></div></div></>}
     </fieldset></section>;
 }

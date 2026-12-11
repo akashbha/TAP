@@ -128,18 +128,18 @@ export default function ProfileSettings({user,open,onClose,onUpdated}){
     <UserAvatar name={name||user?.name} avatarUrl={avatarUrl} className="avatar settings-avatar-preview"/>
     <div className="settings-avatar-actions">
      <div className="button-row">
-      <label className="button subtle avatar-upload-btn">
+      <label className="button subtle avatar-upload-btn" htmlFor="settings-avatar-file">
        <Camera size={16}/>Upload photo
-       <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={pickPhoto}/>
+       <input id="settings-avatar-file" name="avatarFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={pickPhoto}/>
       </label>
       {avatarUrl&&<button type="button" className="button subtle" onClick={()=>{setAvatarUrl('');setProfileStatus('')}}><Trash2 size={16}/>Remove</button>}
      </div>
      <small className="muted">Shown on your 3D lanyard pass, header, chat, and Q&amp;A. PNG, JPG, WebP or GIF.</small>
     </div>
    </div>
-   <label className="portal-field">
+   <label className="portal-field" htmlFor="settings-full-name">
     <span>Full name</span>
-    <input type="text" required maxLength={200} value={name} onChange={e=>setName(e.target.value)}/>
+    <input id="settings-full-name" name="name" type="text" required maxLength={200} value={name} onChange={e=>setName(e.target.value)}/>
    </label>
    <p className="muted small">Email: <strong>{user?.email}</strong> · {user?.emailVerified===false?'Pending verification':'Verified'}</p>
    {profileError&&<p className="form-error" role="alert">{profileError}</p>}
@@ -152,17 +152,17 @@ export default function ProfileSettings({user,open,onClose,onUpdated}){
     <h3>Change password</h3>
     <button type="button" className="text-link" onClick={()=>setShowPasswords(v=>!v)}>{showPasswords?<><EyeOff size={15}/> Hide</>:<><Eye size={15}/> Show</>}</button>
    </div>
-   <label className="portal-field">
+   <label className="portal-field" htmlFor="settings-current-password">
     <span>Current password</span>
-    <input type={showPasswords?'text':'password'} autoComplete="current-password" required maxLength={128} value={currentPassword} onChange={e=>setCurrentPassword(e.target.value)}/>
+    <input id="settings-current-password" name="currentPassword" type={showPasswords?'text':'password'} autoComplete="current-password" required maxLength={128} value={currentPassword} onChange={e=>setCurrentPassword(e.target.value)}/>
    </label>
-   <label className="portal-field">
+   <label className="portal-field" htmlFor="settings-new-password">
     <span>New password · at least 12 characters</span>
-    <input type={showPasswords?'text':'password'} autoComplete="new-password" required minLength={12} maxLength={128} value={newPassword} onChange={e=>setNewPassword(e.target.value)}/>
+    <input id="settings-new-password" name="newPassword" type={showPasswords?'text':'password'} autoComplete="new-password" required minLength={12} maxLength={128} value={newPassword} onChange={e=>setNewPassword(e.target.value)}/>
    </label>
-   <label className="portal-field">
+   <label className="portal-field" htmlFor="settings-confirm-password">
     <span>Confirm new password</span>
-    <input type={showPasswords?'text':'password'} autoComplete="new-password" required minLength={12} maxLength={128} value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)}/>
+    <input id="settings-confirm-password" name="confirmPassword" type={showPasswords?'text':'password'} autoComplete="new-password" required minLength={12} maxLength={128} value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)}/>
    </label>
    {pwError&&<p className="form-error" role="alert">{pwError}</p>}
    {pwStatus&&<p className="auth-success" role="status"><CheckCircle2 size={16}/><span>{pwStatus}</span></p>}

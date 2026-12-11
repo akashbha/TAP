@@ -91,7 +91,7 @@ export default function PrintStudio({run, step, onEvent, staff}) {
         {step.options.map(o=><button key={o.key} aria-pressed={pending===o.key} onClick={()=>setDraft({step:step.key,key:o.key})}>{o.label}</button>)}
         <div><button disabled={pending===null} onClick={()=>onEvent('decision',pending)}>Apply setting</button><button onClick={()=>onEvent('hint')}>Show hint</button></div>
         {step.hint && <p>{step.hint}</p>}</>:<><h3>Attempt replay</h3>
-        <label>Recorded event {length} of {run.events.length}<input type="range" min="0" max={run.events.length} value={length} onChange={e=>setCursor(Number(e.target.value))}/></label>
+        <label htmlFor="print-replay-cursor">Recorded event {length} of {run.events.length}<input id="print-replay-cursor" name="replayCursor" type="range" min="0" max={run.events.length} value={length} onChange={e=>setCursor(Number(e.target.value))}/></label>
         <p aria-live="polite">{last?`${Math.max(0,Math.round((last.time-run.startedAt)/1000))}s · ${last.label} · ${last.kind==='hint'?'Hint used':last.choice}`:'Initial setup'}</p></>}
       <p className="ps-readout">{settings.material || 'Unloaded'} · {settings.profile ? settings.profile.replace('/',' mm nozzle / ')+' mm layer' : 'No profile selected'}</p>
     </div>
