@@ -146,38 +146,65 @@ async function callGeminiOnce({model,apiKey,systemPrompt,userPrompt,jsonMode=fal
  return {answer,model};
 }
 
-async function callGemini(params){
- try{
-  return await callGeminiOnce(params);
- }catch(err){
-  const fallbackModel=(process.env.GEMINI_FALLBACK_MODEL||'gemini-2.5-flash-lite').trim();
-  if(err?.upstreamStatus&&[429,500,502,503].includes(err.upstreamStatus)&&fallbackModel&&fallbackModel!==params.model){
-   return await callGeminiOnce({...params,model:fallbackModel});
-  }
-  throw err;
- }
+export function getGeminiApiKeys(env=process.env){
+ const raw=[
+  env.GEMINI_API_KEY,
+  env.GEMINI_API_KEY_2,
+  env.GEMINI_API_KEY_FALLBACK,
+  ...String(env.GEMINI_API_KEYS||'').split(',')
+ ];
+ return [...new Set(raw.map(v=>String(v||'').trim()).filter(Boolean))];
 }
 
-async function tryGeminiImage({apiKey,prompt}){
- const model=(process.env.GEMINI_IMAGE_MODEL||'gemini-2.5-flash-image').trim();
- if(!apiKey||!/^[a-zA-Z0-9.-]+$/.test(model))return '';
- try{
-  const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{
-   method:'POST',
-   headers:{'x-goog-api-key':apiKey,'Content-Type':'application/json'},
-   signal:AbortSignal.timeout(25000),
-   body:JSON.stringify({
-    contents:[{role:'user',parts:[{text:prompt}]}],
-    generationConfig:{responseModalities:['IMAGE','TEXT']}
-   })
-  });
-  if(!res.ok)return '';
-  const data=await res.json();
-  const part=(data.candidates?.[0]?.content?.parts||[]).find(p=>p.inlineData?.data&&/^image\/(png|jpeg|webp)$/i.test(p.inlineData?.mimeType||''));
-  return part?`data:${part.inlineData.mimeType};base64,${part.inlineData.data}`:'';
- }catch{
-  return '';
+async function callGemini(params){
+ const keys=Array.isArray(params.apiKeys)&&params.apiKeys.length?params.apiKeys:(params.apiKey?[params.apiKey]:[]);
+ const fallbackModels=[...new Set([
+  (process.env.GEMINI_FALLBACK_MODEL||'').trim(),
+  'gemini-3.5-flash-lite',
+  'gemini-2.5-flash-lite'
+ ].filter(m=>m&&m!==params.model))];
+ let lastErr;
+ for(const apiKey of keys){
+  try{
+   return await callGeminiOnce({...params,apiKey});
+  }catch(err){
+   lastErr=err;
+   if(err?.upstreamStatus&&[404,429,500,502,503].includes(err.upstreamStatus)){
+    for(const fallbackModel of fallbackModels){
+     try{
+      return await callGeminiOnce({...params,apiKey,model:fallbackModel});
+     }catch(fallbackErr){
+      lastErr=fallbackErr;
+     }
+    }
+   }
+  }
  }
+ throw lastErr||new HttpError(503,'Gemini API key is not configured.');
+}
+
+async function tryGeminiImage({apiKeys=[],apiKey='',prompt}){
+ const keys=Array.isArray(apiKeys)&&apiKeys.length?apiKeys:(apiKey?[apiKey]:[]);
+ const model=(process.env.GEMINI_IMAGE_MODEL||'gemini-2.5-flash-image').trim();
+ if(!keys.length||!/^[a-zA-Z0-9.-]+$/.test(model))return '';
+ for(const key of keys){
+  try{
+   const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{
+    method:'POST',
+    headers:{'x-goog-api-key':key,'Content-Type':'application/json'},
+    signal:AbortSignal.timeout(25000),
+    body:JSON.stringify({
+     contents:[{role:'user',parts:[{text:prompt}]}],
+     generationConfig:{responseModalities:['IMAGE','TEXT']}
+    })
+   });
+   if(!res.ok)continue;
+   const data=await res.json();
+   const part=(data.candidates?.[0]?.content?.parts||[]).find(p=>p.inlineData?.data&&/^image\/(png|jpeg|webp)$/i.test(p.inlineData?.mimeType||''));
+   if(part)return `data:${part.inlineData.mimeType};base64,${part.inlineData.data}`;
+  }catch{}
+ }
+ return '';
 }
 
 async function callOllama({baseUrl,model,systemPrompt,userPrompt,jsonMode=false,temperature=0.3}){
@@ -251,15 +278,16 @@ async function callGroq({model,apiKey,systemPrompt,userPrompt,jsonMode=false,max
 }
 
 export async function runAiCompletion({systemPrompt,userPrompt,jsonMode=false,maxOutputTokens=700,temperature=0.3}){
- const geminiKey=(process.env.GEMINI_API_KEY||'').trim();
+ const geminiKeys=getGeminiApiKeys();
+ const geminiKey=geminiKeys[0]||'';
  const groqKey=(process.env.GROQ_API_KEY||'').trim();
  const ollamaUrl=(process.env.OLLAMA_URL||'').trim();
  let text='',provider='fallback',model='lesson-guide',notice='';
 
- if(geminiKey){
+ if(geminiKeys.length){
   const geminiModel=(process.env.GEMINI_MODEL||'gemini-2.5-flash').trim();
   try{
-   const out=await callGemini({model:geminiModel,apiKey:geminiKey,systemPrompt,userPrompt,jsonMode,maxOutputTokens,temperature});
+   const out=await callGemini({model:geminiModel,apiKeys:geminiKeys,systemPrompt,userPrompt,jsonMode,maxOutputTokens,temperature});
    text=out.answer;provider='gemini';model=out.model;
   }catch{
    notice='External AI tutor could not be reached; showing a guided response from this lesson.';
@@ -599,7 +627,7 @@ export async function generateLessonDiagram(db,user,lessonId,body={}){
  }
 
  const imageDataUrl=process.env.ENABLE_GEMINI_IMAGE==='true'&&ai.geminiKey
-  ?await tryGeminiImage({apiKey:ai.geminiKey,prompt:`Clean minimalist technical educational architecture diagram with legible labels for: ${topic}. Light cream background, crisp boxes and arrows.`})
+  ?await tryGeminiImage({apiKeys:getGeminiApiKeys(),prompt:`Clean minimalist technical educational architecture diagram with legible labels for: ${topic}. Light cream background, crisp boxes and arrows.`})
   :'';
 
  return {

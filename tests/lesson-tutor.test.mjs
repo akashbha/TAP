@@ -116,6 +116,22 @@ test('lesson AI tutor uses Gemini or Ollama when configured and enforces API aut
   const fallbackD=await generateLessonDiagram(db,db.prepare("SELECT * FROM users WHERE id='trainee-akash'").get(),lesson.id,{topic:'Docker Pipeline'});
   assert.equal(fallbackD.provider,'fallback');
   assert.ok(fallbackD.diagram.layers.length>=2&&fallbackD.diagram.connections.length>=1);
+
+  process.env.GEMINI_API_KEY='primary-fail-key';
+  process.env.GEMINI_API_KEY_2='backup-ok-key';
+  const usedKeys=[];
+  globalThis.fetch=async(_url,opts)=>{
+   const k=opts.headers['x-goog-api-key'];
+   usedKeys.push(k);
+   if(k==='primary-fail-key')return {ok:false,status:429,json:async()=>({error:{message:'Quota exceeded'}})};
+   return {ok:true,json:async()=>({candidates:[{content:{parts:[{text:'Recovered using the backup Gemini key.'}]}}]})};
+  };
+  const failoverRes=await dispatch({method:'POST',path:`/api/lessons/${lesson.id}/explain`,headers,body:{mode:'explain'}});
+  assert.equal(failoverRes.status,200);
+  assert.equal(failoverRes.body.provider,'gemini');
+  assert.match(failoverRes.body.answer,/backup Gemini key/);
+  assert.ok(usedKeys.includes('primary-fail-key')&&usedKeys.includes('backup-ok-key'));
+  delete process.env.GEMINI_API_KEY_2;
  }finally{
   globalThis.fetch=originalFetch;
   if(oldGemini===undefined)delete process.env.GEMINI_API_KEY;else process.env.GEMINI_API_KEY=oldGemini;
