@@ -107,7 +107,7 @@ export default function ProfileSettings({user,open,onClose,onUpdated,onShowBadge
   }else if(dialog.current?.open){
    dialog.current.close();
   }
- },[open,user?.id,user?.profileUpdatedAt]);
+ },[open,user?.id]);
 
  const savedSnapshot=useMemo(()=>JSON.stringify(emptyDraft(user)),[user]);
  const isDirty=useMemo(()=>JSON.stringify(form)!==savedSnapshot,[form,savedSnapshot]);

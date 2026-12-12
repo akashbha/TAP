@@ -13,4 +13,14 @@ jobs:
       - run: npm run build
       - run: npm test
       - run: npx playwright install --with-deps chromium
+      - name: Allow Chromium sandbox on Ubuntu 24.04 runners
+        run: |
+          if [ -f /proc/sys/kernel/apparmor_restrict_unprivileged_userns ] && [ "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns)" = "1" ]; then
+            echo 'abi <abi/4.0>,
+include <tunables/global>
+profile playwright-chromium /home/*/.cache/ms-playwright/**/chrome* flags=(unconfined) {
+  userns,
+  include if exists <local/playwright-chromium>
+}' | sudo tee /etc/apparmor.d/playwright-chromium >/dev/null && sudo apparmor_parser -r /etc/apparmor.d/playwright-chromium || true
+          fi
       - run: npm run test:e2e

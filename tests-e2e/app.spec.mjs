@@ -112,12 +112,12 @@ test('real-time lesson Q&A syncs between trainee and trainer via SSE',async({bro
   await trainerPage.getByRole('button',{name:'Sign in'}).click();
   await dismissBadgeIfPresent(trainerPage);
 
-  await trainerPage.getByRole('button',{name:'Courses'}).click();
+  await trainerPage.getByRole('button',{name:'Courses',exact:true}).click();
   await trainerPage.getByRole('button',{name:/Course Q&A/i}).first().click();
   await expect(trainerPage.getByRole('heading',{name:title})).toBeVisible();
 
   const card=trainerPage.locator('article.qa-thread',{hasText:title});
-  await card.getByRole('button',{name:/Reply/}).click();
+  await card.getByRole('button',{name:/^Reply\s*\(/}).click();
   await card.locator('textarea[name="replyBody"]').fill('Yes, delivered instantaneously over SSE!');
   await card.getByRole('button',{name:'Post reply'}).click();
   await card.getByRole('button',{name:'Accept answer'}).click();
