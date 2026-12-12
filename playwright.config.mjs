@@ -7,7 +7,8 @@ export default defineConfig({
  workers:1,
  use:{
   baseURL:'http://127.0.0.1:4179',
-  headless:true
+  headless:true,
+  ...(process.env.PW_CHANNEL?{channel:process.env.PW_CHANNEL}:{})
  },
  webServer:{
   command:'node tests-e2e/e2e-server.mjs',

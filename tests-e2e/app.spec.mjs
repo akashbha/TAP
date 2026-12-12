@@ -68,12 +68,14 @@ test('forgot password, trainee registration, settings profile/password update, a
  await page.getByRole('button',{name:'Resend verification email'}).click();
  await expect(page.getByText(/Verification email sent/i)).toBeVisible();
 
- // Open Account & password settings and update display name + password
+ // Open Account & profile settings and update profile details + password
  await page.getByRole('button',{name:'Your profile'}).click();
- await page.getByRole('button',{name:/Account & password settings/i}).click();
+ await page.getByRole('button',{name:/Account & profile settings/i}).click();
  await page.locator('#settings-full-name').fill('Playwright Updated');
- await page.getByRole('button',{name:'Save profile'}).click();
- await expect(page.getByText('Profile saved.')).toBeVisible();
+ await page.locator('#settings-headline').fill('Platform Trainee');
+ await page.locator('#settings-location').fill('Bengaluru, IN');
+ await page.getByRole('button',{name:/Save profile/i}).click();
+ await expect(page.getByText(/Profile saved/i)).toBeVisible();
 
  await page.locator('#settings-current-password').fill('PlaywrightPass2026!');
  await page.locator('#settings-new-password').fill('UpdatedPass2026!!');
@@ -142,7 +144,7 @@ test('admin sends cohort invite link and invited trainee accepts into December c
   await adminPage.getByRole('button',{name:'Sign in'}).click();
   await dismissBadgeIfPresent(adminPage);
 
-  await adminPage.getByRole('button',{name:'People'}).click();
+  await adminPage.getByRole('button',{name:'People',exact:true}).click();
   await adminPage.getByRole('button',{name:'Invite by email'}).click();
   await adminPage.locator('#invite-create-email').fill(`invited-${Date.now()}@example.com`);
   await adminPage.locator('#invite-create-name').fill('Invited E2E');
