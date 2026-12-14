@@ -1,5 +1,7 @@
 # TAP — Training Analytics Portal
 
+**Live Deployment:** https://tap-training-portal.onrender.com/
+
 A full-stack IT Training Analytics Portal built with **React 19**, **Node.js 24**, **SQLite**, **Server-Sent Events (SSE)**, and **AI Study Assistance**. It records trainee session results (**scores, errors, and time**), tracks progress per trainee and per batch, and gives admins, trainers, and trainees dedicated authenticated workspaces.
 
 ---
