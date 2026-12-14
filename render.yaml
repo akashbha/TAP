@@ -4,7 +4,7 @@ services:
     runtime: node
     plan: free
     buildCommand: npm ci && npm run build
-    startCommand: node server/index.mjs --demo
+    startCommand: node server/seed.mjs --demo && node server/index.mjs --demo
     healthCheckPath: /api/health
     envVars:
       - key: NODE_VERSION
@@ -13,6 +13,8 @@ services:
         value: "true"
       - key: HOST
         value: "0.0.0.0"
+      - key: R2_PUBLIC_URL
+        value: "https://pub-0ba9841285ff4a6e9e663febfd599df6.r2.dev"
       - key: GEMINI_API_KEY
         sync: false
       - key: GEMINI_API_KEY_2

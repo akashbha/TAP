@@ -1,7 +1,7 @@
 import {createHash} from 'node:crypto';
 import {readdirSync,statSync,existsSync,realpathSync,readFileSync,writeFileSync} from 'node:fs';
-import {join,relative,sep} from 'node:path';
-import {pathToFileURL} from 'node:url';
+import {join,relative,sep,dirname,resolve} from 'node:path';
+import {fileURLToPath,pathToFileURL} from 'node:url';
 import {connectDatabase,transaction,audit} from './db.mjs';
 import {requireValue} from './security.mjs';
 
@@ -97,6 +97,40 @@ export function importLocalCourses(db,{root,ownerId,batchIds=[],baseUrl='',skipM
   audit(db,owner,'media.imported','catalog',cleanBase?'remote-r2':'local-devops',{courses:report.length,modules:chapters,lessons:count,baseUrl:cleanBase||undefined});
  });
  return {courses:report,modules:chapters,lessons:count,bytes,vttConverted};
+}
+
+export function importR2Catalog(db,{baseUrl,ownerId,batchIds=[],catalogPath=resolve(dirname(fileURLToPath(import.meta.url)),'r2-catalog.json')}){
+ const parsed=new URL(baseUrl);
+ requireValue(['http:','https:'].includes(parsed.protocol),400,'R2_PUBLIC_URL must use HTTP or HTTPS.');
+ const cleanBase=baseUrl.replace(/\/+$/,'');
+ const owner=db.prepare("SELECT id,role FROM users WHERE id=? AND active=1 AND role IN ('admin','trainer')").get(ownerId);
+ requireValue(owner,400,'Choose an active course owner.');
+ for(const batch of batchIds)requireValue(db.prepare('SELECT 1 FROM batches WHERE id=?').get(batch),400,'Batch not found.');
+ requireValue(existsSync(catalogPath),404,'R2 catalog manifest not found.');
+ const catalog=JSON.parse(readFileSync(catalogPath,'utf8'));
+ let lessons=0,modules=0;
+ transaction(db,()=>{
+  for(const course of catalog){
+   db.prepare('INSERT OR IGNORE INTO courses(id,owner_id,title,category,description,image,color,published) VALUES(?,?,?,?,?,?,?,1)')
+    .run(course.id,ownerId,course.title,course.category,course.description,course.image,course.color||'lime');
+   for(const mod of course.modules){
+    db.prepare('INSERT OR IGNORE INTO modules(id,course_id,title,position) VALUES(?,?,?,?)').run(mod.id,course.id,mod.title,mod.position);
+    modules++;
+    for(const les of mod.lessons){
+     const videoHref=`${cleanBase}/${les.videoPath}`;
+     const subHref=les.subtitlePath?`${cleanBase}/${les.subtitlePath}`:'';
+     db.prepare(`
+      INSERT INTO lessons(id,module_id,title,position,video_url,subtitle_url,content) VALUES(?,?,?,?,?,?,?)
+      ON CONFLICT(id) DO UPDATE SET video_url=excluded.video_url,subtitle_url=excluded.subtitle_url
+     `).run(les.id,mod.id,les.title,les.position,videoHref,subHref,les.content||'');
+     lessons++;
+    }
+   }
+   for(const batch of batchIds)db.prepare('INSERT OR IGNORE INTO batch_courses(batch_id,course_id) VALUES(?,?)').run(batch,course.id);
+  }
+  audit(db,owner,'media.imported','catalog','r2-manifest',{courses:catalog.length,modules,lessons,baseUrl:cleanBase});
+ });
+ return {courses:catalog.length,modules,lessons};
 }
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){

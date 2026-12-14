@@ -7,7 +7,7 @@ import {resolve,extname,sep} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {connectDatabase,projectRoot} from './db.mjs';
 import {createApi} from './api.mjs';
-import {importLocalCourses} from './import-courses.mjs';
+import {importLocalCourses,importR2Catalog} from './import-courses.mjs';
 import {streamMedia} from './media.mjs';
 import {HttpError} from './security.mjs';
 import {createTelemetry} from './telemetry.mjs';
@@ -70,10 +70,15 @@ export async function startServer(){
  const dev=process.argv.includes('--dev'),db=connectDatabase(),port=Number(process.env.PORT||4173),host=process.env.HOST||'127.0.0.1';
  const demoMode=(dev||process.argv.includes('--demo'))&&process.env.NODE_ENV!=='production'&&Boolean(db.prepare("SELECT 1 FROM audit_logs WHERE action='demo.seeded' LIMIT 1").get());
  if(demoMode)importTracks(db,'trainer','december');
+ const r2Base=(process.env.R2_PUBLIC_URL||'').trim();
  const siblingDevops=resolve(projectRoot,'../devops-library');
  const localRoot=process.env.LOCAL_COURSE_ROOT||(demoMode?(existsSync('C:\\Docker Course')?'C:\\Docker Course':existsSync(siblingDevops)?siblingDevops:''):'');
- if(localRoot&&!db.prepare('SELECT 1 FROM media_assets LIMIT 1').get()){
-  try{const ownerId=process.env.LOCAL_COURSE_OWNER||(demoMode?'trainer':''),batchIds=process.env.LOCAL_COURSE_BATCHES?process.env.LOCAL_COURSE_BATCHES.split(',').filter(Boolean):demoMode?['december']:[];const report=importLocalCourses(db,{root:localRoot,ownerId,batchIds});console.log(`Linked ${report.lessons} local video lessons across ${report.courses.length} courses.`)}catch(error){console.warn('Local course linking skipped: '+error.message)}
+ const courseOwner=process.env.LOCAL_COURSE_OWNER||(demoMode?'trainer':'');
+ const courseBatches=process.env.LOCAL_COURSE_BATCHES?process.env.LOCAL_COURSE_BATCHES.split(',').filter(Boolean):demoMode?['december']:[];
+ if(r2Base&&courseOwner&&!db.prepare("SELECT 1 FROM courses WHERE id LIKE 'local-%' LIMIT 1").get()){
+  try{const report=importR2Catalog(db,{baseUrl:r2Base,ownerId:courseOwner,batchIds:courseBatches});console.log(`Linked ${report.lessons} R2 video lessons across ${report.courses} courses.`)}catch(error){console.warn('R2 catalog linking skipped: '+error.message)}
+ }else if(!r2Base&&localRoot&&!db.prepare('SELECT 1 FROM media_assets LIMIT 1').get()){
+  try{const report=importLocalCourses(db,{root:localRoot,ownerId:courseOwner,batchIds:courseBatches});console.log(`Linked ${report.lessons} local video lessons across ${report.courses.length} courses.`)}catch(error){console.warn('Local course linking skipped: '+error.message)}
  }
  const dispatch=createApi(db,{secureCookies:process.env.COOKIE_SECURE==='true'||process.env.NODE_ENV==='production',appOrigin:process.env.APP_ORIGIN||'',demoMode});
  const server=createHttpServer(dispatch,{development:dev});let vite;

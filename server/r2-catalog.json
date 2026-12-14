@@ -1,0 +1,1136 @@
+[
+  {
+    "id": "local-6ffbaebe96974f2f515eca39",
+    "title": "Docker Foundations",
+    "category": "DevOps & cloud",
+    "description": "Set up Docker, run containers, build images, work with persistent volumes and connect services with Compose.",
+    "image": "/assets/course-data.webp",
+    "color": "lime",
+    "modules": [
+      {
+        "id": "local-f247c7be1a0eb55b6b1f6ebb",
+        "title": "The Best Way to Setup Docker for Your OS",
+        "position": 0,
+        "lessons": [
+          {
+            "id": "local-1f6cba389db31b2946d9cc11",
+            "title": "Docker Editions Which Do I Use",
+            "position": 0,
+            "videoPath": "2.%20The%20Best%20Way%20to%20Setup%20Docker%20for%20Your%20OS/1.%20Docker%20Editions%20Which%20Do%20I%20Use.mp4",
+            "subtitlePath": "2.%20The%20Best%20Way%20to%20Setup%20Docker%20for%20Your%20OS/1.%20Docker%20Editions%20Which%20Do%20I%20Use.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-30b1b937e4e4fc2ab2915e58",
+            "title": "Windows Docker Options",
+            "position": 1,
+            "videoPath": "2.%20The%20Best%20Way%20to%20Setup%20Docker%20for%20Your%20OS/3.%20Windows%20Docker%20Options.mp4",
+            "subtitlePath": "2.%20The%20Best%20Way%20to%20Setup%20Docker%20for%20Your%20OS/3.%20Windows%20Docker%20Options.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-20234868b789847280b1c4e8",
+            "title": "Docker for Windows 10 ProEnt Setup and Tips",
+            "position": 2,
+            "videoPath": "2.%20The%20Best%20Way%20to%20Setup%20Docker%20for%20Your%20OS/4.%20Docker%20for%20Windows%2010%20ProEnt%20Setup%20and%20Tips.mp4",
+            "subtitlePath": "2.%20The%20Best%20Way%20to%20Setup%20Docker%20for%20Your%20OS/4.%20Docker%20for%20Windows%2010%20ProEnt%20Setup%20and%20Tips.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-6c8c3a796a9323035cd937dc",
+            "title": "Docker Toolbox for Win7, 8, and 10 Home Setup and Tips",
+            "position": 3,
+            "videoPath": "2.%20The%20Best%20Way%20to%20Setup%20Docker%20for%20Your%20OS/5.%20Docker%20Toolbox%20for%20Win7%2C%208%2C%20and%2010%20Home%20Setup%20and%20Tips.mp4",
+            "subtitlePath": "2.%20The%20Best%20Way%20to%20Setup%20Docker%20for%20Your%20OS/5.%20Docker%20Toolbox%20for%20Win7%2C%208%2C%20and%2010%20Home%20Setup%20and%20Tips.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-81df32c6f68e230e9a6cd31e",
+            "title": "Docker for Mac Setup and Tips",
+            "position": 4,
+            "videoPath": "2.%20The%20Best%20Way%20to%20Setup%20Docker%20for%20Your%20OS/6.%20Docker%20for%20Mac%20Setup%20and%20Tips.mp4",
+            "subtitlePath": "2.%20The%20Best%20Way%20to%20Setup%20Docker%20for%20Your%20OS/6.%20Docker%20for%20Mac%20Setup%20and%20Tips.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-44144c69bab68bd3e37933b3",
+            "title": "Docker for Linux Setup and Tips",
+            "position": 5,
+            "videoPath": "2.%20The%20Best%20Way%20to%20Setup%20Docker%20for%20Your%20OS/7.%20Docker%20for%20Linux%20Setup%20and%20Tips.mp4",
+            "subtitlePath": "2.%20The%20Best%20Way%20to%20Setup%20Docker%20for%20Your%20OS/7.%20Docker%20for%20Linux%20Setup%20and%20Tips.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          }
+        ]
+      },
+      {
+        "id": "local-86f2311381d670708cd8d1cf",
+        "title": "Creating and Using Containers Like a Boss",
+        "position": 1,
+        "lessons": [
+          {
+            "id": "local-7b5042cb3237ef1da06ed1cc",
+            "title": "Check Our Docker Install and Config",
+            "position": 0,
+            "videoPath": "3.%20Creating%20and%20Using%20Containers%20Like%20a%20Boss/1.%20Check%20Our%20Docker%20Install%20and%20Config.mp4",
+            "subtitlePath": "3.%20Creating%20and%20Using%20Containers%20Like%20a%20Boss/1.%20Check%20Our%20Docker%20Install%20and%20Config.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-361daecf59b88005e5bba308",
+            "title": "Starting a Nginx Web Server",
+            "position": 1,
+            "videoPath": "3.%20Creating%20and%20Using%20Containers%20Like%20a%20Boss/2.%20Starting%20a%20Nginx%20Web%20Server.mp4",
+            "subtitlePath": "3.%20Creating%20and%20Using%20Containers%20Like%20a%20Boss/2.%20Starting%20a%20Nginx%20Web%20Server.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-9d9d907a01a721d70c5742c0",
+            "title": "Debrief What Happens When We Run a Container",
+            "position": 2,
+            "videoPath": "3.%20Creating%20and%20Using%20Containers%20Like%20a%20Boss/3.%20Debrief%20What%20Happens%20When%20We%20Run%20a%20Container.mp4",
+            "subtitlePath": "3.%20Creating%20and%20Using%20Containers%20Like%20a%20Boss/3.%20Debrief%20What%20Happens%20When%20We%20Run%20a%20Container.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-7d5133b5bd993d0b5ea54397",
+            "title": "Container VS. VM It's Just a Process",
+            "position": 3,
+            "videoPath": "3.%20Creating%20and%20Using%20Containers%20Like%20a%20Boss/4.%20Container%20VS.%20VM%20It's%20Just%20a%20Process.mp4",
+            "subtitlePath": "3.%20Creating%20and%20Using%20Containers%20Like%20a%20Boss/4.%20Container%20VS.%20VM%20It's%20Just%20a%20Process.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-8c732014e895186234768af5",
+            "title": "Assignment Manage Multiple Containers",
+            "position": 4,
+            "videoPath": "3.%20Creating%20and%20Using%20Containers%20Like%20a%20Boss/6.%20Assignment%20Manage%20Multiple%20Containers.mp4",
+            "subtitlePath": "3.%20Creating%20and%20Using%20Containers%20Like%20a%20Boss/6.%20Assignment%20Manage%20Multiple%20Containers.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-dd03b7f0321d76804df117a8",
+            "title": "Assignment Answers Manage Multiple Containers",
+            "position": 5,
+            "videoPath": "3.%20Creating%20and%20Using%20Containers%20Like%20a%20Boss/7.%20Assignment%20Answers%20Manage%20Multiple%20Containers.mp4",
+            "subtitlePath": "3.%20Creating%20and%20Using%20Containers%20Like%20a%20Boss/7.%20Assignment%20Answers%20Manage%20Multiple%20Containers.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-5d2eb2d1af028757003703a7",
+            "title": "What's Going On In Containers CLI Process Monitoring",
+            "position": 6,
+            "videoPath": "3.%20Creating%20and%20Using%20Containers%20Like%20a%20Boss/9.%20What's%20Going%20On%20In%20Containers%20CLI%20Process%20Monitoring.mp4",
+            "subtitlePath": "3.%20Creating%20and%20Using%20Containers%20Like%20a%20Boss/9.%20What's%20Going%20On%20In%20Containers%20CLI%20Process%20Monitoring.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-718893c993628a0b67a5bf55",
+            "title": "Getting a Shell Inside Containers No Need for SSH",
+            "position": 7,
+            "videoPath": "3.%20Creating%20and%20Using%20Containers%20Like%20a%20Boss/10.%20Getting%20a%20Shell%20Inside%20Containers%20No%20Need%20for%20SSH.mp4",
+            "subtitlePath": "3.%20Creating%20and%20Using%20Containers%20Like%20a%20Boss/10.%20Getting%20a%20Shell%20Inside%20Containers%20No%20Need%20for%20SSH.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-196c89371cd5d8a6c768ad2a",
+            "title": "Docker Networks Concepts for Private and Public Comms in Containers",
+            "position": 8,
+            "videoPath": "3.%20Creating%20and%20Using%20Containers%20Like%20a%20Boss/11.%20Docker%20Networks%20Concepts%20for%20Private%20and%20Public%20Comms%20in%20Containers.mp4",
+            "subtitlePath": "3.%20Creating%20and%20Using%20Containers%20Like%20a%20Boss/11.%20Docker%20Networks%20Concepts%20for%20Private%20and%20Public%20Comms%20in%20Containers.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-4075be9360f22e44d8104bfb",
+            "title": "Docker Networks CLI Management of Virtual Networks",
+            "position": 9,
+            "videoPath": "3.%20Creating%20and%20Using%20Containers%20Like%20a%20Boss/13.%20Docker%20Networks%20CLI%20Management%20of%20Virtual%20Networks.mp4",
+            "subtitlePath": "3.%20Creating%20and%20Using%20Containers%20Like%20a%20Boss/13.%20Docker%20Networks%20CLI%20Management%20of%20Virtual%20Networks.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-005e69a855f6a24ef35dcfb0",
+            "title": "Docker Networks DNS and How Containers Find Each Other",
+            "position": 10,
+            "videoPath": "3.%20Creating%20and%20Using%20Containers%20Like%20a%20Boss/14.%20Docker%20Networks%20DNS%20and%20How%20Containers%20Find%20Each%20Other.mp4",
+            "subtitlePath": "3.%20Creating%20and%20Using%20Containers%20Like%20a%20Boss/14.%20Docker%20Networks%20DNS%20and%20How%20Containers%20Find%20Each%20Other.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-a6d1db64d771d59ebf865848",
+            "title": "Assignment Using Containers for CLI Testing",
+            "position": 11,
+            "videoPath": "3.%20Creating%20and%20Using%20Containers%20Like%20a%20Boss/16.%20Assignment%20Using%20Containers%20for%20CLI%20Testing.mp4",
+            "subtitlePath": "3.%20Creating%20and%20Using%20Containers%20Like%20a%20Boss/16.%20Assignment%20Using%20Containers%20for%20CLI%20Testing.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-c30df9fb40ac78c9c311e69e",
+            "title": "Assignment Answers Using Containers for CLI Testing",
+            "position": 12,
+            "videoPath": "3.%20Creating%20and%20Using%20Containers%20Like%20a%20Boss/17.%20Assignment%20Answers%20Using%20Containers%20for%20CLI%20Testing.mp4",
+            "subtitlePath": "3.%20Creating%20and%20Using%20Containers%20Like%20a%20Boss/17.%20Assignment%20Answers%20Using%20Containers%20for%20CLI%20Testing.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-de03c01698ed8576dfd349b5",
+            "title": "Assignment DNS Round Robin Test",
+            "position": 13,
+            "videoPath": "3.%20Creating%20and%20Using%20Containers%20Like%20a%20Boss/19.%20Assignment%20DNS%20Round%20Robin%20Test.mp4",
+            "subtitlePath": "3.%20Creating%20and%20Using%20Containers%20Like%20a%20Boss/19.%20Assignment%20DNS%20Round%20Robin%20Test.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-fcbc60c46c44fed725c09fa3",
+            "title": "Assignment Answers DNS Round Robin Test",
+            "position": 14,
+            "videoPath": "3.%20Creating%20and%20Using%20Containers%20Like%20a%20Boss/20.%20Assignment%20Answers%20DNS%20Round%20Robin%20Test.mp4",
+            "subtitlePath": "3.%20Creating%20and%20Using%20Containers%20Like%20a%20Boss/20.%20Assignment%20Answers%20DNS%20Round%20Robin%20Test.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          }
+        ]
+      },
+      {
+        "id": "local-b83065cd7adb61fd657c5e54",
+        "title": "Container Images, Where To Find Them and How To Build Them",
+        "position": 2,
+        "lessons": [
+          {
+            "id": "local-141e04f4d3ea61cd29682d61",
+            "title": "What's In An Image (and What Isn't)",
+            "position": 0,
+            "videoPath": "4.%20Container%20Images%2C%20Where%20To%20Find%20Them%20and%20How%20To%20Build%20Them/1.%20What's%20In%20An%20Image%20(and%20What%20Isn't).mp4",
+            "subtitlePath": "4.%20Container%20Images%2C%20Where%20To%20Find%20Them%20and%20How%20To%20Build%20Them/1.%20What's%20In%20An%20Image%20(and%20What%20Isn't).vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-04b3a13bf660ffc43d56a3a1",
+            "title": "The Mighty Hub Using Docker Hub Registry Images",
+            "position": 1,
+            "videoPath": "4.%20Container%20Images%2C%20Where%20To%20Find%20Them%20and%20How%20To%20Build%20Them/2.%20The%20Mighty%20Hub%20Using%20Docker%20Hub%20Registry%20Images.mp4",
+            "subtitlePath": "4.%20Container%20Images%2C%20Where%20To%20Find%20Them%20and%20How%20To%20Build%20Them/2.%20The%20Mighty%20Hub%20Using%20Docker%20Hub%20Registry%20Images.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-c2e32deed24803e3945ff284",
+            "title": "Images and Their Layers Discover the Image Cache",
+            "position": 2,
+            "videoPath": "4.%20Container%20Images%2C%20Where%20To%20Find%20Them%20and%20How%20To%20Build%20Them/3.%20Images%20and%20Their%20Layers%20Discover%20the%20Image%20Cache.mp4",
+            "subtitlePath": "4.%20Container%20Images%2C%20Where%20To%20Find%20Them%20and%20How%20To%20Build%20Them/3.%20Images%20and%20Their%20Layers%20Discover%20the%20Image%20Cache.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-9cb3fb0199ece940e86cef88",
+            "title": "Image Tagging and Pushing to Docker Hub",
+            "position": 3,
+            "videoPath": "4.%20Container%20Images%2C%20Where%20To%20Find%20Them%20and%20How%20To%20Build%20Them/4.%20Image%20Tagging%20and%20Pushing%20to%20Docker%20Hub.mp4",
+            "subtitlePath": "4.%20Container%20Images%2C%20Where%20To%20Find%20Them%20and%20How%20To%20Build%20Them/4.%20Image%20Tagging%20and%20Pushing%20to%20Docker%20Hub.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-89bf642264b96984751d75ed",
+            "title": "Building Images The Dockerfile Basics",
+            "position": 4,
+            "videoPath": "4.%20Container%20Images%2C%20Where%20To%20Find%20Them%20and%20How%20To%20Build%20Them/5.%20Building%20Images%20The%20Dockerfile%20Basics.mp4",
+            "subtitlePath": "4.%20Container%20Images%2C%20Where%20To%20Find%20Them%20and%20How%20To%20Build%20Them/5.%20Building%20Images%20The%20Dockerfile%20Basics.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-304fffdf4a3bd296db9ac0e0",
+            "title": "Building Images Running Docker Builds",
+            "position": 5,
+            "videoPath": "4.%20Container%20Images%2C%20Where%20To%20Find%20Them%20and%20How%20To%20Build%20Them/6.%20Building%20Images%20Running%20Docker%20Builds.mp4",
+            "subtitlePath": "4.%20Container%20Images%2C%20Where%20To%20Find%20Them%20and%20How%20To%20Build%20Them/6.%20Building%20Images%20Running%20Docker%20Builds.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-df4b5c9ba27d226902e649bd",
+            "title": "Building Images Extending Official Images",
+            "position": 6,
+            "videoPath": "4.%20Container%20Images%2C%20Where%20To%20Find%20Them%20and%20How%20To%20Build%20Them/7.%20Building%20Images%20Extending%20Official%20Images.mp4",
+            "subtitlePath": "4.%20Container%20Images%2C%20Where%20To%20Find%20Them%20and%20How%20To%20Build%20Them/7.%20Building%20Images%20Extending%20Official%20Images.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-e5a885882c922eab21a5d8f2",
+            "title": "Assignment Build Your Own Dockerfile and Run Containers From It",
+            "position": 7,
+            "videoPath": "4.%20Container%20Images%2C%20Where%20To%20Find%20Them%20and%20How%20To%20Build%20Them/9.%20Assignment%20Build%20Your%20Own%20Dockerfile%20and%20Run%20Containers%20From%20It.mp4",
+            "subtitlePath": "4.%20Container%20Images%2C%20Where%20To%20Find%20Them%20and%20How%20To%20Build%20Them/9.%20Assignment%20Build%20Your%20Own%20Dockerfile%20and%20Run%20Containers%20From%20It.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-d2d46e2716d25074322b6aa9",
+            "title": "Assignment Answers Build Your Own Dockerfile and Run Containers From It",
+            "position": 8,
+            "videoPath": "4.%20Container%20Images%2C%20Where%20To%20Find%20Them%20and%20How%20To%20Build%20Them/10.%20Assignment%20Answers%20Build%20Your%20Own%20Dockerfile%20and%20Run%20Containers%20From%20It.mp4",
+            "subtitlePath": "4.%20Container%20Images%2C%20Where%20To%20Find%20Them%20and%20How%20To%20Build%20Them/10.%20Assignment%20Answers%20Build%20Your%20Own%20Dockerfile%20and%20Run%20Containers%20From%20It.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          }
+        ]
+      },
+      {
+        "id": "local-38d76db12f8844faeff026dd",
+        "title": "Container Lifetime & Persistent Data Volumes, Volumes, Volumes",
+        "position": 3,
+        "lessons": [
+          {
+            "id": "local-a08d58ee0406a30801f7ee71",
+            "title": "Container Lifetime & Persistent Data",
+            "position": 0,
+            "videoPath": "5.%20Container%20Lifetime%20%26%20Persistent%20Data%20Volumes%2C%20Volumes%2C%20Volumes/1.%20Container%20Lifetime%20%26%20Persistent%20Data.mp4",
+            "subtitlePath": "5.%20Container%20Lifetime%20%26%20Persistent%20Data%20Volumes%2C%20Volumes%2C%20Volumes/1.%20Container%20Lifetime%20%26%20Persistent%20Data.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-75ed71a0c89113481305e0d4",
+            "title": "Persistent Data Data Volumes",
+            "position": 1,
+            "videoPath": "5.%20Container%20Lifetime%20%26%20Persistent%20Data%20Volumes%2C%20Volumes%2C%20Volumes/2.%20Persistent%20Data%20Data%20Volumes.mp4",
+            "subtitlePath": "5.%20Container%20Lifetime%20%26%20Persistent%20Data%20Volumes%2C%20Volumes%2C%20Volumes/2.%20Persistent%20Data%20Data%20Volumes.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-9517559f2adb6a78f246f9a9",
+            "title": "Persistent Data Bind Mounting",
+            "position": 2,
+            "videoPath": "5.%20Container%20Lifetime%20%26%20Persistent%20Data%20Volumes%2C%20Volumes%2C%20Volumes/4.%20Persistent%20Data%20Bind%20Mounting.mp4",
+            "subtitlePath": "5.%20Container%20Lifetime%20%26%20Persistent%20Data%20Volumes%2C%20Volumes%2C%20Volumes/4.%20Persistent%20Data%20Bind%20Mounting.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-37a2696fc4214939635bb4f8",
+            "title": "Assignment Database Upgrades with Named Volumes",
+            "position": 3,
+            "videoPath": "5.%20Container%20Lifetime%20%26%20Persistent%20Data%20Volumes%2C%20Volumes%2C%20Volumes/6.%20Assignment%20Database%20Upgrades%20with%20Named%20Volumes.mp4",
+            "subtitlePath": "5.%20Container%20Lifetime%20%26%20Persistent%20Data%20Volumes%2C%20Volumes%2C%20Volumes/6.%20Assignment%20Database%20Upgrades%20with%20Named%20Volumes.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-a6d22c9319d89226d162dd5a",
+            "title": "Assignment Answers Database Upgrades with Named Volumes",
+            "position": 4,
+            "videoPath": "5.%20Container%20Lifetime%20%26%20Persistent%20Data%20Volumes%2C%20Volumes%2C%20Volumes/7.%20Assignment%20Answers%20Database%20Upgrades%20with%20Named%20Volumes.mp4",
+            "subtitlePath": "5.%20Container%20Lifetime%20%26%20Persistent%20Data%20Volumes%2C%20Volumes%2C%20Volumes/7.%20Assignment%20Answers%20Database%20Upgrades%20with%20Named%20Volumes.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-3d5b2c13bb759d842ae1c791",
+            "title": "Assignment Edit Code Running In Containers With Bind Mounts",
+            "position": 5,
+            "videoPath": "5.%20Container%20Lifetime%20%26%20Persistent%20Data%20Volumes%2C%20Volumes%2C%20Volumes/8.%20Assignment%20Edit%20Code%20Running%20In%20Containers%20With%20Bind%20Mounts.mp4",
+            "subtitlePath": "5.%20Container%20Lifetime%20%26%20Persistent%20Data%20Volumes%2C%20Volumes%2C%20Volumes/8.%20Assignment%20Edit%20Code%20Running%20In%20Containers%20With%20Bind%20Mounts.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-880bddd6a1b0c3814565d8f8",
+            "title": "Assignment Answers Edit Code Running In Containers With Bind Mounts",
+            "position": 6,
+            "videoPath": "5.%20Container%20Lifetime%20%26%20Persistent%20Data%20Volumes%2C%20Volumes%2C%20Volumes/9.%20Assignment%20Answers%20Edit%20Code%20Running%20In%20Containers%20With%20Bind%20Mounts.mp4",
+            "subtitlePath": "5.%20Container%20Lifetime%20%26%20Persistent%20Data%20Volumes%2C%20Volumes%2C%20Volumes/9.%20Assignment%20Answers%20Edit%20Code%20Running%20In%20Containers%20With%20Bind%20Mounts.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          }
+        ]
+      },
+      {
+        "id": "local-e63dc0acea6122f3f6b9d609",
+        "title": "Making It Easier with Docker Compose The Multi-Container Tool",
+        "position": 4,
+        "lessons": [
+          {
+            "id": "local-f03ce0e042d68fe515063b76",
+            "title": "Docker Compose and The docker-compose.yml File",
+            "position": 0,
+            "videoPath": "6.%20Making%20It%20Easier%20with%20Docker%20Compose%20The%20Multi-Container%20Tool/1.%20Docker%20Compose%20and%20The%20docker-compose.yml%20File.mp4",
+            "subtitlePath": "6.%20Making%20It%20Easier%20with%20Docker%20Compose%20The%20Multi-Container%20Tool/1.%20Docker%20Compose%20and%20The%20docker-compose.yml%20File.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-3e380ec2b6620033f1f112dc",
+            "title": "Trying Out Basic Compose Commands",
+            "position": 1,
+            "videoPath": "6.%20Making%20It%20Easier%20with%20Docker%20Compose%20The%20Multi-Container%20Tool/2.%20Trying%20Out%20Basic%20Compose%20Commands.mp4",
+            "subtitlePath": "6.%20Making%20It%20Easier%20with%20Docker%20Compose%20The%20Multi-Container%20Tool/2.%20Trying%20Out%20Basic%20Compose%20Commands.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-2c60cf77b04f094626e6cdff",
+            "title": "Assignment Build a Compose File For a Multi-Container Service",
+            "position": 2,
+            "videoPath": "6.%20Making%20It%20Easier%20with%20Docker%20Compose%20The%20Multi-Container%20Tool/3.%20Assignment%20Build%20a%20Compose%20File%20For%20a%20Multi-Container%20Service.mp4",
+            "subtitlePath": "6.%20Making%20It%20Easier%20with%20Docker%20Compose%20The%20Multi-Container%20Tool/3.%20Assignment%20Build%20a%20Compose%20File%20For%20a%20Multi-Container%20Service.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-5c14b7ffcab0b9ef57b15419",
+            "title": "Assignment Answers Build a Compose File For a Multi-Container Service",
+            "position": 3,
+            "videoPath": "6.%20Making%20It%20Easier%20with%20Docker%20Compose%20The%20Multi-Container%20Tool/4.%20Assignment%20Answers%20Build%20a%20Compose%20File%20For%20a%20Multi-Container%20Service.mp4",
+            "subtitlePath": "6.%20Making%20It%20Easier%20with%20Docker%20Compose%20The%20Multi-Container%20Tool/4.%20Assignment%20Answers%20Build%20a%20Compose%20File%20For%20a%20Multi-Container%20Service.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-ae29e5fa4d4129c5c347baac",
+            "title": "Adding Image Building to Compose Files",
+            "position": 4,
+            "videoPath": "6.%20Making%20It%20Easier%20with%20Docker%20Compose%20The%20Multi-Container%20Tool/5.%20Adding%20Image%20Building%20to%20Compose%20Files.mp4",
+            "subtitlePath": "6.%20Making%20It%20Easier%20with%20Docker%20Compose%20The%20Multi-Container%20Tool/5.%20Adding%20Image%20Building%20to%20Compose%20Files.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-432a874647502378414df6a2",
+            "title": "Assignment Compose For Run-Time Image Building and Multi-Container Development",
+            "position": 5,
+            "videoPath": "6.%20Making%20It%20Easier%20with%20Docker%20Compose%20The%20Multi-Container%20Tool/6.%20Assignment%20Compose%20For%20Run-Time%20Image%20Building%20and%20Multi-Container%20Development.mp4",
+            "subtitlePath": "6.%20Making%20It%20Easier%20with%20Docker%20Compose%20The%20Multi-Container%20Tool/6.%20Assignment%20Compose%20For%20Run-Time%20Image%20Building%20and%20Multi-Container%20Development.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-d990360ea26858a41b5142bc",
+            "title": "Assignment Answers Compose For Run-Time Image Building and Multi-Container Dev",
+            "position": 6,
+            "videoPath": "6.%20Making%20It%20Easier%20with%20Docker%20Compose%20The%20Multi-Container%20Tool/7.%20Assignment%20Answers%20Compose%20For%20Run-Time%20Image%20Building%20and%20Multi-Container%20Dev.mp4",
+            "subtitlePath": "6.%20Making%20It%20Easier%20with%20Docker%20Compose%20The%20Multi-Container%20Tool/7.%20Assignment%20Answers%20Compose%20For%20Run-Time%20Image%20Building%20and%20Multi-Container%20Dev.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "local-e5546f883918bb449dca95fb",
+    "title": "Docker Swarm & Registries",
+    "category": "DevOps & cloud",
+    "description": "Orchestrate services with Swarm, manage their lifecycle and distribute images through container registries.",
+    "image": "/assets/course-data.webp",
+    "color": "lime",
+    "modules": [
+      {
+        "id": "local-645b2db2559afc7c7bc624ea",
+        "title": "Swarm Intro and Creating a 3-Node Swarm Cluster",
+        "position": 0,
+        "lessons": [
+          {
+            "id": "local-d9087e8b90506b249c6e6b77",
+            "title": "Swarm Mode Built-In Orchestration",
+            "position": 0,
+            "videoPath": "7.%20Swarm%20Intro%20and%20Creating%20a%203-Node%20Swarm%20Cluster/1.%20Swarm%20Mode%20Built-In%20Orchestration.mp4",
+            "subtitlePath": "7.%20Swarm%20Intro%20and%20Creating%20a%203-Node%20Swarm%20Cluster/1.%20Swarm%20Mode%20Built-In%20Orchestration.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-525510c04c5525198aff78b6",
+            "title": "Create Your First Service and Scale It Locally",
+            "position": 1,
+            "videoPath": "7.%20Swarm%20Intro%20and%20Creating%20a%203-Node%20Swarm%20Cluster/2.%20Create%20Your%20First%20Service%20and%20Scale%20It%20Locally.mp4",
+            "subtitlePath": "7.%20Swarm%20Intro%20and%20Creating%20a%203-Node%20Swarm%20Cluster/2.%20Create%20Your%20First%20Service%20and%20Scale%20It%20Locally.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-7f97f3d3484119c267d60100",
+            "title": "Creating a 3-Node Swarm Cluster",
+            "position": 2,
+            "videoPath": "7.%20Swarm%20Intro%20and%20Creating%20a%203-Node%20Swarm%20Cluster/5.%20Creating%20a%203-Node%20Swarm%20Cluster.mp4",
+            "subtitlePath": "7.%20Swarm%20Intro%20and%20Creating%20a%203-Node%20Swarm%20Cluster/5.%20Creating%20a%203-Node%20Swarm%20Cluster.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          }
+        ]
+      },
+      {
+        "id": "local-35bbd7a4a3ee821a21323649",
+        "title": "Swarm Basic Features and How to Use Them In Your Workflow",
+        "position": 1,
+        "lessons": [
+          {
+            "id": "local-43ed7f81cabc2b551440a42d",
+            "title": "Scaling Out with Overlay Networking",
+            "position": 0,
+            "videoPath": "8.%20Swarm%20Basic%20Features%20and%20How%20to%20Use%20Them%20In%20Your%20Workflow/1.%20Scaling%20Out%20with%20Overlay%20Networking.mp4",
+            "subtitlePath": "8.%20Swarm%20Basic%20Features%20and%20How%20to%20Use%20Them%20In%20Your%20Workflow/1.%20Scaling%20Out%20with%20Overlay%20Networking.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-a18c50492aad064249c59151",
+            "title": "Scaling Out with Routing Mesh",
+            "position": 1,
+            "videoPath": "8.%20Swarm%20Basic%20Features%20and%20How%20to%20Use%20Them%20In%20Your%20Workflow/2.%20Scaling%20Out%20with%20Routing%20Mesh.mp4",
+            "subtitlePath": "8.%20Swarm%20Basic%20Features%20and%20How%20to%20Use%20Them%20In%20Your%20Workflow/2.%20Scaling%20Out%20with%20Routing%20Mesh.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-51fee9f397bcf2e992d5e194",
+            "title": "Assignment Create A Multi-Service Multi-Node Web App",
+            "position": 2,
+            "videoPath": "8.%20Swarm%20Basic%20Features%20and%20How%20to%20Use%20Them%20In%20Your%20Workflow/4.%20Assignment%20Create%20A%20Multi-Service%20Multi-Node%20Web%20App.mp4",
+            "subtitlePath": "8.%20Swarm%20Basic%20Features%20and%20How%20to%20Use%20Them%20In%20Your%20Workflow/4.%20Assignment%20Create%20A%20Multi-Service%20Multi-Node%20Web%20App.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-304cd2ec7168ce2d9be49a88",
+            "title": "Assignment Answers Create A Multi-Service Multi-Node Web App",
+            "position": 3,
+            "videoPath": "8.%20Swarm%20Basic%20Features%20and%20How%20to%20Use%20Them%20In%20Your%20Workflow/5.%20Assignment%20Answers%20Create%20A%20Multi-Service%20Multi-Node%20Web%20App.mp4",
+            "subtitlePath": "8.%20Swarm%20Basic%20Features%20and%20How%20to%20Use%20Them%20In%20Your%20Workflow/5.%20Assignment%20Answers%20Create%20A%20Multi-Service%20Multi-Node%20Web%20App.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-7b58ba604d92227c9785fb99",
+            "title": "Swarm Stacks and Production Grade Compose",
+            "position": 4,
+            "videoPath": "8.%20Swarm%20Basic%20Features%20and%20How%20to%20Use%20Them%20In%20Your%20Workflow/6.%20Swarm%20Stacks%20and%20Production%20Grade%20Compose.mp4",
+            "subtitlePath": "8.%20Swarm%20Basic%20Features%20and%20How%20to%20Use%20Them%20In%20Your%20Workflow/6.%20Swarm%20Stacks%20and%20Production%20Grade%20Compose.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-9b1265d071019f9c3cd6516e",
+            "title": "Secrets Storage for Swarm Protecting Your Environment Variables",
+            "position": 5,
+            "videoPath": "8.%20Swarm%20Basic%20Features%20and%20How%20to%20Use%20Them%20In%20Your%20Workflow/7.%20Secrets%20Storage%20for%20Swarm%20Protecting%20Your%20Environment%20Variables.mp4",
+            "subtitlePath": "8.%20Swarm%20Basic%20Features%20and%20How%20to%20Use%20Them%20In%20Your%20Workflow/7.%20Secrets%20Storage%20for%20Swarm%20Protecting%20Your%20Environment%20Variables.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-cc76813a7c704e871dc17364",
+            "title": "Using Secrets in Swarm Services",
+            "position": 6,
+            "videoPath": "8.%20Swarm%20Basic%20Features%20and%20How%20to%20Use%20Them%20In%20Your%20Workflow/8.%20Using%20Secrets%20in%20Swarm%20Services.mp4",
+            "subtitlePath": "8.%20Swarm%20Basic%20Features%20and%20How%20to%20Use%20Them%20In%20Your%20Workflow/8.%20Using%20Secrets%20in%20Swarm%20Services.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-c1c5ea7654efe79604082aa5",
+            "title": "Using Secrets with Swarm Stacks",
+            "position": 7,
+            "videoPath": "8.%20Swarm%20Basic%20Features%20and%20How%20to%20Use%20Them%20In%20Your%20Workflow/9.%20Using%20Secrets%20with%20Swarm%20Stacks.mp4",
+            "subtitlePath": "8.%20Swarm%20Basic%20Features%20and%20How%20to%20Use%20Them%20In%20Your%20Workflow/9.%20Using%20Secrets%20with%20Swarm%20Stacks.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-443f252241a2420f752189ce",
+            "title": "Assignment Create A Stack with Secrets and Deploy",
+            "position": 8,
+            "videoPath": "8.%20Swarm%20Basic%20Features%20and%20How%20to%20Use%20Them%20In%20Your%20Workflow/10.%20Assignment%20Create%20A%20Stack%20with%20Secrets%20and%20Deploy.mp4",
+            "subtitlePath": "8.%20Swarm%20Basic%20Features%20and%20How%20to%20Use%20Them%20In%20Your%20Workflow/10.%20Assignment%20Create%20A%20Stack%20with%20Secrets%20and%20Deploy.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-416008f7c684ada9a9f81a3d",
+            "title": "Assignment Answers Create A Stack with Secrets and Deploy",
+            "position": 9,
+            "videoPath": "8.%20Swarm%20Basic%20Features%20and%20How%20to%20Use%20Them%20In%20Your%20Workflow/11.%20Assignment%20Answers%20Create%20A%20Stack%20with%20Secrets%20and%20Deploy.mp4",
+            "subtitlePath": "8.%20Swarm%20Basic%20Features%20and%20How%20to%20Use%20Them%20In%20Your%20Workflow/11.%20Assignment%20Answers%20Create%20A%20Stack%20with%20Secrets%20and%20Deploy.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          }
+        ]
+      },
+      {
+        "id": "local-cd23dc45ee9e6c5cc8125a47",
+        "title": "Swarm App Lifecycle",
+        "position": 2,
+        "lessons": [
+          {
+            "id": "local-7a3a121b9c0a5c0d25baa1b5",
+            "title": "Using Secrets With Local Docker Compose",
+            "position": 0,
+            "videoPath": "9.%20Swarm%20App%20Lifecycle/1.%20Using%20Secrets%20With%20Local%20Docker%20Compose.mp4",
+            "subtitlePath": "9.%20Swarm%20App%20Lifecycle/1.%20Using%20Secrets%20With%20Local%20Docker%20Compose.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-8eb098c7b2e1f0fd32e166ad",
+            "title": "Full App Lifecycle Dev, Build and Deploy With a Single Compose Design",
+            "position": 1,
+            "videoPath": "9.%20Swarm%20App%20Lifecycle/2.%20Full%20App%20Lifecycle%20Dev%2C%20Build%20and%20Deploy%20With%20a%20Single%20Compose%20Design.mp4",
+            "subtitlePath": "9.%20Swarm%20App%20Lifecycle/2.%20Full%20App%20Lifecycle%20Dev%2C%20Build%20and%20Deploy%20With%20a%20Single%20Compose%20Design.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-aa2a045ee11e702f2dcb56b0",
+            "title": "Service Updates Changing Things In Flight",
+            "position": 2,
+            "videoPath": "9.%20Swarm%20App%20Lifecycle/3.%20Service%20Updates%20Changing%20Things%20In%20Flight.mp4",
+            "subtitlePath": "9.%20Swarm%20App%20Lifecycle/3.%20Service%20Updates%20Changing%20Things%20In%20Flight.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-4e297acff81b673ae46b3f1a",
+            "title": "Healthchecks in Dockerfiles",
+            "position": 3,
+            "videoPath": "9.%20Swarm%20App%20Lifecycle/4.%20Healthchecks%20in%20Dockerfiles.mp4",
+            "subtitlePath": "9.%20Swarm%20App%20Lifecycle/4.%20Healthchecks%20in%20Dockerfiles.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-7150a0893db4c5fd081bd322",
+            "title": "Info on Swarm Mastery",
+            "position": 4,
+            "videoPath": "9.%20Swarm%20App%20Lifecycle/6.%20Info%20on%20Swarm%20Mastery.mp4",
+            "subtitlePath": "9.%20Swarm%20App%20Lifecycle/6.%20Info%20on%20Swarm%20Mastery.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          }
+        ]
+      },
+      {
+        "id": "local-75a3374e5ab42b3f56597fd1",
+        "title": "Container Registries Image Storage and Distribution",
+        "position": 3,
+        "lessons": [
+          {
+            "id": "local-d11f8f47ee6b318957c7946f",
+            "title": "Docker Hub Digging Deeper",
+            "position": 0,
+            "videoPath": "10.%20Container%20Registries%20Image%20Storage%20and%20Distribution/1.%20Docker%20Hub%20Digging%20Deeper.mp4",
+            "subtitlePath": "10.%20Container%20Registries%20Image%20Storage%20and%20Distribution/1.%20Docker%20Hub%20Digging%20Deeper.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-0730a4034efa906677c68a4a",
+            "title": "Understanding Docker Registry",
+            "position": 1,
+            "videoPath": "10.%20Container%20Registries%20Image%20Storage%20and%20Distribution/2.%20Understanding%20Docker%20Registry.mp4",
+            "subtitlePath": "10.%20Container%20Registries%20Image%20Storage%20and%20Distribution/2.%20Understanding%20Docker%20Registry.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-f9956c7e9f5670880dfc7125",
+            "title": "Run a Private Docker Registry",
+            "position": 2,
+            "videoPath": "10.%20Container%20Registries%20Image%20Storage%20and%20Distribution/3.%20Run%20a%20Private%20Docker%20Registry.mp4",
+            "subtitlePath": "10.%20Container%20Registries%20Image%20Storage%20and%20Distribution/3.%20Run%20a%20Private%20Docker%20Registry.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-9370fcb233a86b25017e48dc",
+            "title": "Using Docker Registry With Swarm",
+            "position": 3,
+            "videoPath": "10.%20Container%20Registries%20Image%20Storage%20and%20Distribution/5.%20Using%20Docker%20Registry%20With%20Swarm.mp4",
+            "subtitlePath": "10.%20Container%20Registries%20Image%20Storage%20and%20Distribution/5.%20Using%20Docker%20Registry%20With%20Swarm.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          }
+        ]
+      },
+      {
+        "id": "local-9fcd6fc79c305da7a699fe63",
+        "title": "Docker in Production",
+        "position": 4,
+        "lessons": [
+          {
+            "id": "local-4479a7b6c7bc9611c9f72318",
+            "title": "My DockerCon Talk on Docker and Swarm in Production",
+            "position": 0,
+            "videoPath": "11.%20Docker%20in%20Production/1.%20My%20DockerCon%20Talk%20on%20Docker%20and%20Swarm%20in%20Production.mp4",
+            "subtitlePath": "11.%20Docker%20in%20Production/1.%20My%20DockerCon%20Talk%20on%20Docker%20and%20Swarm%20in%20Production.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "local-c55bb73d325e0d125d2b89c9",
+    "title": "Kubernetes Essentials",
+    "category": "DevOps & cloud",
+    "description": "Understand Kubernetes, run your first pods, expose services and manage applications with declarative YAML.",
+    "image": "/assets/course-data.webp",
+    "color": "lavender",
+    "modules": [
+      {
+        "id": "local-8d0fe6067cf8cad89d67eaf2",
+        "title": "The What and Why of Kubernetes",
+        "position": 0,
+        "lessons": [
+          {
+            "id": "local-43cb362d4386283862680b45",
+            "title": "Kubernetes Intro",
+            "position": 0,
+            "videoPath": "12.%20The%20What%20and%20Why%20of%20Kubernetes/1.%20Kubernetes%20Intro.mp4",
+            "subtitlePath": "12.%20The%20What%20and%20Why%20of%20Kubernetes/1.%20Kubernetes%20Intro.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-9182f34d88fcda10c95f50a5",
+            "title": "What Is Kubernetes",
+            "position": 1,
+            "videoPath": "12.%20The%20What%20and%20Why%20of%20Kubernetes/2.%20What%20Is%20Kubernetes.mp4",
+            "subtitlePath": "12.%20The%20What%20and%20Why%20of%20Kubernetes/2.%20What%20Is%20Kubernetes.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-d33ba4780685430c86125df4",
+            "title": "Why Kubernetes",
+            "position": 2,
+            "videoPath": "12.%20The%20What%20and%20Why%20of%20Kubernetes/3.%20Why%20Kubernetes.mp4",
+            "subtitlePath": "12.%20The%20What%20and%20Why%20of%20Kubernetes/3.%20Why%20Kubernetes.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-364a51f949b34e9c51f8e14a",
+            "title": "Kubernetes vs Swarm",
+            "position": 3,
+            "videoPath": "12.%20The%20What%20and%20Why%20of%20Kubernetes/4.%20Kubernetes%20vs%20Swarm.mp4",
+            "subtitlePath": "12.%20The%20What%20and%20Why%20of%20Kubernetes/4.%20Kubernetes%20vs%20Swarm.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          }
+        ]
+      },
+      {
+        "id": "local-67ec4b997962e7d6b8cb60cc",
+        "title": "Kubernetes Install And Your First Pods",
+        "position": 1,
+        "lessons": [
+          {
+            "id": "local-2ca8592993271d6f85b9c8da",
+            "title": "Section Intro",
+            "position": 0,
+            "videoPath": "13.%20Kubernetes%20Install%20And%20Your%20First%20Pods/1.%20Section%20Intro.mp4",
+            "subtitlePath": "13.%20Kubernetes%20Install%20And%20Your%20First%20Pods/1.%20Section%20Intro.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-dee176787f389ff0d919768e",
+            "title": "Kubernetes Architecture Terminology",
+            "position": 1,
+            "videoPath": "13.%20Kubernetes%20Install%20And%20Your%20First%20Pods/2.%20Kubernetes%20Architecture%20Terminology.mp4",
+            "subtitlePath": "13.%20Kubernetes%20Install%20And%20Your%20First%20Pods/2.%20Kubernetes%20Architecture%20Terminology.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-bdd0a5ede02b9d0176e707c7",
+            "title": "Kubernetes Local Install",
+            "position": 2,
+            "videoPath": "13.%20Kubernetes%20Install%20And%20Your%20First%20Pods/3.%20Kubernetes%20Local%20Install.mp4",
+            "subtitlePath": "13.%20Kubernetes%20Install%20And%20Your%20First%20Pods/3.%20Kubernetes%20Local%20Install.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-02f1240760a3b5edc8a5e600",
+            "title": "Kubernetes Container Abstractions",
+            "position": 3,
+            "videoPath": "13.%20Kubernetes%20Install%20And%20Your%20First%20Pods/4.%20Kubernetes%20Container%20Abstractions.mp4",
+            "subtitlePath": "13.%20Kubernetes%20Install%20And%20Your%20First%20Pods/4.%20Kubernetes%20Container%20Abstractions.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-d4f1d09d667bc11c38e09942",
+            "title": "Kubectl run, create, and apply",
+            "position": 4,
+            "videoPath": "13.%20Kubernetes%20Install%20And%20Your%20First%20Pods/5.%20Kubectl%20run%2C%20create%2C%20and%20apply.mp4",
+            "subtitlePath": "13.%20Kubernetes%20Install%20And%20Your%20First%20Pods/5.%20Kubectl%20run%2C%20create%2C%20and%20apply.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-5d09352ae6e22486b0bd4fda",
+            "title": "Our First Pod With kubectl run",
+            "position": 5,
+            "videoPath": "13.%20Kubernetes%20Install%20And%20Your%20First%20Pods/6.%20Our%20First%20Pod%20With%20kubectl%20run.mp4",
+            "subtitlePath": "13.%20Kubernetes%20Install%20And%20Your%20First%20Pods/6.%20Our%20First%20Pod%20With%20kubectl%20run.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-83dbd238ffd3e41e4eca87c0",
+            "title": "Scaling ReplicaSets",
+            "position": 6,
+            "videoPath": "13.%20Kubernetes%20Install%20And%20Your%20First%20Pods/7.%20Scaling%20ReplicaSets.mp4",
+            "subtitlePath": "13.%20Kubernetes%20Install%20And%20Your%20First%20Pods/7.%20Scaling%20ReplicaSets.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-8c5ba2e5b5e04e90649d0e23",
+            "title": "Inspecting Kubernetes Objects",
+            "position": 7,
+            "videoPath": "13.%20Kubernetes%20Install%20And%20Your%20First%20Pods/8.%20Inspecting%20Kubernetes%20Objects.mp4",
+            "subtitlePath": "13.%20Kubernetes%20Install%20And%20Your%20First%20Pods/8.%20Inspecting%20Kubernetes%20Objects.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          }
+        ]
+      },
+      {
+        "id": "local-ae8bc1c6b98bba658aff46a9",
+        "title": "Exposing Kubernetes Ports",
+        "position": 2,
+        "lessons": [
+          {
+            "id": "local-d9de7136332aac2931a733de",
+            "title": "Section Intro",
+            "position": 0,
+            "videoPath": "14.%20Exposing%20Kubernetes%20Ports/1.%20Section%20Intro.mp4",
+            "subtitlePath": "14.%20Exposing%20Kubernetes%20Ports/1.%20Section%20Intro.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-409ff9c7155047f9024a0f35",
+            "title": "Service Types",
+            "position": 1,
+            "videoPath": "14.%20Exposing%20Kubernetes%20Ports/2.%20Service%20Types.mp4",
+            "subtitlePath": "14.%20Exposing%20Kubernetes%20Ports/2.%20Service%20Types.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-e57f20defbad6ab8937ad186",
+            "title": "Creating a ClusterIP Service",
+            "position": 2,
+            "videoPath": "14.%20Exposing%20Kubernetes%20Ports/3.%20Creating%20a%20ClusterIP%20Service.mp4",
+            "subtitlePath": "14.%20Exposing%20Kubernetes%20Ports/3.%20Creating%20a%20ClusterIP%20Service.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-6df713d67b7041a8445a75d0",
+            "title": "Creating a NodePort and LoadBalancer Service",
+            "position": 3,
+            "videoPath": "14.%20Exposing%20Kubernetes%20Ports/4.%20Creating%20a%20NodePort%20and%20LoadBalancer%20Service.mp4",
+            "subtitlePath": "14.%20Exposing%20Kubernetes%20Ports/4.%20Creating%20a%20NodePort%20and%20LoadBalancer%20Service.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-9645b6d3117011c2972c802d",
+            "title": "Kubernetes Services DNS",
+            "position": 4,
+            "videoPath": "14.%20Exposing%20Kubernetes%20Ports/5.%20Kubernetes%20Services%20DNS.mp4",
+            "subtitlePath": "14.%20Exposing%20Kubernetes%20Ports/5.%20Kubernetes%20Services%20DNS.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          }
+        ]
+      },
+      {
+        "id": "local-dc0b2dc0e36c3c8b296af5f0",
+        "title": "Kubernetes Management Techniques",
+        "position": 3,
+        "lessons": [
+          {
+            "id": "local-f3d9d8c9f4f426483108c839",
+            "title": "Section Intro",
+            "position": 0,
+            "videoPath": "15.%20Kubernetes%20Management%20Techniques/1.%20Section%20Intro.mp4",
+            "subtitlePath": "15.%20Kubernetes%20Management%20Techniques/1.%20Section%20Intro.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-ea0dbf3b61a43946761823b1",
+            "title": "Run, Expose, and Create Generators",
+            "position": 1,
+            "videoPath": "15.%20Kubernetes%20Management%20Techniques/2.%20Run%2C%20Expose%2C%20and%20Create%20Generators.mp4",
+            "subtitlePath": "15.%20Kubernetes%20Management%20Techniques/2.%20Run%2C%20Expose%2C%20and%20Create%20Generators.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-8cb5551e09d75c0f3482674b",
+            "title": "The Future of Kubectl Run",
+            "position": 2,
+            "videoPath": "15.%20Kubernetes%20Management%20Techniques/3.%20The%20Future%20of%20Kubectl%20Run.mp4",
+            "subtitlePath": "15.%20Kubernetes%20Management%20Techniques/3.%20The%20Future%20of%20Kubectl%20Run.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-a188e1069c9c661cfb86ea28",
+            "title": "Imperative vs. Declarative",
+            "position": 3,
+            "videoPath": "15.%20Kubernetes%20Management%20Techniques/4.%20Imperative%20vs.%20Declarative.mp4",
+            "subtitlePath": "15.%20Kubernetes%20Management%20Techniques/4.%20Imperative%20vs.%20Declarative.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-631ed75aa3ffa2126f541e0c",
+            "title": "Three Management Approaches",
+            "position": 4,
+            "videoPath": "15.%20Kubernetes%20Management%20Techniques/5.%20Three%20Management%20Approaches.mp4",
+            "subtitlePath": "15.%20Kubernetes%20Management%20Techniques/5.%20Three%20Management%20Approaches.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          }
+        ]
+      },
+      {
+        "id": "local-22157b604c63126c11160fb9",
+        "title": "Moving to Declarative Kubernetes YAML",
+        "position": 4,
+        "lessons": [
+          {
+            "id": "local-c5acaff2c67d544ef6f0467e",
+            "title": "Section Intro",
+            "position": 0,
+            "videoPath": "16.%20Moving%20to%20Declarative%20Kubernetes%20YAML/1.%20Section%20Intro.mp4",
+            "subtitlePath": "16.%20Moving%20to%20Declarative%20Kubernetes%20YAML/1.%20Section%20Intro.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-7c0a00b824014e7c0eab390f",
+            "title": "Kubectl apply",
+            "position": 1,
+            "videoPath": "16.%20Moving%20to%20Declarative%20Kubernetes%20YAML/2.%20Kubectl%20apply.mp4",
+            "subtitlePath": "16.%20Moving%20to%20Declarative%20Kubernetes%20YAML/2.%20Kubectl%20apply.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-a6197a800c80c0f7b17bb37c",
+            "title": "Kubernetes Configuration YAML",
+            "position": 2,
+            "videoPath": "16.%20Moving%20to%20Declarative%20Kubernetes%20YAML/3.%20Kubernetes%20Configuration%20YAML.mp4",
+            "subtitlePath": "16.%20Moving%20to%20Declarative%20Kubernetes%20YAML/3.%20Kubernetes%20Configuration%20YAML.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-3d71138e884cf4da3abb59e6",
+            "title": "Building Your YAML Files",
+            "position": 3,
+            "videoPath": "16.%20Moving%20to%20Declarative%20Kubernetes%20YAML/4.%20Building%20Your%20YAML%20Files.mp4",
+            "subtitlePath": "16.%20Moving%20to%20Declarative%20Kubernetes%20YAML/4.%20Building%20Your%20YAML%20Files.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-66d9daa5963ab803d86eedf3",
+            "title": "Building Your YAML Spec",
+            "position": 4,
+            "videoPath": "16.%20Moving%20to%20Declarative%20Kubernetes%20YAML/5.%20Building%20Your%20YAML%20Spec.mp4",
+            "subtitlePath": "16.%20Moving%20to%20Declarative%20Kubernetes%20YAML/5.%20Building%20Your%20YAML%20Spec.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-1b6bb61e889df2d90e04693a",
+            "title": "Dry Runs and Diff's",
+            "position": 5,
+            "videoPath": "16.%20Moving%20to%20Declarative%20Kubernetes%20YAML/6.%20Dry%20Runs%20and%20Diff's.mp4",
+            "subtitlePath": "16.%20Moving%20to%20Declarative%20Kubernetes%20YAML/6.%20Dry%20Runs%20and%20Diff's.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-6d2c9ab3a61071fc81d865e1",
+            "title": "Labels and Label Selectors",
+            "position": 6,
+            "videoPath": "16.%20Moving%20to%20Declarative%20Kubernetes%20YAML/7.%20Labels%20and%20Label%20Selectors.mp4",
+            "subtitlePath": "16.%20Moving%20to%20Declarative%20Kubernetes%20YAML/7.%20Labels%20and%20Label%20Selectors.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          }
+        ]
+      },
+      {
+        "id": "local-7bbaa97551a2efd448e4567c",
+        "title": "Your Next Steps and The Future of Kubernetes",
+        "position": 5,
+        "lessons": [
+          {
+            "id": "local-fc796f6a2f907d77254a14c5",
+            "title": "Section Intro",
+            "position": 0,
+            "videoPath": "17.%20Your%20Next%20Steps%20and%20The%20Future%20of%20Kubernetes/1.%20Section%20Intro.mp4",
+            "subtitlePath": "17.%20Your%20Next%20Steps%20and%20The%20Future%20of%20Kubernetes/1.%20Section%20Intro.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-3fb76b4f26188506a6cc3635",
+            "title": "Storage in Kubernetes",
+            "position": 1,
+            "videoPath": "17.%20Your%20Next%20Steps%20and%20The%20Future%20of%20Kubernetes/2.%20Storage%20in%20Kubernetes.mp4",
+            "subtitlePath": "17.%20Your%20Next%20Steps%20and%20The%20Future%20of%20Kubernetes/2.%20Storage%20in%20Kubernetes.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-4b96a9a6dce8898fc6506988",
+            "title": "Ingress",
+            "position": 2,
+            "videoPath": "17.%20Your%20Next%20Steps%20and%20The%20Future%20of%20Kubernetes/3.%20Ingress.mp4",
+            "subtitlePath": "17.%20Your%20Next%20Steps%20and%20The%20Future%20of%20Kubernetes/3.%20Ingress.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-3dac563b807f65272f757aa7",
+            "title": "CRD's and The Operator Pattern",
+            "position": 3,
+            "videoPath": "17.%20Your%20Next%20Steps%20and%20The%20Future%20of%20Kubernetes/4.%20CRD's%20and%20The%20Operator%20Pattern.mp4",
+            "subtitlePath": "17.%20Your%20Next%20Steps%20and%20The%20Future%20of%20Kubernetes/4.%20CRD's%20and%20The%20Operator%20Pattern.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-66264adb51615dee9895b292",
+            "title": "Higher Deployment Abstractions",
+            "position": 4,
+            "videoPath": "17.%20Your%20Next%20Steps%20and%20The%20Future%20of%20Kubernetes/5.%20Higher%20Deployment%20Abstractions.mp4",
+            "subtitlePath": "17.%20Your%20Next%20Steps%20and%20The%20Future%20of%20Kubernetes/5.%20Higher%20Deployment%20Abstractions.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-7654329b64487b9db21751fd",
+            "title": "Kubernetes Dashboard",
+            "position": 5,
+            "videoPath": "17.%20Your%20Next%20Steps%20and%20The%20Future%20of%20Kubernetes/6.%20Kubernetes%20Dashboard.mp4",
+            "subtitlePath": "17.%20Your%20Next%20Steps%20and%20The%20Future%20of%20Kubernetes/6.%20Kubernetes%20Dashboard.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-5b6ea6bff3293247926930a0",
+            "title": "Namespaces and Context",
+            "position": 6,
+            "videoPath": "17.%20Your%20Next%20Steps%20and%20The%20Future%20of%20Kubernetes/7.%20Namespaces%20and%20Context.mp4",
+            "subtitlePath": "17.%20Your%20Next%20Steps%20and%20The%20Future%20of%20Kubernetes/7.%20Namespaces%20and%20Context.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-6fb8a58884e3030777e0d772",
+            "title": "Future of Kubernetes",
+            "position": 7,
+            "videoPath": "17.%20Your%20Next%20Steps%20and%20The%20Future%20of%20Kubernetes/8.%20Future%20of%20Kubernetes.mp4",
+            "subtitlePath": "17.%20Your%20Next%20Steps%20and%20The%20Future%20of%20Kubernetes/8.%20Future%20of%20Kubernetes.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "local-13031524a940f89b9a3d7f8b",
+    "title": "Docker Security & Advanced Topics",
+    "category": "DevOps & cloud",
+    "description": "Explore Docker security, production practices, DevOps clips and practical Dockerfile and Compose reviews.",
+    "image": "/assets/course-data.webp",
+    "color": "lime",
+    "modules": [
+      {
+        "id": "local-daa932b2bbcb6b1f5539a492",
+        "title": "Docker Security Good Defaults and Tools",
+        "position": 0,
+        "lessons": [
+          {
+            "id": "local-8ecc689f92495600a3b277c5",
+            "title": "Section Intro Top 10 Security Steps for Docker",
+            "position": 0,
+            "videoPath": "18.%20Docker%20Security%20Good%20Defaults%20and%20Tools/1.%20Section%20Intro%20Top%2010%20Security%20Steps%20for%20Docker.mp4",
+            "subtitlePath": "18.%20Docker%20Security%20Good%20Defaults%20and%20Tools/1.%20Section%20Intro%20Top%2010%20Security%20Steps%20for%20Docker.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-7bed2cd71742e209ad1a18ee",
+            "title": "Docker Cgroups and Namespaces",
+            "position": 1,
+            "videoPath": "18.%20Docker%20Security%20Good%20Defaults%20and%20Tools/2.%20Docker%20Cgroups%20and%20Namespaces.mp4",
+            "subtitlePath": "18.%20Docker%20Security%20Good%20Defaults%20and%20Tools/2.%20Docker%20Cgroups%20and%20Namespaces.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-1ef90b4e7a464572939dde8c",
+            "title": "Docker Engine's Out-Of-The-Box Security Features",
+            "position": 2,
+            "videoPath": "18.%20Docker%20Security%20Good%20Defaults%20and%20Tools/3.%20Docker%20Engine's%20Out-Of-The-Box%20Security%20Features.mp4",
+            "subtitlePath": "18.%20Docker%20Security%20Good%20Defaults%20and%20Tools/3.%20Docker%20Engine's%20Out-Of-The-Box%20Security%20Features.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-a46583d1e1139c65bd45cdff",
+            "title": "Docker Bench, The Host Configuration Scanner",
+            "position": 3,
+            "videoPath": "18.%20Docker%20Security%20Good%20Defaults%20and%20Tools/4.%20Docker%20Bench%2C%20The%20Host%20Configuration%20Scanner.mp4",
+            "subtitlePath": "18.%20Docker%20Security%20Good%20Defaults%20and%20Tools/4.%20Docker%20Bench%2C%20The%20Host%20Configuration%20Scanner.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-0b31f48075bd81c51eb90338",
+            "title": "Using USER in Dockerfiles to Avoid Running as Root",
+            "position": 4,
+            "videoPath": "18.%20Docker%20Security%20Good%20Defaults%20and%20Tools/5.%20Using%20USER%20in%20Dockerfiles%20to%20Avoid%20Running%20as%20Root.mp4",
+            "subtitlePath": "18.%20Docker%20Security%20Good%20Defaults%20and%20Tools/5.%20Using%20USER%20in%20Dockerfiles%20to%20Avoid%20Running%20as%20Root.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-cf50d9e16d34daab8062c354",
+            "title": "Docker User Namespaces for Extra Host Security",
+            "position": 5,
+            "videoPath": "18.%20Docker%20Security%20Good%20Defaults%20and%20Tools/6.%20Docker%20User%20Namespaces%20for%20Extra%20Host%20Security.mp4",
+            "subtitlePath": "18.%20Docker%20Security%20Good%20Defaults%20and%20Tools/6.%20Docker%20User%20Namespaces%20for%20Extra%20Host%20Security.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-71f71acddf39b0f45eb0b22e",
+            "title": "Code Repo and Image Scanning for CVE's",
+            "position": 6,
+            "videoPath": "18.%20Docker%20Security%20Good%20Defaults%20and%20Tools/7.%20Code%20Repo%20and%20Image%20Scanning%20for%20CVE's.mp4",
+            "subtitlePath": "18.%20Docker%20Security%20Good%20Defaults%20and%20Tools/7.%20Code%20Repo%20and%20Image%20Scanning%20for%20CVE's.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-687a90607eb72b2a1bc4cbb5",
+            "title": "Sysdig Falco, Content Trust,  and Custom Seccomp and AppArmor Profiles",
+            "position": 7,
+            "videoPath": "18.%20Docker%20Security%20Good%20Defaults%20and%20Tools/8.%20Sysdig%20Falco%2C%20Content%20Trust%2C%20%20and%20Custom%20Seccomp%20and%20AppArmor%20Profiles.mp4",
+            "subtitlePath": "18.%20Docker%20Security%20Good%20Defaults%20and%20Tools/8.%20Sysdig%20Falco%2C%20Content%20Trust%2C%20%20and%20Custom%20Seccomp%20and%20AppArmor%20Profiles.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-2ff4708ebee366bc579abc06",
+            "title": "Docker Rootless Mode",
+            "position": 8,
+            "videoPath": "18.%20Docker%20Security%20Good%20Defaults%20and%20Tools/9.%20Docker%20Rootless%20Mode.mp4",
+            "subtitlePath": "18.%20Docker%20Security%20Good%20Defaults%20and%20Tools/9.%20Docker%20Rootless%20Mode.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-2f812faf6ff7e551af7ed8cb",
+            "title": "The Security Top 10 Differences for Windows Containers",
+            "position": 9,
+            "videoPath": "18.%20Docker%20Security%20Good%20Defaults%20and%20Tools/10.%20The%20Security%20Top%2010%20Differences%20for%20Windows%20Containers.mp4",
+            "subtitlePath": "18.%20Docker%20Security%20Good%20Defaults%20and%20Tools/10.%20The%20Security%20Top%2010%20Differences%20for%20Windows%20Containers.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-88e88f6220608d358780a2e3",
+            "title": "What are Distroless Images",
+            "position": 10,
+            "videoPath": "18.%20Docker%20Security%20Good%20Defaults%20and%20Tools/11.%20What%20are%20Distroless%20Images.mp4",
+            "subtitlePath": "18.%20Docker%20Security%20Good%20Defaults%20and%20Tools/11.%20What%20are%20Distroless%20Images.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-ac9e227822b202cf5e844f38",
+            "title": "Are Swarm and Kubernetes Secrets Really Secure",
+            "position": 11,
+            "videoPath": "18.%20Docker%20Security%20Good%20Defaults%20and%20Tools/12.%20Are%20Swarm%20and%20Kubernetes%20Secrets%20Really%20Secure.mp4",
+            "subtitlePath": "18.%20Docker%20Security%20Good%20Defaults%20and%20Tools/12.%20Are%20Swarm%20and%20Kubernetes%20Secrets%20Really%20Secure.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          }
+        ]
+      },
+      {
+        "id": "local-666e41e77112eae2ef92fae4",
+        "title": "Dockerfile and Compose File Reviews",
+        "position": 3,
+        "lessons": [
+          {
+            "id": "local-5ba78b3890ddf2c1503341e2",
+            "title": "Section Intro - My Reviews Of Your Dockerfiles",
+            "position": 0,
+            "videoPath": "21.%20Dockerfile%20and%20Compose%20File%20Reviews/1.%20Section%20Intro%20-%20My%20Reviews%20Of%20Your%20Dockerfiles.mp4",
+            "subtitlePath": "21.%20Dockerfile%20and%20Compose%20File%20Reviews/1.%20Section%20Intro%20-%20My%20Reviews%20Of%20Your%20Dockerfiles.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-824a710bd38b34a9e491320f",
+            "title": "Real World PHP Dockerfile Review",
+            "position": 1,
+            "videoPath": "21.%20Dockerfile%20and%20Compose%20File%20Reviews/2.%20Real%20World%20PHP%20Dockerfile%20Review.mp4",
+            "subtitlePath": "21.%20Dockerfile%20and%20Compose%20File%20Reviews/2.%20Real%20World%20PHP%20Dockerfile%20Review.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-815fab2924b867800720ef42",
+            "title": "Real World PHP, Apache, and Alpine Dockerfile Review",
+            "position": 2,
+            "videoPath": "21.%20Dockerfile%20and%20Compose%20File%20Reviews/3.%20Real%20World%20PHP%2C%20Apache%2C%20and%20Alpine%20Dockerfile%20Review.mp4",
+            "subtitlePath": "21.%20Dockerfile%20and%20Compose%20File%20Reviews/3.%20Real%20World%20PHP%2C%20Apache%2C%20and%20Alpine%20Dockerfile%20Review.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-fbce97a48fb21b06adb46b12",
+            "title": "Real World PHP and FPM Dockerfile Review",
+            "position": 3,
+            "videoPath": "21.%20Dockerfile%20and%20Compose%20File%20Reviews/4.%20Real%20World%20PHP%20and%20FPM%20Dockerfile%20Review.mp4",
+            "subtitlePath": "21.%20Dockerfile%20and%20Compose%20File%20Reviews/4.%20Real%20World%20PHP%20and%20FPM%20Dockerfile%20Review.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          },
+          {
+            "id": "local-c983cd167378ab15da7f15b1",
+            "title": "Real World Elasticsearch Compose Stack File",
+            "position": 4,
+            "videoPath": "21.%20Dockerfile%20and%20Compose%20File%20Reviews/5.%20Real%20World%20Elasticsearch%20Compose%20Stack%20File.mp4",
+            "subtitlePath": "21.%20Dockerfile%20and%20Compose%20File%20Reviews/5.%20Real%20World%20Elasticsearch%20Compose%20Stack%20File.vtt",
+            "content": "Watch the lesson, save your notes, and mark it complete when you are ready to continue."
+          }
+        ]
+      }
+    ]
+  }
+]

@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import {join,resolve,sep} from 'node:path';
 import {connectDatabase} from '../server/db.mjs';
 import {seedDemo,demoPassword} from '../server/seed.mjs';
-import {importLocalCourses} from '../server/import-courses.mjs';
+import {importLocalCourses,importR2Catalog} from '../server/import-courses.mjs';
 import {byteRange} from '../server/media.mjs';
 import {createApi} from '../server/api.mjs';
 import {createHttpServer} from '../server/index.mjs';
@@ -45,4 +45,17 @@ test('remote R2 import converts SRT to VTT, respects skipModules, and persists H
   assert.equal((await f.call(f.trainer,'PUT','/api/lessons/'+firstLesson.id,{title:firstLesson.title,videoUrl:firstLesson.video_url,subtitleUrl:'https://cdn.example.com/custom.vtt',content:'Updated'})).status,200);
   assert.equal((await f.call(f.trainer,'PUT','/api/lessons/'+firstLesson.id,{title:firstLesson.title,videoUrl:firstLesson.video_url,subtitleUrl:'javascript:alert(1)',content:'Bad'})).status,400);
  }finally{f.cleanup()}
+});
+
+test('importR2Catalog populates published R2 courses, videos, and VTT subtitles without local media files',async()=>{
+ const db=connectDatabase(':memory:');
+ try{
+  await seedDemo(db);
+  const report=importR2Catalog(db,{baseUrl:'https://pub-0ba9841285ff4a6e9e663febfd599df6.r2.dev',ownerId:'trainer',batchIds:['december']});
+  assert.equal(report.courses,4);
+  assert.equal(report.lessons,121);
+  const row=db.prepare("SELECT video_url,subtitle_url FROM lessons WHERE video_url LIKE 'https://pub-0ba9841285ff4a6e9e663febfd599df6.r2.dev/%' LIMIT 1").get();
+  assert.ok(row.video_url.endsWith('.mp4'));
+  assert.ok(row.subtitle_url.endsWith('.vtt'));
+ }finally{db.close()}
 });
