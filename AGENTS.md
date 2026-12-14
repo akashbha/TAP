@@ -32,3 +32,5 @@ Landing feedback on 9 December: lead with the Training Analytics Portal, courses
 
 Messaging scope update on 11 December 2026: trainees cannot initiate direct messages with administrators (only with assigned batch trainers and same-batch peers), while administrators and trainers can still message administrators/trainees per batch scope and trainees may reply if an administrator initiates a thread.
 
+Landing correction on 14 December 2026: the supplied TDA video is a reference for scroll-driven composition, oversized mixed typography, geometric art and staged chapters. Preserve TAP's approved warm ivory, charcoal and orange palette. The dark blue cinematic hero was rejected and removed.
+
