@@ -32,3 +32,5 @@ Landing feedback on 9 December: lead with the Training Analytics Portal, courses
 
 Messaging scope update on 11 December 2026: trainees cannot initiate direct messages with administrators (only with assigned batch trainers and same-batch peers), while administrators and trainers can still message administrators/trainees per batch scope and trainees may reply if an administrator initiates a thread.
 
+Landing direction on 14 December 2026: adapt the user's yassinecreative.dev reference: warm paper texture, large overlapping typography, small edge labels, a central rectangular stage, restrained entrance and scroll motion. Keep TAP's ivory, charcoal and orange colors and training content. The user explicitly rejected the prior navy and orbit designs.
+
