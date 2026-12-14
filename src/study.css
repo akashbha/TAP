@@ -127,7 +127,11 @@
 .lesson-tutor-reply{padding:16px;border-radius:14px;background:var(--ls-field);border:1px solid var(--ls-line);display:grid;gap:12px}
 .lesson-tutor-reply-meta{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .lesson-tutor-reply-meta small{color:var(--ls-muted);font-size:11px;font-weight:600}
-.lesson-tutor-answer{margin:0;font-size:14px;line-height:1.7;color:var(--ls-text)}
+.lesson-tutor-answer{margin:0;font-size:14px;line-height:1.7;color:var(--ls-text);display:grid;gap:10px}
+.lesson-tutor-answer p,.lesson-tutor-answer h4{margin:0}
+.lesson-tutor-answer h4{font-size:14.5px;font-weight:700;color:var(--ls-text)}
+.lesson-tutor-answer ul,.lesson-tutor-answer ol{margin:0;padding-left:20px;display:grid;gap:6px}
+.lesson-tutor-answer code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12.5px;padding:1px 6px;border-radius:6px;background:var(--ls-surface-muted);color:var(--ls-text)}
 .lesson-tutor-notice{margin:0;font-size:12px;color:var(--ls-muted)}
 .lesson-tutor-citations{display:grid;gap:8px;padding-top:10px;border-top:1px solid var(--ls-line)}
 .lesson-tutor-citations>strong{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--ls-muted)}

@@ -18,7 +18,7 @@ test('all three dashboards render real API workspace shapes, including empty lea
   import WelcomeBadge from './src/WelcomeBadge.jsx';
   import LessonDiscussion from './src/LessonDiscussion.jsx';
   import ProfileSettings from './src/ProfileSettings.jsx';
-  import LessonTutor from './src/LessonTutor.jsx';
+  import LessonTutor,{FormattedAnswer} from './src/LessonTutor.jsx';
   import ArchitectureDiagram from './src/ArchitectureDiagram.jsx';
   import {Login,VerifyEmailScreen,ResetPasswordScreen,AcceptInviteScreen} from './src/PortalApp.jsx';
   import LearnerProgress from './src/LearnerProgress.jsx';
@@ -71,6 +71,8 @@ test('all three dashboards render real API workspace shapes, including empty lea
    assert.ok(qaHtml.includes('Course Q&amp;A discussions')&&qaHtml.includes('Ask a question'));
    const tutorHtml=renderToStaticMarkup(React.createElement(LessonTutor,{lesson:{id:'lesson-1',title:'Why cleaning precedes charting'}}));
    assert.ok(tutorHtml.includes('Explain simply')&&tutorHtml.includes('Real-life example')&&tutorHtml.includes('Step-by-step breakdown')&&tutorHtml.includes('Practice quiz')&&tutorHtml.includes('Visual diagram')&&tutorHtml.includes('lesson-tutor-prompt'));
+   const fmtHtml=renderToStaticMarkup(React.createElement(FormattedAnswer,{text:'Intro\\n\\n* **Pick your version:** Simple explanation.'}));
+   assert.ok(fmtHtml.includes('<strong>Pick your version:</strong>')&&fmtHtml.includes('<li>')&&!fmtHtml.includes('**'));
    const diagHtml=renderToStaticMarkup(React.createElement(ArchitectureDiagram,{diagram:{title:'Kubernetes Architecture',subtitle:'Overview',layers:[{name:'Control Plane',tone:'accent',nodes:[{id:'api',label:'API Server',detail:'Gateway'}]}],connections:[]}}));
    assert.ok(diagHtml.includes('Kubernetes Architecture')&&diagHtml.includes('<svg'));
    const settingsHtml=renderToStaticMarkup(React.createElement(ProfileSettings,{user:{name:'Akash',email:'trainee@learnspace.local',role:'trainee',headline:'Cloud Trainee',location:'Pune, IN',skills:['Docker','Linux']},open:true,onClose:()=>{}}));

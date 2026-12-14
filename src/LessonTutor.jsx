@@ -11,9 +11,59 @@ const TEXT_MODES=[
 
 const PROVIDER_LABELS={
  gemini:'Gemini AI',
+ groq:'Groq AI',
  ollama:'Ollama local AI',
  fallback:'Lesson guide'
 };
+
+function renderInline(line){
+ const parts=[];
+ const regex=/(\*\*[^*]+\*\*|`[^`]+`)/g;
+ let last=0,match,idx=0;
+ while((match=regex.exec(line))!==null){
+  if(match.index>last)parts.push(line.slice(last,match.index).replace(/\*\*/g,''));
+  const token=match[0];
+  if(token.startsWith('**'))parts.push(<strong key={idx++}>{token.slice(2,-2)}</strong>);
+  else parts.push(<code key={idx++}>{token.slice(1,-1)}</code>);
+  last=regex.lastIndex;
+ }
+ if(last<line.length)parts.push(line.slice(last).replace(/\*\*/g,''));
+ return parts;
+}
+
+export function FormattedAnswer({text,className='lesson-tutor-answer'}){
+ const lines=String(text||'').split(/\r?\n/);
+ const blocks=[];
+ let listType=null,items=[];
+ const flushList=()=>{
+  if(!items.length)return;
+  const Tag=listType==='ol'?'ol':'ul';
+  blocks.push(<Tag key={`list-${blocks.length}`}>{items.map((item,i)=><li key={i}>{renderInline(item)}</li>)}</Tag>);
+  listType=null;items=[];
+ };
+ for(const raw of lines){
+  const line=raw.trim();
+  if(!line){flushList();continue}
+  const bullet=line.match(/^(?:[-*•])\s+(.*)$/);
+  const ordered=line.match(/^\d+[.)]\s+(.*)$/);
+  const heading=line.match(/^#{1,4}\s+(.*)$/);
+  if(bullet){
+   if(listType&&listType!=='ul')flushList();
+   listType='ul';items.push(bullet[1]);
+  }else if(ordered){
+   if(listType&&listType!=='ol')flushList();
+   listType='ol';items.push(ordered[1]);
+  }else if(heading){
+   flushList();
+   blocks.push(<h4 key={`h-${blocks.length}`}>{renderInline(heading[1])}</h4>);
+  }else{
+   flushList();
+   blocks.push(<p key={`p-${blocks.length}`}>{renderInline(line)}</p>);
+  }
+ }
+ flushList();
+ return <div className={className}>{blocks}</div>;
+}
 
 export default function LessonTutor({lesson}){
  const [prompt,setPrompt]=useState('');
@@ -113,7 +163,7 @@ export default function LessonTutor({lesson}){
     <span className="badge lime-badge">{result.modeLabel||'Explanation'}</span>
     <small>{PROVIDER_LABELS[result.provider]||result.provider}</small>
    </div>
-   {result.kind==='text'&&<p className="preserve-lines lesson-tutor-answer">{result.answer}</p>}
+   {result.kind==='text'&&<FormattedAnswer text={result.answer}/>}
    {result.kind==='quiz'&&<div className="tutor-quiz">
     {result.questions.map((q,qi)=><article key={qi} className="tutor-quiz-card">
      <strong>{qi+1}. {q.prompt}</strong>
