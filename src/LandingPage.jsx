@@ -54,7 +54,7 @@ export default function LandingPage({onEnter,user}){
   },{rootMargin:'-25% 0px -55% 0px',threshold:[0.1,0.4]});
   if(observer)navLinks.forEach(([id])=>{const el=document.getElementById(id);if(el)observer.observe(el)});
   const reveal=typeof IntersectionObserver==='undefined'?null:new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting)entry.target.classList.add('folio-visible')}),{threshold:.12});
-  if(reveal)document.querySelectorAll('.landing-preview-section,.landing-platform-band,.landing-workflow,.landing-people,.landing-faq,.landing-footer').forEach(el=>reveal.observe(el));
+  if(reveal)document.querySelectorAll('.landing-preview-section,.landing-platform-band,.landing-workflow,.landing-people,.landing-faq,.landing-close,.landing-footer').forEach(el=>reveal.observe(el));
   return()=>{document.removeEventListener('keydown',escape);observer?.disconnect();reveal?.disconnect()};
  },[]);
  const reduced=useReducedMotion();
