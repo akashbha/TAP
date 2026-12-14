@@ -1,0 +1,19 @@
+.folio-paper-host{height:min(85%,620px);aspect-ratio:1.13;width:auto;max-width:58%;perspective:1000px;position:relative;z-index:3}
+.hero-reveal{--reveal-x:50%;--reveal-y:50%;position:relative;display:block;width:100%;height:100%;padding:0;border:0;border-radius:0;background:#dfd6ca;color:#26211c;cursor:crosshair;overflow:hidden;text-align:left;box-shadow:0 24px 60px #4e352619;transform-style:preserve-3d}
+.hero-reveal:focus-visible{outline:3px solid #a74e1c;outline-offset:5px}
+.hero-reveal-id{position:absolute;top:7%;left:7%;font:600 10px Inter,sans-serif;letter-spacing:.16em;z-index:3;pointer-events:none}
+.hero-reveal-rest{position:absolute;left:9%;top:30%;font:500 clamp(22px,3vw,48px)/1.1 Inter,sans-serif;letter-spacing:-.05em;transition:opacity .3s;pointer-events:none}
+.hero-reveal-rest small{display:block;font:500 10px Inter,sans-serif;letter-spacing:.16em;margin-top:25px}
+.hero-reveal-content{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:13% 6%;gap:3%;background:#ead4bc;clip-path:circle(0% at var(--reveal-x) var(--reveal-y));transition:clip-path .55s cubic-bezier(.16,1,.3,1);pointer-events:none}
+.hero-reveal-content>span{display:block;font:750 clamp(30px,5.5vw,100px)/1 Inter,sans-serif;letter-spacing:-.075em;color:#9b451d;transform:translateY(40px);opacity:0;transition:transform .6s cubic-bezier(.16,1,.3,1),opacity .4s}
+.hero-reveal-content>span:nth-child(2){transition-delay:.06s}.hero-reveal-content>span:nth-child(3){transition-delay:.12s}
+.hero-reveal.is-revealed .hero-reveal-content{clip-path:circle(85% at var(--reveal-x) var(--reveal-y))}
+.hero-reveal.is-revealed .hero-reveal-content>span{transform:translateY(0);opacity:1}
+.hero-reveal.is-revealed .hero-reveal-rest{opacity:0}
+.hero-reveal-light{position:absolute;inset:0;opacity:0;background:radial-gradient(circle at var(--reveal-x) var(--reveal-y),#fff6,transparent 46%);transition:opacity .4s;pointer-events:none}
+.hero-reveal.is-revealed .hero-reveal-light{opacity:1}.hero-reveal.is-pinned .hero-reveal-content{clip-path:circle(150% at 50% 50%)}
+.folio-stage h1,.folio-stage h2,.folio-amp{pointer-events:none}
+@media(max-width:800px){.folio-paper-host{height:63%;max-width:74%;width:74%}.hero-reveal-content>span{font-size:clamp(28px,8vw,65px)}.hero-reveal-id{font-size:8px}}
+@media(prefers-reduced-motion:reduce){.hero-reveal-content,.hero-reveal-content>span,.hero-reveal-rest,.hero-reveal-light{transition:none}.hero-reveal{transform:none!important}}
+
+.folio-paper-host{z-index:0}

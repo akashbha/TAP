@@ -34,3 +34,5 @@ Messaging scope update on 11 December 2026: trainees cannot initiate direct mess
 
 Landing direction on 14 December 2026: adapt the user's yassinecreative.dev reference: warm paper texture, large overlapping typography, small edge labels, a central rectangular stage, restrained entrance and scroll motion. Keep TAP's ivory, charcoal and orange colors and training content. The user explicitly rejected the prior navy and orbit designs.
 
+
+Landing hover correction (14 December): the central card must reveal large LESSON / ATTEMPT / PROGRESS text on pointer hover with a visible moving reveal and panel tilt; retain keyboard and touch access.
