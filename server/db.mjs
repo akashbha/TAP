@@ -29,6 +29,8 @@ export function connectDatabase(path=process.env.DATABASE_PATH||resolve(projectR
  ]){
   if(!userCols.has(col))db.exec(`ALTER TABLE users ADD COLUMN ${col} ${def};`);
  }
+ const lessonCols=new Set(db.prepare('PRAGMA table_info(lessons)').all().map(c=>c.name));
+ if(!lessonCols.has('subtitle_url'))db.exec("ALTER TABLE lessons ADD COLUMN subtitle_url TEXT NOT NULL DEFAULT '';");
  return db;
 }
 export function transaction(db,operation){db.exec('BEGIN IMMEDIATE');try{const value=operation();db.exec('COMMIT');return value}catch(error){db.exec('ROLLBACK');throw error}}

@@ -31,6 +31,11 @@ export function videoUrl(value=''){
  const text=string(value,'Video URL',{max:2000});if(/^\/api\/media\/[a-zA-Z0-9-]+$/.test(text))return text;let url;try{url=new URL(text)}catch{throw new HttpError(400,'Enter an HTTP or HTTPS video URL.')}
  requireValue(['http:','https:'].includes(url.protocol),400,'Video URL must use HTTP or HTTPS.');return text;
 }
+export function subtitleUrl(value=''){
+ if(!value)return '';
+ const text=string(value,'Subtitle URL',{max:2000});if(/^\/api\/media\/[a-zA-Z0-9-]+\/captions\.vtt$/.test(text))return text;let url;try{url=new URL(text)}catch{throw new HttpError(400,'Enter an HTTP or HTTPS subtitle URL.')}
+ requireValue(['http:','https:'].includes(url.protocol),400,'Subtitle URL must use HTTP or HTTPS.');return text;
+}
 export function optionalString(value='',label='Field',{max=200}={}){
  if(value===''||value===null||value===undefined)return '';
  requireValue(typeof value==='string',400,`${label} must be text.`);

@@ -48,7 +48,7 @@ CREATE TABLE IF NOT EXISTS modules(
 );
 CREATE TABLE IF NOT EXISTS lessons(
  id TEXT PRIMARY KEY, module_id TEXT NOT NULL REFERENCES modules(id) ON DELETE CASCADE, title TEXT NOT NULL, position INTEGER NOT NULL,
- video_url TEXT NOT NULL DEFAULT '', content TEXT NOT NULL DEFAULT '', UNIQUE(module_id,position)
+ video_url TEXT NOT NULL DEFAULT '', subtitle_url TEXT NOT NULL DEFAULT '', content TEXT NOT NULL DEFAULT '', UNIQUE(module_id,position)
 );
 CREATE TABLE IF NOT EXISTS completions(
  user_id TEXT NOT NULL REFERENCES users(id), lesson_id TEXT NOT NULL REFERENCES lessons(id), completed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,

@@ -28,3 +28,21 @@ test('playback is private, scoped, validated and independent from lesson complet
 }finally{f.cleanup()}});
 
 test('trainer edits imported lesson content while preserving its protected media source',async()=>{const f=await fixture();try{const asset=f.db.prepare('SELECT id,lesson_id FROM media_assets LIMIT 1').get(),path='/api/lessons/'+asset.lesson_id,videoUrl='/api/media/'+asset.id;assert.equal((await f.call(f.trainer,'PUT',path,{title:'Docker practice preparation',videoUrl,content:'Review the setup requirements, then watch the video.'})).status,200);const row=f.db.prepare('SELECT title,video_url FROM lessons WHERE id=?').get(asset.lesson_id);assert.equal(row.title,'Docker practice preparation');assert.equal(row.video_url,videoUrl);assert.equal((await f.call(f.trainer,'PUT',path,{title:'Bad source',videoUrl:'file:///C:/private.mp4',content:'no'})).status,400);assert.equal(f.db.prepare('SELECT title FROM lessons WHERE id=?').get(asset.lesson_id).title,'Docker practice preparation');}finally{f.cleanup()}});
+
+test('remote R2 import converts SRT to VTT, respects skipModules, and persists HTTP subtitle_url',async()=>{
+ const f=await fixture();
+ try{
+  const report=importLocalCourses(f.db,{root:f.root,ownerId:'trainer',batchIds:['december'],baseUrl:'https://pub-demo.r2.dev',skipModules:[19,20],convertVtt:true});
+  assert.ok(report.lessons>=1);
+  assert.ok(report.vttConverted>=1);
+  const lessons=f.db.prepare("SELECT video_url,subtitle_url FROM lessons WHERE video_url LIKE 'https://pub-demo.r2.dev/%'").all();
+  assert.ok(lessons.length>=1);
+  assert.match(lessons[0].video_url,/\.mp4$/);
+  assert.match(lessons[0].subtitle_url,/^https:\/\/pub-demo\.r2\.dev\/.*\.vtt$/);
+  const w=await f.call(f.trainer,'GET','/api/workspace');
+  const firstLesson=w.body.courses.flatMap(c=>c.lessonItems).find(l=>l.video_url===lessons[0].video_url);
+  assert.equal(firstLesson.subtitle_url,lessons[0].subtitle_url);
+  assert.equal((await f.call(f.trainer,'PUT','/api/lessons/'+firstLesson.id,{title:firstLesson.title,videoUrl:firstLesson.video_url,subtitleUrl:'https://cdn.example.com/custom.vtt',content:'Updated'})).status,200);
+  assert.equal((await f.call(f.trainer,'PUT','/api/lessons/'+firstLesson.id,{title:firstLesson.title,videoUrl:firstLesson.video_url,subtitleUrl:'javascript:alert(1)',content:'Bad'})).status,400);
+ }finally{f.cleanup()}
+});

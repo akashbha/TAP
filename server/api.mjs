@@ -1,5 +1,5 @@
 import {randomUUID} from 'node:crypto';
-import {hashPassword,verifyPassword,token,digest,HttpError,requireValue,string,email,integer,date,videoUrl,avatarDataUrl,optionalString,optionalPhone,optionalHttpUrl,skillsList,csv} from './security.mjs';
+import {hashPassword,verifyPassword,token,digest,HttpError,requireValue,string,email,integer,date,videoUrl,subtitleUrl,avatarDataUrl,optionalString,optionalPhone,optionalHttpUrl,skillsList,csv} from './security.mjs';
 import {discussionsRoute} from './discussions.mjs';
 import {requireLearnerCourseAccess} from './service.mjs';
 import {transaction,audit} from './db.mjs';
@@ -94,7 +94,7 @@ export function createApi(db,{secureCookies=false,appOrigin='',demoMode=false,cl
    const title=string(module.title,'Module title'),id=randomUUID();
    requireValue(Array.isArray(module.lessons)&&module.lessons.length>=1&&module.lessons.length<=25,400,'Each module needs 1–25 lessons.');
    db.prepare('INSERT INTO modules VALUES(?,?,?,?)').run(id,courseId,title,position);
-   module.lessons.forEach((lesson,i)=>db.prepare('INSERT INTO lessons(id,module_id,title,position,video_url,content) VALUES(?,?,?,?,?,?)').run(randomUUID(),id,string(lesson.title,'Lesson title'),i,videoUrl(lesson.videoUrl),string(lesson.content??'','Lesson content',{min:0,max:30000})));
+   module.lessons.forEach((lesson,i)=>db.prepare('INSERT INTO lessons(id,module_id,title,position,video_url,subtitle_url,content) VALUES(?,?,?,?,?,?,?)').run(randomUUID(),id,string(lesson.title,'Lesson title'),i,videoUrl(lesson.videoUrl),subtitleUrl(lesson.subtitleUrl),string(lesson.content??'','Lesson content',{min:0,max:30000})));
   });
  }
   async function dispatch({method,path,headers={},body={},ip='local'}){
@@ -477,7 +477,7 @@ export function createApi(db,{secureCookies=false,appOrigin='',demoMode=false,cl
    }
    if(method==='PUT'&&(match=p.match(/^\/api\/lessons\/([^/]+)$/))){
     role(user,'admin','trainer');const lesson=db.prepare('SELECT l.*,m.course_id FROM lessons l JOIN modules m ON m.id=l.module_id WHERE l.id=?').get(match[1]);requireValue(lesson,404,'Lesson not found.');courseAccess(db,user,lesson.course_id,{edit:true});
-    transaction(db,()=>{db.prepare('UPDATE lessons SET title=?,video_url=?,content=? WHERE id=?').run(string(body.title,'Lesson title'),videoUrl(body.videoUrl),string(body.content??'','Lesson content',{min:0,max:30000}),lesson.id);audit(db,user,'lesson.updated','lesson',lesson.id)});emitToCourse(db,hub,lesson.course_id,'workspace.updated',{kind:'lesson',courseId:lesson.course_id});return response(200,{ok:true});
+    transaction(db,()=>{db.prepare('UPDATE lessons SET title=?,video_url=?,subtitle_url=?,content=? WHERE id=?').run(string(body.title,'Lesson title'),videoUrl(body.videoUrl),subtitleUrl(body.subtitleUrl),string(body.content??'','Lesson content',{min:0,max:30000}),lesson.id);audit(db,user,'lesson.updated','lesson',lesson.id)});emitToCourse(db,hub,lesson.course_id,'workspace.updated',{kind:'lesson',courseId:lesson.course_id});return response(200,{ok:true});
    }
    if(method==='POST'&&(match=p.match(/^\/api\/lessons\/([^/]+)\/complete$/))){
     role(user,'trainee');const lesson=db.prepare('SELECT l.id,m.course_id FROM lessons l JOIN modules m ON m.id=l.module_id WHERE l.id=?').get(match[1]);requireValue(lesson,404,'Lesson not found.');courseAccess(db,user,lesson.course_id);
