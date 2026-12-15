@@ -833,3 +833,661 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--ls-focus); outl
   }
 }
 
+/* ============================================================
+   Responsive Navigation, Anchor Offsets, Dashboards & Modals
+   ============================================================ */
+.landing-page {
+  --tap-header-h: 78px;
+  --tap-header-offset: 98px;
+}
+.landing-page .landing-nav {
+  z-index: 60;
+}
+.landing-page .folio-hero {
+  isolation: auto;
+}
+#platform,
+#workflow,
+#architecture,
+#batches,
+#catalog,
+#workspace-preview,
+.landing-page .landing-preview-section,
+.landing-page .landing-platform-band,
+.landing-page .landing-workflow,
+.landing-page .landing-faq {
+  scroll-margin-top: var(--tap-header-offset, 98px);
+}
+.landing-page .landing-preview-section,
+.landing-page .landing-platform-band,
+.landing-page .landing-workflow,
+.landing-page .landing-people,
+.landing-page .landing-faq,
+.landing-page .landing-close,
+.landing-page .landing-footer {
+  transform: none !important;
+  transition: opacity .35s ease !important;
+}
+.landing-page .folio-instant {
+  opacity: 1 !important;
+  transition: none !important;
+}
+@media (min-width: 961px) and (max-width: 1140px) {
+  .landing-page .landing-nav-inner {
+    gap: 14px;
+    padding-inline: 22px;
+  }
+  .landing-page .landing-nav nav {
+    gap: 20px;
+  }
+  .landing-page .landing-nav nav > a {
+    font-size: 13px;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 960px) {
+  .landing-page .landing-nav {
+    height: 74px;
+    padding-inline: 0;
+  }
+  .landing-page .landing-nav-inner {
+    padding-inline: 18px;
+    gap: 10px;
+    min-width: 0;
+  }
+  .landing-page .landing-nav-theme,
+  .landing-page .landing-register-link {
+    display: none;
+  }
+  .landing-page .landing-nav nav {
+    display: none;
+    position: fixed;
+    top: calc(var(--tap-header-h, 74px) + 6px);
+    left: 12px;
+    right: 12px;
+    background: #fdfbf8;
+    border: 1px solid #d8d1c7;
+    border-radius: 16px;
+    padding: 12px;
+    max-height: calc(100dvh - var(--tap-header-h, 74px) - 20px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    box-shadow: 0 22px 54px rgba(0, 0, 0, 0.18);
+    z-index: 65;
+  }
+  .landing-page .landing-nav nav.is-open {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+  [data-theme="dark"] .landing-page .landing-nav nav.is-open {
+    background: #202022;
+    border-color: #3a3733;
+    box-shadow: 0 22px 54px rgba(0, 0, 0, 0.48);
+  }
+  .landing-page .landing-nav nav.is-open > a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 15px;
+    padding: 10px 14px;
+    border-radius: 10px;
+  }
+  .landing-page .landing-nav nav.is-open > a::after {
+    display: none;
+  }
+  .landing-page .landing-nav nav.is-open > a.is-active {
+    background: #fff0df;
+    color: #994500;
+  }
+  [data-theme="dark"] .landing-page .landing-nav nav.is-open > a.is-active {
+    background: #3b2b1c;
+    color: #ffad5c;
+  }
+  .landing-page .landing-menu {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border-radius: 10px;
+    flex-shrink: 0;
+  }
+  .landing-page .landing-signin {
+    min-height: 44px;
+    padding: 8px 14px;
+    font-size: 13px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .landing-page .landing-mobile-extras {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    border-top: 1px solid var(--ls-line);
+    padding-top: 12px;
+    margin-top: 8px;
+  }
+  .landing-page .landing-mobile-register {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 14px;
+    font-weight: 600;
+    background: var(--ls-accent);
+    color: var(--ls-on-accent);
+  }
+  .landing-page .landing-mobile-appearance {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+    padding: 2px 4px;
+    font-size: 14px;
+    color: var(--ls-muted);
+  }
+  .landing-page .landing-hero-actions .landing-button {
+    min-height: 44px;
+  }
+}
+@media (max-width: 420px) {
+  .landing-page .landing-nav-inner {
+    padding-inline: 12px;
+    gap: 8px;
+  }
+  .landing-page .landing-signin {
+    padding: 8px 10px;
+    font-size: 12px;
+    gap: 6px;
+  }
+  .landing-page .landing-nav-actions {
+    gap: 6px;
+  }
+}
+.landing-page section,
+.landing-page article,
+.discovery {
+  min-width: 0;
+}
+@media (max-width: 520px) {
+  .lp-report-table {
+    overflow-x: auto;
+  }
+  .lp-report-table > div {
+    min-width: 380px;
+  }
+  .landing-page .landing-role-tabs {
+    flex-wrap: wrap;
+  }
+  .landing-page .landing-role-tabs > button {
+    min-height: 40px;
+  }
+}
+
+/* Auth screen clean small-viewport & landscape spacing */
+@media (max-width: 650px) {
+  .login-screen {
+    padding: 72px 16px 32px;
+    gap: 24px;
+  }
+  .login-home-link {
+    left: 16px;
+    top: 12px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .login-appearance {
+    right: 16px;
+    top: 15px;
+  }
+  .login-card {
+    padding: 22px 18px;
+  }
+}
+@media (max-height: 520px) and (max-width: 960px) {
+  .login-screen {
+    padding-top: 64px;
+    padding-bottom: 24px;
+    gap: 18px;
+  }
+  .login-story .eyebrow {
+    margin-top: 8px;
+  }
+  .login-story h1 {
+    font-size: 32px;
+    margin: 10px 0;
+  }
+}
+
+/* Dashboard clearance above mobile dock & Ask TAP launcher */
+.app-shell main {
+  padding-bottom: 108px;
+  min-width: 0;
+}
+.staff-shell .staff-main {
+  padding-bottom: 108px;
+  min-width: 0;
+}
+.app-shell .course-tile,
+.app-shell .course-tile .tile-art {
+  min-width: 0;
+  max-width: 100%;
+}
+.app-shell .course-tile .tile-art img {
+  max-width: 100%;
+}
+
+/* Trainee mobile video player & lesson controls */
+.course-video-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 14px;
+}
+.course-video-footer > div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 240px;
+}
+.course-video-footer > div:first-child > span,
+.course-video-footer > div:first-child > small {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  color: var(--ls-muted);
+}
+.course-video-footer .button-row {
+  flex-wrap: wrap;
+}
+@media (max-width: 560px) {
+  .course-video-footer .button-row {
+    width: 100%;
+  }
+  .course-video-footer .button-row > .button {
+    flex: 1 1 0;
+    min-height: 44px;
+    justify-content: center;
+  }
+  .tabs {
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .tabs button {
+    min-height: 44px;
+  }
+}
+
+/* Staff/Admin responsive topbar, sidebar actions & health panel */
+.staff-mobile-account-actions {
+  display: none;
+}
+.staff-shell .topbar.staff-topbar {
+  min-width: 0;
+}
+.staff-shell .topbar.staff-topbar .wordmark {
+  min-width: 0;
+  flex: 0 1 auto;
+}
+.admin-health-head .button-row {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media (max-width: 600px) {
+  .staff-shell .topbar.staff-topbar {
+    padding-inline: 12px;
+    gap: 6px;
+  }
+  .staff-shell .topbar.staff-topbar .wordmark {
+    gap: 6px;
+  }
+  .staff-shell .topbar.staff-topbar .wordmark > button {
+    font-size: 21px;
+  }
+  .staff-shell .topbar.staff-topbar .role-tag {
+    font-size: 8.5px;
+    letter-spacing: .45px;
+    padding: 3px 5px;
+    margin-left: 0;
+  }
+  .staff-shell .staff-account {
+    gap: 4px;
+    flex-shrink: 1;
+    min-width: 0;
+  }
+  .staff-shell .staff-account .staff-profile-trigger {
+    padding: 0;
+    border: 0;
+    min-width: 40px;
+    min-height: 40px;
+    justify-content: center;
+  }
+  .staff-shell .staff-account .staff-profile-trigger .avatar {
+    display: grid;
+    width: 34px;
+    height: 34px;
+    font-size: 11px;
+  }
+  .staff-shell .staff-account > .icon-button,
+  .staff-shell .staff-account .appearance-trigger.ios-theme-toggle {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    min-height: 40px;
+    padding: 0;
+  }
+  .staff-shell .staff-desktop-only-action {
+    display: none;
+  }
+  .staff-mobile-account-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--ls-line);
+  }
+  .staff-mobile-account-actions > button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--ls-field);
+    color: var(--ls-text);
+    font-size: 13px;
+    text-align: left;
+  }
+  .admin-health-head .button-row {
+    width: 100%;
+  }
+  .admin-health-head .button-row > .button {
+    flex: 1 1 auto;
+    white-space: normal;
+    text-align: center;
+  }
+}
+
+/* Modals, Popovers & Chatbot containment on short/small viewports */
+.staff-dialog,
+.message-dialog,
+.confirm-dialog {
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+}
+.study-assistant section.ask-tap-panel {
+  max-height: min(70vh, calc(100dvh - 104px));
+  overflow-y: auto;
+}
+.studio-request-row > div {
+  flex-wrap: wrap;
+}
+.table-wrap {
+  max-width: 100%;
+}
+@media (max-width: 520px) {
+  .app-shell main {
+    padding-inline: 12px;
+  }
+  .academy-mobile-dock {
+    left: 8px;
+    right: 8px;
+    gap: 2px;
+    padding: 5px;
+  }
+  .academy-mobile-dock > button {
+    font-size: 9px;
+    min-height: 48px;
+  }
+  .study-assistant {
+    right: 10px;
+  }
+}
+/* Hero bottom bar clearance & narrow-mobile compact Ask TAP launcher */
+.study-assistant {
+  z-index: 48;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+}
+.study-assistant.is-open {
+  z-index: 68;
+}
+.app-shell:has(.course-video) ~ .study-assistant:not(.is-open) {
+  position: static;
+  width: fit-content;
+  margin: 0 max(16px, env(safe-area-inset-right)) 24px auto;
+}
+@media (max-width: 800px) {
+  .app-shell:has(.course-video) ~ .study-assistant:not(.is-open) {
+    margin-bottom: max(92px, calc(76px + env(safe-area-inset-bottom)));
+  }
+}
+.landing-page .folio-bottomline {
+  padding-right: clamp(136px, 14vw, 184px);
+}
+@media (max-width: 800px) {
+  .app-shell ~ .study-assistant {
+    bottom: max(84px, calc(72px + env(safe-area-inset-bottom)));
+  }
+}
+@media (max-width: 650px) {
+  .landing-page .landing-footer {
+    padding-bottom: max(76px, calc(60px + env(safe-area-inset-bottom)));
+  }
+  .login-screen {
+    padding-bottom: 84px;
+  }
+}
+@media (max-width: 520px), (max-width: 960px) and (max-height: 460px) {
+  .study-assistant {
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  .study-assistant > .ask-tap-launcher {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border-radius: 50%;
+    justify-content: center;
+  }
+  .study-assistant > .ask-tap-launcher .ask-tap-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+@media (max-width: 520px) {
+  .app-shell ~ .study-assistant {
+    bottom: max(82px, calc(70px + env(safe-area-inset-bottom)));
+  }
+}
+
+/* ============================================================
+   Responsive Hero Composition (Desktop Grid + Mobile/Tablet Flow)
+   ============================================================ */
+@media (min-width: 901px) and (min-height: 501px) {
+  .landing-page .folio-hero {
+    min-height: calc(100svh - var(--tap-header-h, 78px));
+    padding: clamp(16px, 2vw, 24px) clamp(20px, 2.5vw, 34px) clamp(18px, 2.2vw, 28px);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: clamp(12px, 2vh, 22px);
+  }
+  .landing-page .folio-stage {
+    height: clamp(390px, 64vh, 640px);
+    max-width: 1560px;
+    width: 100%;
+    margin: auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(320px, min(46%, 560px)) minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto;
+    align-items: center;
+    position: relative;
+  }
+  .landing-page .folio-paper-host {
+    grid-column: 2;
+    grid-row: 1 / 4;
+    justify-self: center;
+    align-self: center;
+    width: 100%;
+    max-width: 100%;
+    height: min(88%, 560px);
+    aspect-ratio: 1.13;
+    z-index: 0;
+  }
+  .landing-page .folio-stage h1,
+  .landing-page .folio-stage h2 {
+    position: relative;
+    font-size: clamp(44px, 5.4vw, 102px) !important;
+    line-height: 0.86 !important;
+    max-width: 44%;
+    margin: 0 !important;
+  }
+  .landing-page .folio-stage h1 {
+    grid-column: 1 / 3;
+    grid-row: 1;
+    justify-self: start;
+    align-self: start;
+    left: auto;
+    top: clamp(8px, 2%, 22px);
+    z-index: 2;
+  }
+  .landing-page .folio-amp {
+    grid-column: 2;
+    grid-row: 3;
+    justify-self: center;
+    align-self: end;
+    position: relative;
+    left: auto;
+    bottom: -4px;
+    font-size: clamp(72px, 9vw, 134px);
+    line-height: 0.78;
+    z-index: 3;
+  }
+  .landing-page .folio-stage h2 {
+    grid-column: 2 / 4;
+    grid-row: 3;
+    justify-self: end;
+    align-self: end;
+    right: auto;
+    bottom: 0;
+    text-align: right;
+    z-index: 2;
+  }
+}
+
+@media (max-width: 900px), (max-width: 960px) and (max-height: 500px) {
+  .landing-page .folio-hero {
+    min-height: auto;
+    height: auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: clamp(16px, 2.8svh, 28px);
+    padding: clamp(14px, 3vw, 24px) clamp(16px, 4vw, 28px) clamp(20px, 3.5svh, 32px);
+  }
+  .landing-page .folio-topline {
+    gap: 12px;
+  }
+  .landing-page .folio-stage {
+    height: auto;
+    min-height: 0;
+    max-width: 100%;
+    margin: 0;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "h1 h1"
+      "card card"
+      "amp h2";
+    gap: clamp(12px, 2.2svh, 20px) 12px;
+    align-items: center;
+  }
+  .landing-page .folio-stage h1 {
+    grid-area: h1;
+    position: static;
+    max-width: 100%;
+    justify-self: start;
+    font-size: clamp(36px, 10.5vw, 76px) !important;
+    line-height: 0.88 !important;
+  }
+  .landing-page .folio-paper-host {
+    grid-area: card;
+    width: min(100%, 520px);
+    max-width: 100%;
+    height: auto;
+    aspect-ratio: auto;
+    min-height: clamp(164px, 24svh, 240px);
+    justify-self: center;
+    margin: 0;
+  }
+  .landing-page .folio-amp {
+    grid-area: amp;
+    position: static;
+    justify-self: start;
+    align-self: center;
+    font-size: clamp(54px, 16vw, 112px);
+    line-height: 0.84;
+  }
+  .landing-page .folio-stage h2 {
+    grid-area: h2;
+    position: static;
+    justify-self: end;
+    align-self: center;
+    text-align: right;
+    max-width: 100%;
+    font-size: clamp(36px, 10.2vw, 72px) !important;
+    line-height: 0.88 !important;
+  }
+  .landing-page .folio-bottomline {
+    padding-right: clamp(56px, 14vw, 160px) !important;
+    padding-bottom: 4px !important;
+    flex-wrap: wrap;
+    gap: 14px 18px;
+  }
+}
+
+@media (max-width: 960px) and (max-height: 500px) {
+  .landing-page .folio-stage h1,
+  .landing-page .folio-stage h2 {
+    font-size: clamp(30px, 6.2vw, 48px) !important;
+  }
+  .landing-page .folio-paper-host {
+    min-height: 148px;
+  }
+  .landing-page .folio-amp {
+    font-size: clamp(46px, 10vw, 74px);
+  }
+  .landing-page .folio-bottomline {
+    padding-right: 60px !important;
+  }
+}
+
+@media (max-width: 520px) {
+  .landing-page .folio-bottomline {
+    padding-right: 58px !important;
+  }
+  .landing-page .folio-bottomline span {
+    display: none;
+  }
+}
+

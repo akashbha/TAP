@@ -74,9 +74,10 @@
 .tap-hero{min-width:min(100%,300px)}
 .tap-hero .ps-viewport{height:300px}
 .tap-hero button,.tap-certificate button{padding:.6rem .9rem;border-radius:.5rem}
-.tap-certificate{max-width:680px;margin:10vh auto;text-align:center;padding:3rem;border:double 5px #639184}
+.tap-certificate{max-width:680px;margin:10vh auto;text-align:center;padding:clamp(1.5rem,5vw,3rem);border:double 5px #639184;width:min(680px,calc(100vw - 24px))}
+.tap-certificate .button-row{justify-content:center;flex-wrap:wrap;margin-top:1rem}
 .tap-pin{opacity:0;font-size:.75rem}
 .message-bubble:hover .tap-pin,.tap-pin:focus,.tap-pin[data-pinned=true]{opacity:1}
 @media(hover:none){.tap-pin{opacity:1}}
-@media print{.tap-certificate button{display:none}}
+@media print{.tap-certificate button,.tap-certificate a{display:none}}
 @media(max-width:640px){.lab-work,.lab-card,.lab-work fieldset,.lab-work .sp-layout>*{min-width:0;max-width:100%}.lab-work select{width:100%;min-width:0}.lab-work .table-wrap{max-width:100%;overflow-x:auto}.lab-fff-banner{flex-direction:column;align-items:flex-start}}

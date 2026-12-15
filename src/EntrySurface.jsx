@@ -17,17 +17,29 @@ export default function EntrySurface({ target, onDone }) {
   useLayoutEffect(() => {
     let frame;
     const start = performance.now();
+    let cancelled = false;
+    const skip = () => { cancelled = true; cancelAnimationFrame(frame); done.current?.(); };
+    if (typeof window !== 'undefined' && window.location.hash) { skip(); return undefined; }
+    window.addEventListener('hashchange', skip);
+    window.addEventListener('tap-entry-skip', skip);
     function tick(now) {
+      if (cancelled) return;
       const elapsed = now - start;
       setValue(Math.min(100, elapsed / 36));
       if (elapsed < 4080) frame = requestAnimationFrame(tick);
       else {
-        const box = target.current.querySelector('.hero-reveal').getBoundingClientRect();
+        const box = target.current?.querySelector('.hero-reveal')?.getBoundingClientRect();
+        if (!box) { done.current?.(); return; }
         setBounds({top: box.top, left: box.left, width: box.width, height: box.height});
       }
     }
     frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(frame);
+      window.removeEventListener('hashchange', skip);
+      window.removeEventListener('tap-entry-skip', skip);
+    };
   }, [target]);
   return <motion.div className="tap-entry" aria-hidden="true" initial={false}
     animate={bounds || {top:0,left:0,width:'100vw',height:'100dvh'}}

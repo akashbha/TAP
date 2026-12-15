@@ -153,6 +153,13 @@ test('SSE endpoint enforces auth, scopes direct/batch/study events and revokes c
   assert.equal(room.status,200);
   const batchMsg=await f.request(trainer,'POST',`/api/messaging/conversations/${room.body.id}/messages`,{text:'Batch live message',clientId:'batch-1'});
   assert.equal(batchMsg.status,201);
+  // Pin authorization & validation: trainees cannot pin/unpin batch announcements, invalid IDs rejected
+  assert.equal((await f.request(trainer,'PUT','/api/messaging/pin',{id:'bad',pin:true})).status,400);
+  assert.equal((await f.request(trainee,'PUT','/api/messaging/pin',{id:batchMsg.body.id,pin:true})).status,403);
+  assert.equal((await f.request(trainer,'PUT','/api/messaging/pin',{id:batchMsg.body.id,pin:true})).status,200);
+  assert.equal((await f.request(trainee,'PUT','/api/messaging/pin',{id:batchMsg.body.id,pin:false})).status,403);
+  assert.equal((await f.request(trainee,'PUT','/api/messaging/pin',{id:msg.body.id,pin:true})).status,200);
+  assert.equal((await f.request(trainer,'PUT','/api/messaging/pin',{id:msg.body.id,pin:false})).status,200);
   await traineeStream.waitFor(e=>e.event==='messaging.updated'&&e.data.conversationId===room.body.id&&e.data.kind==='batch');
   await adminStream.waitFor(e=>e.event==='messaging.updated'&&e.data.conversationId===room.body.id&&e.data.kind==='batch');
   await new Promise(r=>setTimeout(r,80));

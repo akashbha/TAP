@@ -14,5 +14,5 @@ export function PublicSections(){
 export function Certificate({code}){
  const [cert,setCert]=useState(null),[err,setErr]=useState('');
  useEffect(()=>{api('/verify/'+encodeURIComponent(code)).then(setCert).catch(e=>setErr(e.message))},[code]);
- return <main className="surface tap-certificate"><h1>Certificate of completion</h1>{cert?<><p>Issued to</p><h2>{cert.holder}</h2><p>for completing {cert.title}</p><p>Issued {cert.issued} UTC</p><small>Verification ID · {cert.code}</small><p><button onClick={()=>window.print()}>Print certificate</button></p></>:<p>{err||'Verifying certificate…'}</p>}</main>;
+ return <main className="surface tap-certificate"><h1>Certificate of completion</h1>{cert?<><p>Issued to</p><h2>{cert.holder}</h2><p>for completing {cert.title}</p><p>Issued {cert.issued} UTC</p><small>Verification ID · {cert.code}</small><div className="button-row"><button type="button" className="button primary" onClick={()=>window.print()}>Print certificate</button><a className="button subtle" href="/">Back to home</a></div></>:<><p role={err?'alert':'status'}>{err||'Verifying certificate…'}</p><p><a className="button subtle" href="/">Back to home</a></p></>}</main>;
 }

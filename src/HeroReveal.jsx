@@ -16,12 +16,43 @@ export default function HeroReveal(){
   }
   ref.current.style.clipPath='polygon('+points.join(',')+')';
  };
- const move=e=>{const rect=ref.current.getBoundingClientRect(),x=(e.clientX-rect.left)/rect.width,y=(e.clientY-rect.top)/rect.height;ref.current.style.setProperty('--reveal-x',`${x*100}%`);ref.current.style.setProperty('--reveal-y',`${y*100}%`);bend(x,y);rx.set((.5-y)*5);ry.set((x-.5)*16)};
- const leave=()=>{ref.current.style.clipPath="";setActive(false);rx.set(0);ry.set(0)};
- return <motion.button ref={ref} type="button" className={`hero-reveal${active||pinned?' is-revealed':''}${pinned?' is-pinned':''}`} style={reduce?{}:{rotateX,rotateY}} onPointerMove={move} onPointerEnter={()=>setActive(true)} onPointerLeave={leave} onFocus={()=>setActive(true)} onBlur={()=>{setActive(false);setPinned(false)}} onClick={()=>setPinned(v=>!v)} aria-label="Reveal the TAP learning journey: lesson, attempt, progress" aria-pressed={pinned}>
+ const setRevealOrigin=(clientX,clientY)=>{
+  if(!ref.current)return;
+  const rect=ref.current.getBoundingClientRect();
+  const hasCoords=(clientX||clientY)&&rect.width>0&&rect.height>0;
+  const x=hasCoords?Math.min(1,Math.max(0,(clientX-rect.left)/rect.width)):0.5;
+  const y=hasCoords?Math.min(1,Math.max(0,(clientY-rect.top)/rect.height)):0.5;
+  ref.current.style.setProperty('--reveal-x',`${x*100}%`);
+  ref.current.style.setProperty('--reveal-y',`${y*100}%`);
+  return {x,y};
+ };
+ const move=e=>{
+  if(e.pointerType&&e.pointerType!=='mouse')return;
+  const pos=setRevealOrigin(e.clientX,e.clientY);
+  if(pos){bend(pos.x,pos.y);rx.set((.5-pos.y)*5);ry.set((pos.x-.5)*16)}
+ };
+ const enter=e=>{
+  if(e.pointerType&&e.pointerType!=='mouse')return;
+  setActive(true);
+ };
+ const leave=e=>{
+  if(e.pointerType&&e.pointerType!=='mouse')return;
+  if(ref.current)ref.current.style.clipPath='';
+  setActive(false);rx.set(0);ry.set(0);
+ };
+ const toggleTap=e=>{
+  setRevealOrigin(e.clientX,e.clientY);
+  if(ref.current)ref.current.style.clipPath='';
+  setPinned(v=>{
+   const next=!v;
+   if(!next){setActive(false);rx.set(0);ry.set(0)}
+   return next;
+  });
+ };
+ return <motion.button ref={ref} type="button" className={`hero-reveal${active||pinned?' is-revealed':''}${pinned?' is-pinned':''}`} style={reduce?{}:{rotateX,rotateY}} onPointerMove={move} onPointerEnter={enter} onPointerLeave={leave} onBlur={()=>{setActive(false);setPinned(false)}} onClick={toggleTap} aria-label="Reveal the TAP learning journey: lesson, attempt, progress" aria-pressed={pinned}>
   <span className="hero-reveal-id">TAP / THE LEARNING JOURNEY</span>
-  <span className="hero-reveal-rest">Every step<br/>leaves a trace.<small>HOVER TO UNCOVER ↗</small></span>
-  <span className="hero-reveal-content" aria-hidden="true"><span>LESSON</span><span>ATTEMPT</span><span>PROGRESS</span></span>
+  <span className="hero-reveal-rest">Every step<br/>leaves a trace.<small><span className="hero-cue-hover">HOVER TO UNCOVER ↗</span><span className="hero-cue-tap">TAP TO EXPLORE ↗</span></small></span>
+  <span className="hero-reveal-content" aria-hidden={!pinned}><span>LESSON</span><span>ATTEMPT</span><span>PROGRESS</span></span>
   <span className="hero-reveal-light" aria-hidden="true"/>
  </motion.button>;
 }

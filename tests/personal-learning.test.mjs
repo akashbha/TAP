@@ -41,6 +41,10 @@ test('calendar text escapes injected lines and folds UTF-8 without splitting cha
  for(const line of calendar.split('\r\n'))assert.ok(Buffer.byteLength(line)<=75);
  assert.equal(calendar.split('\r\n').filter(line=>line==='BEGIN:VEVENT').length,1);assert.equal(calendar.split('\r\n').some(line=>line.startsWith('ATTENDEE:')),false);
  const unfolded=calendar.replace(/\r\n /g,'');assert.ok(unfolded.includes('SUMMARY:'+'क'.repeat(80)+'\\, practicum'));assert.ok(unfolded.includes('Line one\\; notes\\\\check\\nBEGIN:VEVENT'));assert.match(unfolded,/URL:https:\/\/example.com\/room\?meeting=1/);
+ const relativeCal=sessionCalendar({id:'rel-id',starts_at:Date.parse('2026-12-11T10:30:00Z'),duration_minutes:30,title:'Relative session',location_url:'/app/live-room'},Date.parse('2026-12-09T12:00:00Z')).replace(/\r\n /g,'');
+ assert.match(relativeCal,/URL:http:\/\/localhost\/app\/live-room/);assert.match(relativeCal,/LOCATION:\/app\/live-room/);
+ const plainLocCal=sessionCalendar({id:'room-id',starts_at:Date.parse('2026-12-11T10:30:00Z'),duration_minutes:30,title:'In-person lab',location_url:'Room 204'},Date.parse('2026-12-09T12:00:00Z')).replace(/\r\n /g,'');
+ assert.ok(!plainLocCal.includes('URL:'));assert.match(plainLocCal,/LOCATION:Room 204/);
 });
 test('planner combines real open assignments, plans and live/upcoming sessions without completed work',()=>{
  const now=Date.parse('2026-12-09T12:00:00Z');const data={assignments:[{id:'done',title:'Submitted task',due_on:'2026-12-01'},{id:'late',title:'Overdue task',due_on:'2026-12-08'},{id:'later',title:'Next task',due_on:'2026-12-12'}],submissions:[{assignmentId:'done'}],training:{plans:[{id:'resolved',status:'resolved',due_on:'2026-12-01'},{id:'review',title:'Plan under review',status:'submitted',due_on:'2026-12-08'}],sessions:[{id:'ended',starts_at:now-7200000,duration_minutes:30},{id:'live',starts_at:now-600000,duration_minutes:60},{id:'next',starts_at:now+7200000,duration_minutes:60}]}};

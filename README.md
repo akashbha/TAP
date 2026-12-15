@@ -1,159 +1,131 @@
 # TAP — Training Analytics Portal
 
-**Live Deployment:** https://tap-training-portal.onrender.com/
-
-### Live Demo Accounts
-
-Use the table below—or open `/login` and click **"Using the seeded demonstration database?"** to auto-fill any role in one click:
-
-| Role | Email | Password | Scope |
-| --- | --- | --- | --- |
-| **Admin** | `admin@learnspace.local` | `Learnspace@2026` | Users, invitations, batches, course allotment, reports & audit logs |
-| **Trainer** | `trainer@learnspace.local` *(or `arjun@learnspace.local`)* | `Learnspace@2026` | Courses, assessments, grading, sessions, attendance & cohort analytics |
-| **Trainee** | `trainee@learnspace.local` *(or `riya@learnspace.local`)* | `Learnspace@2026` | Enrolled video courses, AI Study Tutor, quizzes, Q&A, desk & certificates |
-
-> **Security Note:** These fictional demo accounts are enabled by `DEMO_MODE=true` alongside `--demo` seeding (`server/seed.mjs`). Before real production use, remove `DEMO_MODE=true`, delete demo data, and bootstrap a private admin account via `npm run bootstrap`.
-
-TAP is a full-stack **IT Training Analytics Portal** built with **React 19**, **Node.js 24+**, **SQLite**, **Server-Sent Events (SSE)**, **Cloudflare R2**, and **Multi-Provider AI Tutoring**. It records trainee session results (**scores, errors, and time**), tracks progress per trainee and per batch, streams DevOps/IT video courses with WebVTT subtitles, and provides dedicated authenticated workspaces for **Admins**, **Trainers**, and **Trainees**.
+**Repository:** https://github.com/akashbha/TAP  
+**Live Demonstration Deployment:** https://tap-training-portal.onrender.com/
 
 ---
 
-## System Architecture
+## 1. Project Overview
+
+**TAP (Training Analytics Portal)** is a full-stack web application built to organize cohort-based employee training, deliver video lessons and assessments, and visualize measurable learning outcomes across individuals and batches.
+
+*Note on Demonstration Access:* When `DEMO_MODE=true` is enabled on a `--demo`-seeded database, the `/login` page provides one-click demonstration role selectors (Trainee, Trainer, Admin) for evaluation. No passwords, API keys, or secrets are stored in this documentation.
+
+---
+
+## 2. Client Problem Statement
+
+> *"A small web app that stores trainee session results, such as scores, errors and time, and shows progress charts per trainee and per batch. It tests backend basics, databases and dashboard design."*
+
+TAP satisfies this core brief and extends it into an end-to-end learning workspace with server-side grading, role-scoped dashboards, cohort scheduling, video playback enforcement, AI-assisted study tools, and verifiable completion certificates.
+
+---
+
+## 3. Live Deployment Link
+
+- **Web Application:** https://tap-training-portal.onrender.com/
+- **Health Endpoint:** `GET /api/health`
+- **Public Runtime Config:** `GET /api/public-config`
+
+---
+
+## 4. Key Features
+
+### Implemented Features
+- **Public Landing & Catalog:** Responsive editorial landing page (`FolioHero`, `FolioJourney`), Light/Dark theme persistence (`data-theme`), course category filter, upcoming batch seat requests, interactive touch/hover card (`Tap to explore` / `Hover to uncover`), FAQ accordion, and `Ask TAP` assistant.
+- **Authentication & Access Control:** Session cookies (`HttpOnly`, `SameSite=Strict`), CSRF token verification, PBKDF2 password hashing, rate limiting, role-based access enforcement (`admin`, `trainer`, `trainee`), trainee self-registration, password reset, email verification links, and admin cohort invitations.
+- **Server-Graded Assessments & Analytics:** Records exact percentage score, correct/incorrect answer counts, error counts, and elapsed seconds per attempt; renders per-trainee and batch progress charts (`Recharts`), chronological daily UTC trends, attempt comparisons, and scoped CSV exports.
+- **Video Courses & Watch Enforcement:** Streams remote Cloudflare R2 MP4 courses or local library MP4 assets with WebVTT subtitles, HTTP byte-range (`206`) requests, `visibilitychange` pause/resume, forward-seek clamping past watched frontier, saved playback position recovery, and server-side completion gating (`409` if unwatched).
+- **Real-Time Collaboration & Study Tools:** Server-Sent Events (`SSE`) for live batch/course Q&A, private trainer-trainee messaging, focus timer, daily UTC streaks, cohort leaderboard, practical labs, `.ics` calendar export, and printable/verifiable certificates (`/?certificate=<code>`).
+- **Multi-Provider AI Tutoring:** In-lesson `LessonTutor` (Explain Simply, Real-Life Example, Breakdown, Quiz, Diagram) and `Ask TAP` supporting Gemini failover (`GEMINI_API_KEY` / `GEMINI_API_KEY_2`), Groq, Ollama, and deterministic offline fallbacks.
+
+### Planned Production Enhancements (Not Yet Implemented)
+- Migration from container-local SQLite (`node:sqlite`) to managed PostgreSQL (Neon / Supabase) or attached persistent storage.
+- Automated scheduled database backups and external cloud log aggregation.
+- Production email domain authentication (SPF/DKIM/DMARC) with a dedicated transactional email provider (`Resend` or `AWS SES`) instead of demonstration webhook delivery.
+
+---
+
+## 5. Admin, Trainer & Trainee Responsibilities
+
+| Role | Primary Responsibilities in TAP |
+| :--- | :--- |
+| **Administrator (`admin`)** | Manage user accounts and activation status, send role/cohort email invitations, create/edit batches, enroll/remove trainees, assign courses to batches, review platform-wide analytics/CSV reports, and inspect activity audit logs. |
+| **Trainer (`trainer`)** | Author and publish courses, modules, lessons, assessments, and practical assignments; grade submissions with written feedback; schedule live batch sessions and record attendance; assign/review targeted learning plans; monitor cohort analytics and message learners. |
+| **Trainee (`trainee`)** | Browse upcoming batches and request seats, watch enrolled video lessons, use the in-lesson AI Study Tutor and lesson notes, submit assessments and practical assignments, track personal analytics/streaks/leaderboard, message trainers, and download/verify completion certificates. |
+
+---
+
+## 6. Technology Stack
+
+| Layer | Technology / Library | Version / Runtime | Purpose |
+| :--- | :--- | :--- | :--- |
+| **Frontend UI** | React, Lucide Icons, Motion | React `19.2.8`, `lucide-react` `0.546.0`, `motion` `12.43.0` | Component UI, accessible icons, scroll/entrance animations |
+| **Charts & QR** | Recharts, `qrcode` | `recharts` `3.10.1`, `qrcode` `^1.5.4` | Progress trend visualizations and certificate verification QR codes |
+| **Build Tool** | Vite, `@vitejs/plugin-react` | Vite `6.4.6` | Frontend bundling and production asset output |
+| **Backend Server** | Node.js HTTP + ESM | Node `>= 24.0.0` (`v24.21.0`) | Zero-framework REST API, CSP headers, SSE hub, media streaming |
+| **Database** | Built-in `node:sqlite` | `DatabaseSync` (WAL mode) | Relational storage for users, sessions, courses, attempts, logs |
+| **Video & Storage** | Cloudflare R2 / Local FS | HTTP `206` Byte Ranges + WebVTT | MP4 video streaming and subtitle delivery |
+| **AI Providers** | Gemini, Groq, Ollama | REST API adapters + local fallback | Course-grounded tutoring and Q&A |
+| **Email Transport** | Webhook / SMTP / Resend / SES | Custom Node mailer | Verification, password reset, and cohort invitations |
+| **Testing** | Node Test Runner, Playwright | `node --test`, `@playwright/test` `^1.66.0` | API/unit tests and Chromium/Firefox/WebKit E2E regression tests |
+
+---
+
+## 7. System Architecture
 
 ```mermaid
-flowchart LR
-    Client["Browser (React 19 SPA)"]
+flowchart TB
+    Browser["Browser SPA (React 19 + Recharts + Motion)"]
+    Server["Node.js HTTP Server (server/index.mjs)"]
+    API["REST API & Auth/RBAC (server/api.mjs)"]
+    SSE["Realtime SSE Hub (server/realtime.mjs)"]
+    DB[("SQLite Database\n(node:sqlite / data/learnspace.db)")]
+    R2["Cloudflare R2 Bucket\n(MP4 Videos & WebVTT Subtitles)"]
+    AI["AI Providers\n(Gemini / Groq / Ollama / Fallback)"]
+    Mail["Email Service\n(Apps Script Webhook / SMTP / Resend / SES)"]
 
-    subgraph Render["Render / Node.js 24 Server (server/index.mjs)"]
-        Static["Static Frontend (dist/client)"]
-        API["HTTP API & Auth (api.mjs)"]
-        SSE["SSE Hub (/api/events)"]
-        DB[("SQLite (data/learnspace.db)")]
-        Tutor["AI Tutor & Ask TAP (lesson-tutor.mjs)"]
-    end
-
-    R2["Cloudflare R2 CDN (121 MP4 + 121 WebVTT)"]
-    AI["AI Providers: Gemini Key 1 -> Key 2 -> Groq -> Ollama -> Fallback"]
-    Mail["Email Delivery: SMTP / Resend / AWS SES / Outbox"]
-
-    Client -->|"HTTPS Pages & API"| Static
-    Client <-->|"REST + CSRF + Cookies"| API
-    Client <-->|"Live SSE Stream"| SSE
-    Client -->|"Direct 206 Range Video + VTT"| R2
-    API --> DB
-    API --> Tutor
-    Tutor --> AI
-    API --> Mail
+    Browser <-->|"HTTPS / JSON + CSRF + Cookies"| Server
+    Browser <-->|"EventSource (SSE)"| SSE
+    Browser -->|"Range Requests (206) & VTT"| R2
+    Server --> API
+    Server --> SSE
+    API <--> DB
+    API -->|"HTTPS Prompt + Context"| AI
+    API -->|"Transactional Email"| Mail
 ```
 
 ---
 
-## How the Platform Works (End-to-End Flow)
+## 8. Application Workflow
 
 ```mermaid
-flowchart TD
-    NewUser["New User (/register or /invite)"] --> Verify["Optional Email Verification (/verify-email)"]
-    Verify --> Unassigned["Trainee Account (No batch/courses yet)"]
-    Unassigned -->|"Option 1: Admin enrolls in Batches"| Batch["Batch (e.g. December Cohort)"]
-    Unassigned -->|"Option 2: Trainee requests seat -> Admin approves"| Batch
-    Unassigned -->|"Option 3: Admin sends Batch Invite link"| Batch
+sequenceDiagram
+    participant Admin
+    participant Trainer
+    participant Trainee
+    participant API as Node API + SQLite
 
-    Staff["Admin or Trainer"] -->|"Assigns Courses to Batch"| Batch
-    Batch --> Learn["Trainee Studies Lessons (Video + WebVTT + Notes + Q&A)"]
-    Learn --> AIHelp["AI Study Tutor: Explain Simply, Practice Quiz, SVG Diagram"]
-    Learn --> Quiz["Takes Assessment (Server tracks Score %, Errors, Time)"]
-    Quiz -->|"Live SSE Update"| Dash["Trainer & Admin Analytics Charts + CSV Export"]
-    Quiz -->|"All lessons + assessments passed"| Cert["Certificates: Self-Download (Study Studio) or Signed (/?certificate=code)"]
+    Admin->>API: Create batch & invite/enroll Trainee
+    Trainer->>API: Create course, video lessons & assessments
+    Admin->>API: Assign published course to batch
+    Trainee->>API: Sign in & watch lesson video (watch_credit synced)
+    Trainee->>API: Mark lesson complete (409 until video watched)
+    Trainee->>API: Submit assessment answers
+    API-->>Trainee: Server grades score %, errors & elapsed time
+    Trainer->>API: Review cohort analytics, submissions & send feedback
+    Trainee->>API: Earn certificate & verify via /?certificate=code
 ```
 
 ---
 
-## AI Study Tutor & Ask TAP Failover Flow
+## 9. Installation and Local Setup
 
-Both the in-lesson **AI Study Tutor** (`POST /api/lessons/:id/explain`, `/quiz`, `/diagram`) and **Ask TAP** (`/api/assistant/lesson`, `/api/assistant/public`) enrich prompts with the lesson's notes and parsed `.srt`/`.vtt` captions, then route through automatic failover:
+### Prerequisites
+- **Node.js `24.0.0` or higher** (uses built-in `node:sqlite`)
+- **npm**
 
-```mermaid
-flowchart LR
-    Req["Trainee Prompt + Lesson Notes + Captions"] --> K1["Gemini Primary Key (GEMINI_API_KEY)"]
-    K1 -->|"404 / 429 / 5xx"| M1["Gemini Fallback Models (gemini-3.5-flash-lite / 2.5-flash-lite)"]
-    M1 -->|"Still failing"| K2["Gemini Backup Key (GEMINI_API_KEY_2)"]
-    K2 -->|"Fails"| Groq["Groq API (GROQ_API_KEY)"]
-    Groq -->|"Fails"| Ollama["Self-Hosted Ollama (OLLAMA_URL)"]
-    Ollama -->|"Fails or Unconfigured"| Fallback["Deterministic Guided Lesson Fallback"]
-```
-
----
-
-## Key Features
-
-### 1. Three Role-Based Workspaces
-| Role | Capabilities | Access Boundary |
-| --- | --- | --- |
-| **Admin** | Platform KPIs, user accounts & deactivation, email invitations, batch creation, trainee enrollment, course assignment, assessment/assignment reports, CSV exports, audit logs | Organisation-wide |
-| **Trainer** | Cohort analytics & score/error/time charts, low-score follow-up list, owned course/module/lesson editing, MCQ assessment builder, practical grading, live sessions/attendance, learning plans, verifiable certificate sign-off | Assigned batches and owned courses |
-| **Trainee** | Course & module path, R2/local video player with watch-frontier tracking & subtitles, private notes, threaded Q&A, server-graded assessments, AI Study Tutor, focus timer, learning streaks, desk planner, downloadable certificates | Own records and enrolled published courses |
-
-### 2. AI Study Assistance (Formatted Markdown + Interactive UI)
-* **Explain Simply / Real-Life Example / Step-by-Step / Custom Question:** Renders clean bold headings, bullet lists, numbered steps, and inline code without raw markdown asterisks (`FormattedAnswer` in `src/LessonTutor.jsx` and `src/Discovery.jsx`), with lesson/caption citations.
-* **Instant Practice Quiz (`POST /api/lessons/:id/quiz`):** Generates interactive multiple-choice questions on the lesson or any custom topic, with instant inline scoring and explanations.
-* **Visual Architecture Diagram (`POST /api/lessons/:id/diagram`):** Generates layered system/workflow blueprints (e.g., *Architecture of Kubernetes*) rendered as crisp interactive SVG diagrams with node inspection and **SVG / PNG** download.
-
-### 3. Real-Time Sync, Security & Media
-* **Server-Sent Events (`/api/events`):** Real-time updates for workspace changes, threaded Q&A replies, direct/batch messages, unread badges, and practical labs.
-* **Security:** Salted `scrypt` password hashing, `HttpOnly`/`SameSite=Strict` session cookies, CSRF header checks, origin verification, persistent SQLite rate limiting (`rate_limits`), strict Content Security Policy (self-hosted `Inter`, `Space Grotesk`, and `Cardo` fonts), and parameterized SQL queries.
-* **Cloudflare R2 + Local Streaming:** Streams DevOps/Docker/Kubernetes courses (`121` `.mp4` videos + `121` `.vtt` subtitles, ~8.52 GiB) directly from Cloudflare R2 with `206` byte-range seeking and CORS-enabled captions, or from a local folder via `/api/media/:id`.
-* **Light & Dark Theme:** 1-click iOS-style animated Sun-to-Moon toggle (`src/AppearanceControl.jsx`) with pre-paint initialization (`public/theme-init.js`) to prevent theme flash.
-
----
-
-## Repository Structure
-
-```text
-.
-├── .github/workflows/          # CI pipeline (build, Node tests, Playwright E2E)
-├── docs/                       # API documentation
-│   └── API.md
-├── public/                     # Static assets, PWA manifest, icons, theme-init.js
-│   └── assets/                 # Course SVGs, webp artwork, self-hosted fonts
-├── scripts/                    # Build & hosting packaging scripts
-├── server/                     # Node.js 24 HTTP server, API, SQLite, AI & media
-│   ├── index.mjs               # Entry point (serves API, SSE, static client/dev Vite)
-│   ├── api.mjs                 # REST routes, auth, CSRF, rate limiting
-│   ├── db.mjs & schema.sql     # SQLite connection, WAL mode, additive migrations
-│   ├── service.mjs             # Scoped workspace serialization & access guards
-│   ├── lesson-tutor.mjs        # AI Study Tutor, Practice Quiz, SVG Diagram & failover
-│   ├── lesson-answer.mjs       # Ask TAP assistant backend
-│   ├── import-courses.mjs      # Local course & R2 catalog importer + SRT->VTT tool
-│   ├── r2-catalog.json         # Manifest for 121 R2 Docker & Kubernetes lessons
-│   ├── mailer.mjs              # SMTP / Resend / AWS SES / outbox transactional email
-│   ├── realtime.mjs            # Authenticated SSE hub
-│   └── telemetry.mjs           # Structured JSON logs, metrics & Sentry/webhook hook
-├── shared/                     # Shared scoring & spatial helpers (client + server)
-├── src/                        # React 19 UI components & CSS stylesheets
-│   ├── LandingPage.jsx         # Public navbar, editorial hero & course discovery
-│   ├── TrainingPreview.jsx     # Sample assessment preview card
-│   ├── TraineePortal.jsx       # Trainee workspace, video lessons & assessments
-│   ├── StaffPortal.jsx         # Admin & Trainer workspaces, batch & course modals
-│   ├── BatchOverview.jsx       # Cohort analytics, follow-ups & trainee table
-│   ├── LearnerProgress.jsx     # Individual score/error/time charts & streaks
-│   ├── LessonTutor.jsx         # In-lesson AI tutor, quiz UI & FormattedAnswer
-│   ├── ArchitectureDiagram.jsx # Interactive SVG diagram renderer + SVG/PNG export
-│   ├── ProfileSettings.jsx     # Avatar upload, profile details & password change
-│   └── AppearanceControl.jsx   # 1-click Light / Dark iOS-style toggle
-├── tests/                      # 79 Node unit, integration, security, CSP & SSR tests
-├── tests-e2e/                  # Playwright end-to-end browser specs
-├── .env.example                # Environment variable template (never commit .env)
-├── render.yaml                 # Render Blueprint deployment config
-├── package.json
-└── vite.config.mjs
-```
-
----
-
-## Quick Start (Local Development)
-
-Requires **Node.js 24+**.
-
+### Development Setup
 ```sh
 npm ci
 npm run setup
@@ -161,85 +133,96 @@ npm run dev
 ```
 
 Open `http://127.0.0.1:4173/`:
-* `/` — Public homepage
-* `/login` — Sign in
-* `/register` — Trainee self-registration
-* `/app` — Authenticated workspace
+- `/` — Public landing page, course catalog, and batch schedule
+- `/login` — Workspace sign-in (and optional demo role selector when `DEMO_MODE=true`)
+- `/register` — Trainee self-registration
+- `/app` — Authenticated Admin, Trainer, or Trainee workspace
 
-### Production Build & Local Demo
-
+### Production Build & Local Preview
 ```sh
 npm run build
 node --env-file-if-exists=.env server/index.mjs --demo
 ```
 
-On Windows, you can also double-click **`Start-Learnspace.cmd`** after installing Node.js 24+.
-
-### Seeded Demo Accounts
-
-All seeded demo credentials are listed in [Live Demo Accounts](#live-demo-accounts) above (`Learnspace@2026`). Additional sample trainees exist (`dev@learnspace.local`, `neha@learnspace.local`, `karan@learnspace.local`, `sara@learnspace.local`, `omar@learnspace.local`, `anaya@learnspace.local`).
-
-> **Note:** Set `DEMO_MODE=true` to expose 1-click quick-fill buttons on `/login` even when `NODE_ENV=production` (only active when the database was seeded with `--demo`), or `DEMO_MODE=false` to hide them.
+On Windows, **`Start-Learnspace.cmd`** can also be used once Node.js 24+ is installed.
 
 ---
 
-## Course Allotment & Certificates
+## 10. Environment Variable Documentation
 
-* **Allotting courses to a new trainee:** Admin opens **Batches** → selects or creates a batch → clicks **Enroll trainee** (Admin only) and **Assign course** (Admin or Trainer). Trainees can also request a seat from **Upcoming batches** for Admin approval, or join automatically via an Admin **Batch Invite** link.
-* **Self-service certificate:** Trainees go to **Tools ▾ → Study studio → Certificates and course feedback** and click **Download certificate** once all lessons and published assessments are completed.
-* **Signed verifiable certificate:** Trainers/Admins open **Learning records** (or **Practical lab**) → **Course sign-off** → **Sign and issue certificate**, generating a public verification link (`/?certificate=<code>`).
+Copy `.env.example` to `.env` for local configuration (`.env` is gitignored — never commit real keys, passwords, or secrets):
 
----
-
-## Cloudflare R2 & Render Deployment
-
-1. **R2 Video Storage:** Upload course folders (`.mp4` + `.vtt`) to a Cloudflare R2 bucket with public access and CORS (`GET`, `HEAD`, `Range`).
-2. **Convert SRTs & Generate Manifest (Optional for local folders):**
-   ```sh
-   node server/import-courses.mjs --root "C:\Docker Course" --owner trainer --batches december --base-url https://pub-xxxx.r2.dev --skip 19,20 --convert-vtt
-   ```
-3. **Render Blueprint (`render.yaml`):** Connect this repository on Render (**New → Blueprint**), set `GEMINI_API_KEY` / `GEMINI_API_KEY_2` (and `R2_PUBLIC_URL`, `APP_ORIGIN`), and deploy.
-
----
-
-## Environment Configuration
-
-Copy `.env.example` to `.env` (`.env` is gitignored — **never commit real keys or passwords**):
-
-| Variable(s) | Purpose |
-| --- | --- |
-| `HOST`, `PORT`, `DATABASE_PATH` | Bind host (`127.0.0.1`), port (`4173`), SQLite path (`./data/learnspace.db`) |
-| `NODE_ENV`, `DEMO_MODE`, `APP_ORIGIN`, `COOKIE_SECURE` | Production origin, demo quick-fill toggle, and secure session cookie flags |
-| `R2_PUBLIC_URL`, `LOCAL_COURSE_ROOT`, `LOCAL_COURSE_OWNER`, `LOCAL_COURSE_BATCHES` | Remote R2 video/subtitle catalog base URL or local course directory |
-| `GEMINI_API_KEY`, `GEMINI_API_KEY_2`, `GEMINI_API_KEYS`, `GEMINI_MODEL` | Primary & backup Gemini keys with automatic model failover |
-| `GROQ_API_KEY`, `GROQ_MODEL`, `OLLAMA_URL`, `OLLAMA_MODEL` | Optional Groq / self-hosted Ollama AI providers |
-| `EMAIL_PROVIDER`, `EMAIL_FROM`, `REQUIRE_VERIFIED_EMAIL` | Email delivery (`webhook`, `smtp`, `resend`, `ses`, or `outbox` when omitted) |
-| `EMAIL_WEBHOOK_URL`, `EMAIL_WEBHOOK_SECRET` | HTTPS Google Apps Script / custom email relay URL & shared secret |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS` | SMTP credentials (e.g., Gmail App Password for local/VPS use) |
-| `RESEND_API_KEY`, `SES_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | Resend or AWS SES v2 credentials |
-| `STRUCTURED_LOGS`, `SENTRY_DSN`, `ERROR_WEBHOOK_URL` | Optional JSON logging and error reporting |
+| Variable(s) | Description |
+| :--- | :--- |
+| `HOST`, `PORT` | Server bind host (`127.0.0.1` locally, `0.0.0.0` in Render) and port (`4173`) |
+| `DATABASE_PATH` | Path to the SQLite database file (defaults to `./data/learnspace.db`) |
+| `NODE_ENV`, `APP_ORIGIN`, `COOKIE_SECURE` | Production runtime flag, canonical origin URL, and HTTPS cookie enforcement |
+| `DEMO_MODE` | Enables (`true`) or disables (`false`) `/login` quick-fill demo selectors when `--demo` seeded |
+| `ADMIN_EMAIL`, `ADMIN_NAME`, `ADMIN_PASSWORD` | Used by `npm run bootstrap` to create a non-demo initial administrator |
+| `R2_PUBLIC_URL` | Base URL of public Cloudflare R2 bucket hosting MP4 lessons and `.vtt` subtitles |
+| `LOCAL_COURSE_ROOT`, `LOCAL_COURSE_OWNER`, `LOCAL_COURSE_BATCHES` | Optional local folder import settings for offline/local course media |
+| `GEMINI_API_KEY`, `GEMINI_API_KEY_2`, `GEMINI_API_KEYS`, `GEMINI_MODEL` | Primary/fallback Gemini API configuration for tutoring and debriefs |
+| `GROQ_API_KEY`, `GROQ_MODEL`, `OLLAMA_URL`, `OLLAMA_MODEL` | Optional Groq cloud or local Ollama AI provider settings |
+| `EMAIL_PROVIDER`, `EMAIL_FROM`, `REQUIRE_VERIFIED_EMAIL` | Mail driver (`webhook`, `smtp`, `resend`, `ses`, or `outbox`) and login verification gate |
+| `EMAIL_WEBHOOK_URL`, `EMAIL_WEBHOOK_SECRET` | Webhook endpoint URL and shared request header secret (`X-Mailer-Secret`) |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS` | Optional SMTP transport configuration |
+| `RESEND_API_KEY`, `SES_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | Optional Resend or AWS SES v2 credentials |
+| `WHATSAPP_SUPPORT_NUMBER`, `STRUCTURED_LOGS`, `SENTRY_DSN`, `ERROR_WEBHOOK_URL` | Support link and optional observability/error telemetry configuration |
 
 ---
 
-## Testing & Verification
+## 11. Testing Commands and Verified Results
 
-```sh
-npm run build      # Vite production build + Sites adapter prep
-npm test           # 79 Node tests (API, DB, security, AI tutor, CSP, SSR)
-npm run test:e2e   # Playwright end-to-end browser tests
-```
+| Command | Scope | Latest Verified Result |
+| :--- | :--- | :--- |
+| `npm test` | Backend API, RBAC, analytics, grading, media ranges, email transports, AI fallbacks, CSP (`node --test tests/*.test.mjs`) | **80 / 80 passed** (`0` failed, `0` skipped) |
+| `npm run build` | Vite client bundle + Sites server adapter build | **PASS** |
+| `npm run test:e2e` | Chromium Playwright end-to-end suite (`app.spec.mjs`, `responsive-nav.spec.mjs`, `final-qa-regression.spec.mjs`) | **18 / 18 passed** (`0` failed, `0` skipped) |
+| Cross-Browser E2E | Same 18 Playwright specs executed across Chromium, Firefox (`1586`), and WebKit (`2405`) | **54 / 54 passed** (`18` × `3` browsers) |
 
----
-
-## Additional Documentation
-
-* [API Reference](docs/API.md)
-* [Product Notes](PRODUCT.md)
-* [Design Notes](DESIGN.md)
-* [Design QA](design-qa.md)
+Regression coverage includes `Range.getClientRects()` hero text-collision checks across 19 viewport sizes (`320×568` to `2560×1440` plus mobile landscape), touch `Tap to explore` behavior, sticky header anchor navigation, mobile drawer focus/scroll locking, invalid `?view=` recovery across all three role dashboards, and `Ask TAP` clearance.
 
 ---
 
-## License
+## 12. Deployment Architecture
 
-See [LICENSE](LICENSE) for details. Local font licenses are located in `public/assets/fonts/LICENSE.txt`.
+- **Blueprint (`render.yaml`):** Deploys a single Node.js web service (`npm ci && npm run build`, start command `node server/seed.mjs --demo && node server/index.mjs --demo`).
+- **Media Delivery:** Course MP4 videos and WebVTT subtitle tracks are served directly from Cloudflare R2 (`R2_PUBLIC_URL`) with CORS and byte-range support so large video assets stay outside the Git repository and application container.
+- **Email Delivery:** Configured via Render environment variables (`EMAIL_PROVIDER=webhook` / Google Apps Script relay in the demonstration environment).
+
+---
+
+## 13. Deployment and Data Persistence
+
+- The project is currently deployed on **Render Free Tier** for functional demonstration and evaluation.
+- **SQLite** (`node:sqlite`) is used for relational data storage (`data/learnspace.db`).
+- **Cloudflare R2** hosts configured video and subtitle content externally from the web service.
+- **Render Free Tier uses an ephemeral filesystem** with no persistent disk volume attached.
+- **Newly created accounts, assessment results, messages, and progress may be lost on restart, spin-down, or redeploy** whenever Render replaces or recycles the service container.
+- Demo data is initialized during startup (`node server/seed.mjs --demo`, which skips seeding if the `users` table already contains rows).
+- Production persistence can be implemented using **Neon PostgreSQL**, **Supabase PostgreSQL**, or a **persistent disk**.
+- **PostgreSQL migration requires backend query and schema changes** (replacing `node:sqlite` synchronous queries, SQLite-specific `PRAGMA` statements, and `schema.sql` dialect features with a PostgreSQL client and parameterized `$1` queries).
+- **The current deployment is intended for demonstration purposes and must not contain real employee data.**
+
+---
+
+## 14. Current Limitations & Future Enhancements
+
+### Current Limitations
+- Render Free Tier cold starts (~50s wake-up after inactivity) and ephemeral disk resets on redeploy/container cycle.
+- Live demonstration mode (`DEMO_MODE=true`) exposes role selector buttons on `/login` for evaluator convenience.
+- Production email delivery via free webhook relays may occasionally route to spam depending on sender reputation without custom domain DNS verification.
+
+### Future Enhancements
+- Migrate database layer to managed PostgreSQL (Neon or Supabase) with automated migrations and backups.
+- Upgrade transactional email to a verified custom domain with Resend or AWS SES (`REQUIRE_VERIFIED_EMAIL=true`).
+- Disable `DEMO_MODE` (`DEMO_MODE=false`) and provision private administrator accounts via `npm run bootstrap` prior to real cohort onboarding.
+
+---
+
+## Additional Documentation & License
+
+- [API Reference](docs/API.md)
+- [Product Notes](PRODUCT.md)
+- [Design Notes](DESIGN.md)
+- [License](LICENSE) (local font licenses in `public/assets/fonts/LICENSE.txt`)

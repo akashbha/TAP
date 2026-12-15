@@ -3,5 +3,14 @@ dist/
 data/
 .env
 *.log
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.zip
 test-results/
 playwright-report/
+audit-reports/screenshots/
+TAP_REVIEWER_FIX_REPORT.md
+TAP_FINAL_PRE_DEPLOYMENT_REPORT.md
+TAP_FINAL_VISUAL_FIX_REPORT.md

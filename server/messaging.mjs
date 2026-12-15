@@ -45,8 +45,17 @@ export function messagingRoute(db,{user,method,path,body,now,url,realtime}){
  }
  let match;
  if(method==='PUT' && path==='/api/messaging/pin'){
+   requireValue(Number.isInteger(body?.id)&&body.id>0,400,'Choose a valid message.');
+   requireValue(typeof body?.pin==='boolean',400,'Specify whether to pin or unpin the message.');
    const message=db.prepare('SELECT conversation_id FROM messages WHERE id=?').get(body.id);requireValue(message,404,'Message unavailable.');const conv=conversationAccess(db,user,message.conversation_id);
-   if(body.pin)db.prepare('INSERT OR IGNORE INTO message_pins VALUES(?,?,?)').run(body.id,user.id,now);else db.prepare('DELETE FROM message_pins WHERE message_id=?').run(body.id);
+   requireValue(conv.kind==='direct'||['admin','trainer'].includes(user.role),403,'Only trainers or admins can pin messages in batch discussions.');
+   const existing=db.prepare('SELECT pinned_by FROM message_pins WHERE message_id=?').get(body.id);
+   if(body.pin){
+    db.prepare('INSERT OR IGNORE INTO message_pins VALUES(?,?,?)').run(body.id,user.id,now);
+   }else{
+    requireValue(!existing||existing.pinned_by===user.id||['admin','trainer'].includes(user.role),403,'Only staff or the person who pinned this message can unpin it.');
+    db.prepare('DELETE FROM message_pins WHERE message_id=?').run(body.id);
+   }
    realtime?.emitToUsers(conversationRecipients(db,conv),'messaging.updated',{conversationId:conv.id,messageId:body.id,pinned:Boolean(body.pin)});
    return {status:200,body:{ok:true}};
  }

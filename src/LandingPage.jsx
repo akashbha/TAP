@@ -4,7 +4,7 @@ import {Discovery} from './Discovery';
 import AppearanceControl from './AppearanceControl';
 import {Certificate} from './PublicTools';
 
-import {BookOpen,Menu,X,Play,Check,ChevronRight,Plus,Minus,CalendarDays,ClipboardCheck,Users,ShieldCheck,ArrowUpRight} from 'lucide-react';
+import {BookOpen,Menu,X,Check,ChevronRight,Plus,Minus,CalendarDays,ClipboardCheck,Users,ShieldCheck,ArrowUpRight} from 'lucide-react';
 import './landing.css';
 import TrainingPreview, {TapMark} from './TrainingPreview';
 import './training-landing.css';
@@ -40,28 +40,259 @@ const navLinks=[
  ['batches','Upcoming batches']
 ];
 
+const getSectionScrollY=(id,headerH)=>{
+ const el=document.getElementById(id);
+ if(!el)return null;
+ el.classList.add('folio-visible','folio-instant');
+ const rect=el.getBoundingClientRect();
+ const heading=el.querySelector('h1,h2,h3');
+ const hRect=heading?.getBoundingClientRect();
+ const anchorTop=(hRect&&hRect.top-rect.top<96)?hRect.top:rect.top;
+ const offset=Math.ceil((headerH||78)+20);
+ return Math.max(0,Math.round(window.scrollY+anchorTop-offset));
+};
+
 export default function LandingPage({onEnter,user}){
- const [menu,setMenu]=useState(false),[role,setRole]=useState('trainer'),[feature,setFeature]=useState(0),[faq,setFaq]=useState(null),[activeSection,setActiveSection]=useState('platform');
- const scrollLock=useRef(0);
+ const [menu,setMenu]=useState(false),[role,setRole]=useState('trainer'),[feature,setFeature]=useState(0),[faq,setFaq]=useState(null),[activeSection,setActiveSection]=useState(null);
+ const reduced=useReducedMotion();
+ const reducedRef=useRef(reduced);
+ reducedRef.current=reduced;
+ const pageRef=useRef(null),headerRef=useRef(null),navRef=useRef(null),menuBtnRef=useRef(null);
+ const navTarget=useRef(null),initialHashRef=useRef('');
+ const getHeaderH=()=>Math.ceil(headerRef.current?.getBoundingClientRect().height||78);
+
+ const syncHeaderMetrics=()=>{
+  if(typeof window==='undefined')return 78;
+  const h=getHeaderH();
+  const offset=h+20;
+  pageRef.current?.style.setProperty('--tap-header-h',`${h}px`);
+  pageRef.current?.style.setProperty('--tap-header-offset',`${offset}px`);
+  document.documentElement.style.scrollPaddingTop=`${offset}px`;
+  return h;
+ };
+
+ const computeActiveFromScroll=()=>{
+  const lock=navTarget.current;
+  if(lock){
+   if(Date.now()<lock.until&&Math.abs(window.scrollY-lock.targetY)>6){
+    setActiveSection(lock.id);
+    return;
+   }
+   navTarget.current=null;
+  }
+  const headerH=getHeaderH();
+  const focusY=headerH+Math.min(240,Math.max(72,window.innerHeight*0.28));
+  const sections=navLinks
+   .map(([id])=>{
+    const el=document.getElementById(id);
+    if(!el)return null;
+    const rect=el.getBoundingClientRect();
+    return {id,top:rect.top,bottom:rect.bottom};
+   })
+   .filter(Boolean)
+   .sort((a,b)=>a.top-b.top);
+  if(!sections.length||sections[0].top>focusY){
+   setActiveSection(null);
+   return;
+  }
+  let current=null;
+  for(const sec of sections){
+   if(sec.top<=focusY&&sec.bottom>headerH+12)current=sec.id;
+  }
+  if(!current){
+   const lastAbove=[...sections].reverse().find(s=>s.top<=focusY);
+   const docBottom=document.documentElement.scrollHeight-window.scrollY-window.innerHeight<24;
+   current=docBottom?(sections[sections.length-1]?.id||null):(lastAbove?.id||null);
+  }
+  setActiveSection(current);
+ };
+
+ const scrollToSection=(id,{updateHistory=true,instant=false}={})=>{
+  if(typeof window==='undefined')return;
+  window.dispatchEvent(new Event('tap-entry-skip'));
+  const h=syncHeaderMetrics();
+  if(!id||id==='top'||id==='landing-main'){
+   navTarget.current={id:null,targetY:0,until:Date.now()+1800};
+   setActiveSection(null);
+   if(updateHistory&&window.location.hash)window.history.pushState(null,'',window.location.pathname+window.location.search);
+   window.scrollTo({top:0,behavior:instant||reducedRef.current?'auto':'smooth'});
+   if(instant||reducedRef.current)requestAnimationFrame(computeActiveFromScroll);
+   return;
+  }
+  const targetY=getSectionScrollY(id,h);
+  if(targetY===null)return;
+  if(updateHistory&&window.location.hash!==`#${id}`){
+   window.history.pushState({tapSection:id},'',`#${id}`);
+  }
+  navTarget.current={id,targetY,until:Date.now()+2200};
+  setActiveSection(id);
+  window.scrollTo({top:targetY,behavior:instant||reducedRef.current?'auto':'smooth'});
+  if(instant||reducedRef.current){
+   requestAnimationFrame(()=>{
+    navTarget.current=null;
+    setActiveSection(navLinks.some(([n])=>n===id)?id:null);
+   });
+  }
+ };
+
  useEffect(()=>{
   document.title='TAP · Turn learning into progress';
-  const escape=e=>{if(e.key==='Escape')setMenu(false)};
-  document.addEventListener('keydown',escape);
-  const observer=typeof IntersectionObserver==='undefined'?null:new IntersectionObserver(entries=>{
-   if(Date.now()<scrollLock.current)return;
-   const visible=entries.filter(e=>e.isIntersecting).sort((a,b)=>b.intersectionRatio-a.intersectionRatio)[0];
-   if(visible?.target?.id)setActiveSection(visible.target.id);
-  },{rootMargin:'-25% 0px -55% 0px',threshold:[0.1,0.4]});
-  if(observer)navLinks.forEach(([id])=>{const el=document.getElementById(id);if(el)observer.observe(el)});
-  const reveal=typeof IntersectionObserver==='undefined'?null:new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting)entry.target.classList.add('folio-visible')}),{threshold:.12});
+  syncHeaderMetrics();
+
+  let raf=0,idleTimer=0;
+  const revealAllVisible=()=>{
+   document.querySelectorAll('.landing-preview-section,.landing-platform-band,.landing-workflow,.landing-people,.landing-faq,.landing-close,.landing-footer').forEach(el=>{
+    const r=el.getBoundingClientRect();
+    if(r.top<window.innerHeight*1.08)el.classList.add('folio-visible');
+   });
+  };
+  const onScroll=()=>{
+   if(idleTimer)clearTimeout(idleTimer);
+   idleTimer=setTimeout(()=>{
+    if(navTarget.current){navTarget.current=null;computeActiveFromScroll();}
+   },140);
+   if(!raf)raf=requestAnimationFrame(()=>{raf=0;revealAllVisible();computeActiveFromScroll();});
+  };
+  const onScrollEnd=()=>{
+   if(idleTimer){clearTimeout(idleTimer);idleTimer=0;}
+   if(navTarget.current){
+    const targetId=navTarget.current.id;
+    navTarget.current=null;
+    computeActiveFromScroll();
+    if(targetId&&navLinks.some(([n])=>n===targetId)){
+     const el=document.getElementById(targetId);
+     if(el){
+      const r=el.getBoundingClientRect();
+      const headerH=getHeaderH();
+      if(r.top<=headerH+Math.max(120,window.innerHeight*0.35)&&r.bottom>headerH+12)setActiveSection(targetId);
+     }
+    }
+   }else{
+    computeActiveFromScroll();
+   }
+  };
+  const cancelAutoScroll=()=>{
+   initialHashRef.current='';
+   if(navTarget.current&&Math.abs(window.scrollY-navTarget.current.targetY)>6){
+    navTarget.current=null;
+   }
+  };
+  const handleHashChange=()=>{
+   const hashId=(window.location.hash||'').replace(/^#/,'');
+   if(hashId)scrollToSection(hashId,{updateHistory:false,instant:reducedRef.current});
+   else scrollToSection('top',{updateHistory:false,instant:reducedRef.current});
+  };
+
+  window.addEventListener('scroll',onScroll,{passive:true});
+  window.addEventListener('scrollend',onScrollEnd,{passive:true});
+  window.addEventListener('resize',syncHeaderMetrics,{passive:true});
+  window.addEventListener('wheel',cancelAutoScroll,{passive:true});
+  window.addEventListener('touchstart',cancelAutoScroll,{passive:true});
+  window.addEventListener('hashchange',handleHashChange);
+  window.addEventListener('popstate',handleHashChange);
+
+  const ro=typeof ResizeObserver==='undefined'?null:new ResizeObserver(()=>{
+   syncHeaderMetrics();
+   if(initialHashRef.current){
+    const h=getHeaderH();
+    const y=getSectionScrollY(initialHashRef.current,h);
+    if(y!==null&&Math.abs(window.scrollY-y)>4)window.scrollTo({top:y,behavior:'auto'});
+   }else if(navTarget.current?.id){
+    const h=getHeaderH();
+    const y=getSectionScrollY(navTarget.current.id,h);
+    if(y!==null)navTarget.current.targetY=y;
+   }
+   computeActiveFromScroll();
+  });
+  if(ro){
+   if(headerRef.current)ro.observe(headerRef.current);
+   const discoveryEl=pageRef.current?.querySelector('.discovery');
+   if(discoveryEl)ro.observe(discoveryEl);
+  }
+
+  const reveal=typeof IntersectionObserver==='undefined'?null:new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting)entry.target.classList.add('folio-visible')}),{threshold:.04,rootMargin:'80px 0px'});
   if(reveal)document.querySelectorAll('.landing-preview-section,.landing-platform-band,.landing-workflow,.landing-people,.landing-faq,.landing-close,.landing-footer').forEach(el=>reveal.observe(el));
-  return()=>{document.removeEventListener('keydown',escape);observer?.disconnect();reveal?.disconnect()};
+
+  const initialId=(window.location.hash||'').replace(/^#/,'');
+  if(initialId&&document.getElementById(initialId)){
+   initialHashRef.current=initialId;
+   requestAnimationFrame(()=>scrollToSection(initialId,{updateHistory:false,instant:true}));
+   setTimeout(()=>{initialHashRef.current=''},2500);
+  }else{
+   revealAllVisible();
+   computeActiveFromScroll();
+  }
+
+  return()=>{
+   if(raf)cancelAnimationFrame(raf);
+   if(idleTimer)clearTimeout(idleTimer);
+   document.documentElement.style.scrollPaddingTop='';
+   window.removeEventListener('scroll',onScroll);
+   window.removeEventListener('scrollend',onScrollEnd);
+   window.removeEventListener('resize',syncHeaderMetrics);
+   window.removeEventListener('wheel',cancelAutoScroll);
+   window.removeEventListener('touchstart',cancelAutoScroll);
+   window.removeEventListener('hashchange',handleHashChange);
+   window.removeEventListener('popstate',handleHashChange);
+   ro?.disconnect();
+   reveal?.disconnect();
+  };
  },[]);
- const reduced=useReducedMotion();
+
+ useEffect(()=>{
+  if(!menu)return undefined;
+  const prevOverflow=document.documentElement.style.overflow;
+  document.documentElement.style.overflow='hidden';
+  requestAnimationFrame(()=>navRef.current?.querySelector('a,button')?.focus({preventScroll:true}));
+  const onKey=e=>{
+   if(e.key==='Escape'){
+    e.preventDefault();
+    setMenu(false);
+    menuBtnRef.current?.focus();
+   }
+  };
+  const onPointer=e=>{
+   if(headerRef.current&&!headerRef.current.contains(e.target))setMenu(false);
+  };
+  const onFocusIn=e=>{
+   if(headerRef.current&&!headerRef.current.contains(e.target))setMenu(false);
+  };
+  const mq=typeof window.matchMedia==='function'?window.matchMedia('(min-width: 961px)'):null;
+  const onMq=e=>{if(e.matches)setMenu(false)};
+  document.addEventListener('keydown',onKey);
+  document.addEventListener('pointerdown',onPointer);
+  document.addEventListener('focusin',onFocusIn);
+  mq?.addEventListener?.('change',onMq);
+  return()=>{
+   document.documentElement.style.overflow=prevOverflow;
+   document.removeEventListener('keydown',onKey);
+   document.removeEventListener('pointerdown',onPointer);
+   document.removeEventListener('focusin',onFocusIn);
+   mq?.removeEventListener?.('change',onMq);
+  };
+ },[menu]);
+
  const navigate=()=>{setMenu(false);onEnter()};
  const goRegister=()=>{setMenu(false);onEnter('register')};
+ const handleAnchorClick=e=>{
+  const anchor=e.target?.closest?.('a[href^="#"]');
+  if(!anchor)return;
+  const href=anchor.getAttribute('href')||'';
+  const id=href.slice(1);
+  if(id==='landing-main'||id==='top'){
+   e.preventDefault();
+   setMenu(false);
+   scrollToSection('top',{updateHistory:true});
+   return;
+  }
+  if(id&&document.getElementById(id)){
+   e.preventDefault();
+   setMenu(false);
+   scrollToSection(id,{updateHistory:true});
+  }
+ };
  const code=new URLSearchParams(globalThis.location?.search).get("certificate");if(code)return <Certificate code={code}/>;
- return <div className="landing-page"><a className="landing-skip" href="#landing-main">Skip to content</a><header className="landing-nav"><div className="landing-nav-inner"><a href="/" className="landing-brand" aria-label="TAP home"><TapMark/><span>TAP<span>.</span></span></a><nav aria-label="Main navigation" className={menu?'is-open':''}>{navLinks.map(([id,label])=><a key={id} href={`#${id}`} className={activeSection===id?'is-active':''} aria-current={activeSection===id?'location':undefined} onClick={()=>{scrollLock.current=Date.now()+700;setActiveSection(id);setMenu(false)}}>{label}</a>)}<div className="landing-mobile-extras">{!user&&<button type="button" className="landing-mobile-register" onClick={goRegister}>Register</button>}<div className="landing-mobile-appearance"><span>Appearance</span><AppearanceControl onOpen={()=>{}}/></div></div></nav><div className="landing-nav-actions"><div className="landing-nav-theme"><AppearanceControl onOpen={()=>setMenu(false)}/></div>{!user&&<button type="button" className="landing-register-link" onClick={goRegister}>Register</button>}<button className="landing-signin" onClick={navigate}>{user?'Your workspace':'Sign in'}<ArrowUpRight size={16}/></button><button className="landing-menu" aria-label={menu?'Close navigation':'Open navigation'} aria-expanded={menu} onClick={()=>setMenu(!menu)}>{menu?<X size={23}/>:<Menu size={23}/>}</button></div></div></header>
+ return <div ref={pageRef} className="landing-page" onClick={handleAnchorClick}><a className="landing-skip" href="#landing-main">Skip to content</a><header ref={headerRef} className="landing-nav"><div className="landing-nav-inner"><a href="/" className="landing-brand" aria-label="TAP home"><TapMark/><span>TAP<span>.</span></span></a><nav id="landing-mobile-nav" ref={navRef} aria-label="Main navigation" className={menu?'is-open':''}>{navLinks.map(([id,label])=><a key={id} href={`#${id}`} className={activeSection===id?'is-active':''} aria-current={activeSection===id?'location':undefined} onClick={e=>{e.preventDefault();e.stopPropagation();setMenu(false);scrollToSection(id)}}>{label}</a>)}<div className="landing-mobile-extras">{!user&&<button type="button" className="landing-mobile-register" onClick={goRegister}>Register</button>}<div className="landing-mobile-appearance"><span>Appearance</span><AppearanceControl onOpen={()=>{}}/></div></div></nav><div className="landing-nav-actions"><div className="landing-nav-theme"><AppearanceControl onOpen={()=>setMenu(false)}/></div>{!user&&<button type="button" className="landing-register-link" onClick={goRegister}>Register</button>}<button className="landing-signin" onClick={navigate}>{user?'Your workspace':'Sign in'}<ArrowUpRight size={16}/></button><button ref={menuBtnRef} type="button" className="landing-menu" aria-label={menu?'Close navigation':'Open navigation'} aria-expanded={menu} aria-controls="landing-mobile-nav" onClick={()=>setMenu(m=>!m)}>{menu?<X size={23}/>:<Menu size={23}/>}</button></div></div></header>
 
  <main id="landing-main" className="landing-main"><FolioHero onEnter={navigate}/><FolioJourney onEnter={navigate}/><Discovery user={user} onEnter={onEnter}/>
 

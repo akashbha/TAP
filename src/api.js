@@ -6,6 +6,7 @@ export async function api(path,options={}){
  const response=await fetch('/api'+path,{credentials:'same-origin',...options,method,headers,body:options.body===undefined?undefined:JSON.stringify(options.body)});
  const result=await response.json().catch(()=>({error:'The server returned an unreadable response.'}));
  if(!response.ok){if(response.status===401&&!path.includes('/auth/'))window.dispatchEvent(new Event('session-expired'));throw new Error(result.error||'Request failed.')}
+ if(method!=='GET'&&typeof window!=='undefined'&&!/^\/assistant\//.test(path))window.dispatchEvent(new Event('tap-discovery-invalidate'));
  return result;
 }
 export async function readAttachment(file){

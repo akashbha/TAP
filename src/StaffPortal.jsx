@@ -35,17 +35,63 @@ function formatAuditTitle(action=''){
 function formatAuditDetails(raw){
  try{return JSON.stringify(JSON.parse(raw||'{}'),null,2)}catch{return String(raw||'{}')}
 }
+const STAFF_VIEWS=new Set(['overview','batches','courses','people','assessments','reviews','training','messages','reports','audit','lab','records','learner']);
+const readStaffUrl=admin=>{
+ if(typeof window==='undefined')return {view:null,batchId:'',learnerId:null};
+ const p=new URLSearchParams(window.location.search);
+ const rawView=p.get('view');
+ const allowed=STAFF_VIEWS.has(rawView)&&(admin||!['people','audit'].includes(rawView));
+ return {view:allowed?rawView:null,batchId:p.get('batch')||'',learnerId:p.get('learner')||null};
+};
 export default function StaffPortal({practical=false,user,onLogout,onShowBadge,onUserUpdated,initialData=null}){
  const admin=user.role==='admin';
+ const initialUrl=useRef(readStaffUrl(admin)).current;
  const [unread,setUnread]=useInboxUnread();
- const [learnerId,setLearnerId]=useState(null),[planUserId,setPlanUserId]=useState(null);
+ const [learnerId,setLearnerId]=useState(initialUrl.learnerId),[planUserId,setPlanUserId]=useState(null);
  const viewLearner=learner=>{setLearnerId(learner.id);setView('learner')};
- const [data,setData]=useState(initialData),[error,setError]=useState(''),[view,setView]=useState(practical?'lab':'overview'),[query,setQuery]=useState(''),[batchId,setBatchId]=useState(''),[modal,setModal]=useState(null),[busy,setBusy]=useState(false),[toast,setToast]=useState(''),[mobile,setMobile]=useState(false),[reviewFilter,setReviewFilter]=useState('pending'),[roleFilter,setRoleFilter]=useState('all'),[auditFilter,setAuditFilter]=useState('all'),[showSettings,setShowSettings]=useState(false);
+ const [data,setData]=useState(initialData),[error,setError]=useState(''),[view,setView]=useState(()=>practical?'lab':(initialUrl.view==='learner'&&!initialUrl.learnerId?'overview':initialUrl.view||'overview')),[query,setQuery]=useState(''),[batchId,setBatchId]=useState(initialUrl.batchId),[modal,setModal]=useState(null),[busy,setBusy]=useState(false),[toast,setToast]=useState(''),[mobile,setMobile]=useState(false),[reviewFilter,setReviewFilter]=useState('pending'),[roleFilter,setRoleFilter]=useState('all'),[auditFilter,setAuditFilter]=useState('all'),[showSettings,setShowSettings]=useState(false);
+ const popping=useRef(false),didMountUrl=useRef(false);
  const currentUser=data?.user||user;
  const refresh=useCallback(async()=>{const value=await api('/workspace');setData(value);setError('');return value},[]);
  useEffect(()=>{refresh().catch(e=>setError(e.message))},[refresh]);
  useRealtime(['workspace.updated','realtime.reconnected'],()=>{refresh().catch(()=>{})});
  useEffect(()=>{setQuery('');setMobile(false);document.title=`TAP · ${admin?'Admin':'Trainer'} · ${view}`;window.scrollTo(0,0)},[view,admin]);
+ useEffect(()=>{
+  const onKey=e=>{if(e.key==='Escape')setMobile(false)};
+  document.addEventListener('keydown',onKey);
+  return()=>document.removeEventListener('keydown',onKey);
+ },[]);
+ useEffect(()=>{
+  if(typeof window==='undefined')return undefined;
+  const onPop=()=>{
+   const u=readStaffUrl(admin);
+   popping.current=true;
+   setBatchId(u.batchId);
+   setLearnerId(u.learnerId);
+   setView(u.view==='learner'&&!u.learnerId?'overview':u.view||'overview');
+  };
+  window.addEventListener('popstate',onPop);
+  return()=>window.removeEventListener('popstate',onPop);
+ },[admin]);
+ useEffect(()=>{
+  if(typeof window==='undefined')return;
+  if(popping.current){popping.current=false;didMountUrl.current=true;return}
+  const p=new URLSearchParams();
+  if(view&&view!=='overview')p.set('view',view);
+  if(batchId)p.set('batch',batchId);
+  if(view==='learner'&&learnerId)p.set('learner',learnerId);
+  const qs=p.toString();
+  const nextUrl=`/app${qs?`?${qs}`:''}`;
+  const currentUrl=`${window.location.pathname}${window.location.search}`;
+  if(!didMountUrl.current){
+   didMountUrl.current=true;
+   if(window.location.pathname==='/app'&&currentUrl!==nextUrl)window.history.replaceState({},'',nextUrl);
+   return;
+  }
+  if(currentUrl!==nextUrl){
+   window.history.pushState({},'',nextUrl);
+  }
+ },[view,batchId,learnerId]);
  useEffect(()=>{if(!toast)return;const timer=setTimeout(()=>setToast(''),5000);return()=>clearTimeout(timer)},[toast]);
  const change=(next,id)=>{setPlanUserId(null);setView(next);if(id!==undefined)setBatchId(id)};
  const mutate=async(path,method,body,{close=true,message='Saved successfully.'}={})=>{setBusy(true);try{const value=await api(path,{method,body});await refresh();if(close)setModal(null);setToast(message);return value}catch(e){setToast(e.message);return null}finally{setBusy(false)}};
@@ -56,7 +102,7 @@ export default function StaffPortal({practical=false,user,onLogout,onShowBadge,o
  const visibleAttempts=data?.attempts.filter(a=>(!batch||batch.traineeIds.includes(a.userId)&&batch.courseIds.includes(a.courseId))&&matches(a.name+' '+a.title))||[];
  const pending=data?.submissions.filter(s=>s.score===null)||[];
  const logout=async()=>{try{await onLogout()}catch(e){setToast(e.message)}};
- return <div className="staff-shell"><a href="#staff-content" className="skip">Skip to content</a><header className="topbar staff-topbar"><div className="wordmark"><button onClick={()=>change('overview')}><BookOpen size={25}/><span>TAP<span className="brand-period">.</span></span></button><span className="role-tag">{admin?'ADMIN':'TRAINER'}</span></div><div className="staff-account"><button type="button" className="staff-profile-trigger" aria-label="Edit personal profile" title="Open profile & account settings" onClick={()=>setShowSettings(true)}><span>{currentUser.name}{currentUser.headline&&<small>{currentUser.headline}</small>}</span><UserAvatar name={currentUser.name} avatarUrl={currentUser.avatarUrl}/></button><AppearanceControl/>{onShowBadge&&<button className="icon-button" aria-label="Workspace ID pass" title="Workspace ID pass" onClick={onShowBadge}><IdCard size={19}/></button>}<button className="icon-button" aria-label="Account and password settings" title="Account and profile settings" onClick={()=>setShowSettings(true)}><Settings size={19}/></button><button className="icon-button" aria-label="Sign out" onClick={logout}><LogOut size={19}/></button><button className="icon-button staff-mobile-menu" aria-label="Toggle navigation" aria-expanded={mobile} onClick={()=>setMobile(!mobile)}><Menu size={21}/></button></div></header><aside className={`staff-sidebar ${mobile?'open':''}`} aria-label="Workspace navigation"><nav>{availableNav.map(([id,label,Icon])=><button key={id} onClick={()=>change(id)} className={view===id?'selected':''} aria-current={view===id?'page':undefined}><Icon size={19}/><span>{label}</span>{id==='reviews'&&pending.length>0&&<b>{pending.length}</b>}{id==='messages'&&unread>0&&<b>{unread}</b>}</button>)}</nav><div className="sidebar-bottom"><ShieldCheck size={19}/><p>{admin?'Platform administration':'Assigned batches only'}<small>Authenticated workspace</small></p></div></aside><main className="staff-main" id="staff-content" tabIndex={-1}><div className="staff-toolbar"><span>{admin?'Administration':'Training workspace'} <span>/</span> {view==='learner'?'Trainee progress':nav.find(n=>n[0]===view)?.[1]}</span>{!['learner','messages'].includes(view)&&<div><div className="staff-search"><Search size={17}/><input id="staff-search-input" name="staffQuery" aria-label={view==='overview'?'Search trainees':'Search this view'} placeholder={view==='overview'?'Search trainees':'Search this view'} value={query} onChange={e=>setQuery(e.target.value)}/></div><button className="icon-button" aria-label="Refresh workspace" disabled={busy} onClick={()=>refresh().catch(e=>setToast(e.message))}><RefreshCw size={18}/></button></div>}</div>
+ return <div className="staff-shell"><a href="#staff-content" className="skip">Skip to content</a><header className="topbar staff-topbar"><div className="wordmark"><button onClick={()=>change('overview')}><BookOpen size={25}/><span>TAP<span className="brand-period">.</span></span></button><span className="role-tag">{admin?'ADMIN':'TRAINER'}</span></div><div className="staff-account"><button type="button" className="staff-profile-trigger" aria-label="Edit personal profile" title="Open profile & account settings" onClick={()=>setShowSettings(true)}><span>{currentUser.name}{currentUser.headline&&<small>{currentUser.headline}</small>}</span><UserAvatar name={currentUser.name} avatarUrl={currentUser.avatarUrl}/></button><AppearanceControl/>{onShowBadge&&<button className="icon-button staff-desktop-only-action" aria-label="Workspace ID pass" title="Workspace ID pass" onClick={onShowBadge}><IdCard size={19}/></button>}<button className="icon-button staff-desktop-only-action" aria-label="Account and password settings" title="Account and profile settings" onClick={()=>setShowSettings(true)}><Settings size={19}/></button><button className="icon-button staff-desktop-only-action" aria-label="Sign out" onClick={logout}><LogOut size={19}/></button><button className="icon-button staff-mobile-menu" aria-label="Toggle navigation" aria-expanded={mobile} onClick={()=>setMobile(!mobile)}>{mobile?<X size={21}/>:<Menu size={21}/>}</button></div></header><aside className={`staff-sidebar ${mobile?'open':''}`} aria-label="Workspace navigation"><nav>{availableNav.map(([id,label,Icon])=><button key={id} onClick={()=>change(id)} className={view===id?'selected':''} aria-current={view===id?'page':undefined}><Icon size={19}/><span>{label}</span>{id==='reviews'&&pending.length>0&&<b>{pending.length}</b>}{id==='messages'&&unread>0&&<b>{unread}</b>}</button>)}</nav><div className="staff-mobile-account-actions">{onShowBadge&&<button type="button" onClick={()=>{setMobile(false);onShowBadge()}}><IdCard size={17}/><span>Workspace ID pass</span></button>}<button type="button" onClick={()=>{setMobile(false);setShowSettings(true)}}><Settings size={17}/><span>Account &amp; settings</span></button><button type="button" onClick={()=>{setMobile(false);void logout()}}><LogOut size={17}/><span>Sign out</span></button></div><div className="sidebar-bottom"><ShieldCheck size={19}/><p>{admin?'Platform administration':'Assigned batches only'}<small>Authenticated workspace</small></p></div></aside><main className="staff-main" id="staff-content" tabIndex={-1}><div className="staff-toolbar"><span>{admin?'Administration':'Training workspace'} <span>/</span> {view==='learner'?'Trainee progress':nav.find(n=>n[0]===view)?.[1]}</span>{!['learner','messages'].includes(view)&&<div><div className="staff-search"><Search size={17}/><input id="staff-search-input" name="staffQuery" aria-label={view==='overview'?'Search trainees':'Search this view'} placeholder={view==='overview'?'Search trainees':'Search this view'} value={query} onChange={e=>setQuery(e.target.value)}/></div><button className="icon-button" aria-label="Refresh workspace" disabled={busy} onClick={()=>refresh().catch(e=>setToast(e.message))}><RefreshCw size={18}/></button></div>}</div>
  {!data?(error?<section className="surface empty"><h1>Could not load this workspace.</h1><p role="alert">{error}</p><button className="button primary" onClick={()=>refresh().catch(e=>setError(e.message))}>Try again</button></section>:<div className="boot-screen inline">Loading your workspace…</div>):<motion.div className="workspace-view" key={view} initial={{opacity:.8}} animate={{opacity:1}} transition={{duration:.16}}>
  {view==='lab'&&<PracticalLab user={user}/>}
  {view==='records'&&<StudyStudio user={user} visible/>}{view==='overview'&&<BatchOverview {...{data,user,batchId,setBatchId,query}} onViewLearner={viewLearner} onManageBatch={id=>change('batches',id)} onReviews={()=>change('reviews')} onCreateUser={()=>setModal({type:'user'})} onPeople={admin?()=>change('people'):undefined} onAudit={admin?()=>change('audit'):undefined}/>}

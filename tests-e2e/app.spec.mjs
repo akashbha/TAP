@@ -123,8 +123,9 @@ test('real-time lesson Q&A syncs between trainee and trainer via SSE',async({bro
   await card.getByRole('button',{name:'Accept answer'}).click();
 
   // Trainee tab sees reply + Accepted answer without reloading
-  await expect(traineePage.getByText('Yes, delivered instantaneously over SSE!')).toBeVisible({timeout:5000});
-  await expect(traineePage.getByText('Accepted answer')).toBeVisible({timeout:5000});
+  const traineeCard=traineePage.locator('article.qa-thread',{hasText:title});
+  await expect(traineeCard.getByText('Yes, delivered instantaneously over SSE!')).toBeVisible({timeout:5000});
+  await expect(traineeCard.getByText('Accepted answer')).toBeVisible({timeout:5000});
  }finally{
   await traineeCtx.close();
   await trainerCtx.close();

@@ -4,11 +4,25 @@ import {api} from './api';
 import {useRealtime} from './realtime';
 import {FormattedAnswer} from './LessonTutor';
 
+let discoveryCache=null,discoveryFetchedAt=0,discoveryInFlight=null;
+export function invalidateDiscovery(){discoveryCache=null;discoveryFetchedAt=0}
+if(typeof window!=='undefined')window.addEventListener('tap-discovery-invalidate',invalidateDiscovery);
+function fetchDiscovery(force=false){
+ if(!force&&discoveryCache&&Date.now()-discoveryFetchedAt<4000)return Promise.resolve(discoveryCache);
+ if(!force&&discoveryInFlight)return discoveryInFlight;
+ discoveryInFlight=api('/discovery').then(res=>{discoveryCache=res;discoveryFetchedAt=Date.now();discoveryInFlight=null;return res}).catch(err=>{discoveryInFlight=null;throw err});
+ return discoveryInFlight;
+}
 export function useDiscovery(){
- const [data,setData]=useState({courses:[],batches:[],loading:true});
- const load=useCallback(()=>{api('/discovery').then(setData).catch(e=>setData({courses:[],batches:[],error:e.message}))},[]);
- useEffect(()=>{load()},[load]);
- useRealtime(['discovery.updated','workspace.updated','realtime.reconnected'],load);
+ const [data,setData]=useState(()=>discoveryCache||{courses:[],batches:[],loading:true});
+ const load=useCallback((force=false)=>{fetchDiscovery(force).then(setData).catch(e=>setData({courses:[],batches:[],error:e.message}))},[]);
+ useEffect(()=>{
+  load(false);
+  const onInvalidate=()=>{invalidateDiscovery();load(true)};
+  if(typeof window!=='undefined')window.addEventListener('tap-discovery-invalidate',onInvalidate);
+  return()=>{if(typeof window!=='undefined')window.removeEventListener('tap-discovery-invalidate',onInvalidate)};
+ },[load]);
+ useRealtime(['discovery.updated','workspace.updated','realtime.reconnected'],()=>{invalidateDiscovery();load(true)});
  return data;
 }
 export function Discovery({user,onEnter}){
@@ -69,5 +83,5 @@ export function Assistant({user}){
   }
  }
  const starters=user?['My next lesson','Explain Docker containers','Upcoming batches']:['Upcoming batches','Explain Docker containers','How does TAP work?'];
- return <aside className="study-assistant study-area">{open&&<section aria-label="Learning assistant" className="ask-tap-panel"><header className="ask-tap-header"><div><span className="ask-tap-kicker"><Sparkles size={14}/>Ask TAP</span><h3>Training assistant</h3></div><button type="button" className="ask-tap-close" aria-label="Close assistant" onClick={()=>setOpen(false)}><X size={16}/></button></header><div className="assistant-history" aria-live="polite">{!messages.length&&<p className="assistant-empty">Ask about your courses, Docker &amp; CS lessons, upcoming batches, or study progress.</p>}{messages.map((m,i)=><div className="assistant-turn" key={i}><div className="assistant-q">{m.q}</div><div className="assistant-a"><FormattedAnswer text={m.a} className="lesson-tutor-answer"/><small>{PROVIDER_BADGES[m.provider]||'Portal guide'}{m.source?` · ${m.source}`:''}</small></div></div>)}{busy&&<p className="assistant-typing">Thinking…</p>}</div><div className="assistant-prompts">{starters.map(q=><button type="button" disabled={busy} key={q} onClick={()=>ask(q)}>{q}</button>)}</div><form onSubmit={e=>{e.preventDefault();ask(input)}}><input id="assistant-question" name="question" aria-label="Ask about training" maxLength={400} value={input} onChange={e=>setInput(e.target.value)} placeholder="Ask TAP anything about training..."/><button type="submit" disabled={!input.trim()||busy}>{busy?'…':'Send'}</button></form>{data.whatsapp&&<a className="ask-tap-whatsapp" href={data.whatsapp} target="_blank" rel="noreferrer">WhatsApp support ↗</a>}</section>}<button type="button" className="ask-tap-launcher" aria-expanded={open} onClick={()=>setOpen(!open)}><MessageCircle size={18} className="ask-tap-icon" aria-hidden="true"/><span>{open?'Close assistant':'Ask TAP'}</span></button></aside>;
+ return <aside className={`study-assistant study-area${open?' is-open':''}`}>{open&&<section aria-label="Learning assistant" className="ask-tap-panel"><header className="ask-tap-header"><div><span className="ask-tap-kicker"><Sparkles size={14}/>Ask TAP</span><h3>Training assistant</h3></div><button type="button" className="ask-tap-close" aria-label="Close assistant" onClick={()=>setOpen(false)}><X size={16}/></button></header><div className="assistant-history" aria-live="polite">{!messages.length&&<p className="assistant-empty">Ask about your courses, Docker &amp; CS lessons, upcoming batches, or study progress.</p>}{messages.map((m,i)=><div className="assistant-turn" key={i}><div className="assistant-q">{m.q}</div><div className="assistant-a"><FormattedAnswer text={m.a} className="lesson-tutor-answer"/><small>{PROVIDER_BADGES[m.provider]||'Portal guide'}{m.source?` · ${m.source}`:''}</small></div></div>)}{busy&&<p className="assistant-typing">Thinking…</p>}</div><div className="assistant-prompts">{starters.map(q=><button type="button" disabled={busy} key={q} onClick={()=>ask(q)}>{q}</button>)}</div><form onSubmit={e=>{e.preventDefault();ask(input)}}><input id="assistant-question" name="question" aria-label="Ask about training" maxLength={400} value={input} onChange={e=>setInput(e.target.value)} placeholder="Ask TAP anything about training..."/><button type="submit" disabled={!input.trim()||busy}>{busy?'…':'Send'}</button></form>{data.whatsapp&&<a className="ask-tap-whatsapp" href={data.whatsapp} target="_blank" rel="noreferrer">WhatsApp support ↗</a>}</section>}<button type="button" className="ask-tap-launcher" aria-label={open?'Close assistant':'Ask TAP'} aria-expanded={open} onClick={()=>setOpen(!open)}><MessageCircle size={18} className="ask-tap-icon" aria-hidden="true"/><span className="ask-tap-label">{open?'Close assistant':'Ask TAP'}</span></button></aside>;
 }

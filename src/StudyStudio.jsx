@@ -20,7 +20,7 @@ export default function StudyStudio({user,visible,focus,onStartLearning,courseTi
  async function act(endpoint,body,success,after){setBusy(true);try{const r=await api('/study/'+endpoint,{method:'POST',body});after?.(r);setMessage(typeof success==='function'?success(r):success);await refresh()}catch(e){setMessage(e.message)}finally{setBusy(false)}}
  const chosen=data?.courses?.find(c=>c.id===courseId)||data?.courses?.[0];
  const batches=[...new Map(catalog.batches.map(b=>[b.id,b])).values()].filter(b=>!data?.boards?.some(v=>v.id===b.id));
- return <div hidden={!visible} className="study-area studio"><div className="studio-header"><div><span className="eyebrow">{user.role==='trainee'?'STUDY STUDIO':'ADMINISTRATION'}</span><h1>{user.role==='trainee'?'Study studio':'Learning records'}</h1></div>{message&&<p role="status" className="studio-status">{message}</p>}</div>
+ return <div hidden={!visible} className="study-area studio">{visible&&!data&&!message&&<p className="muted" role="status">Loading Study Studio…</p>}<div className="studio-header"><div><span className="eyebrow">{user.role==='trainee'?'STUDY STUDIO':'ADMINISTRATION'}</span><h1>{user.role==='trainee'?'Study studio':'Learning records'}</h1></div>{message&&<p role="status" className="studio-status">{message}</p>}</div>
  {user.role==='trainee'?<div className="studio-bento">
   <div className="studio-col">
    <FocusTimer onChange={refresh} focus={focus} onStartLearning={onStartLearning} courseTitle={courseTitle}/>
