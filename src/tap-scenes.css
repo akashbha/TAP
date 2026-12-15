@@ -16,3 +16,12 @@
 .hero-reveal.is-revealed:not(.is-pinned):not(:focus-visible) .hero-reveal-content{clip-path:none;mask-image:radial-gradient(ellipse 38% 40% at var(--reveal-x) var(--reveal-y),black 55%,transparent 100%)}
 .hero-reveal:focus-visible .hero-reveal-content{clip-path:none!important}
 @media(prefers-reduced-motion:reduce){.tap-projects,.landing-page .folio-journey{height:auto}.tap-project-sticky{position:static;height:auto}.tap-project-deck{display:grid;gap:1px}.tap-project{position:static;min-height:12rem}}
+
+[data-theme="dark"] .tap-entry{background:#262320;color:#fdfbf8}
+[data-theme="dark"] .tap-projects{background:#121213;color:#fdfbf8}
+[data-theme="dark"] .tap-project{background:#242220;color:#fdfbf8;border-left-color:#3c3834}
+[data-theme="dark"] .tap-project:nth-child(even){background:#2c251f}
+[data-theme="dark"] .tap-project:last-child{background:#382719}
+[data-theme="dark"] .tap-project>span{color:#ff9933}
+[data-theme="dark"] .tap-project-sticky header button{border-color:#5c544b}
+[data-theme="dark"] .tap-project-sticky header button:hover{border-color:#ff9933;color:#ff9933}

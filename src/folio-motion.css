@@ -37,3 +37,21 @@
 .hero-reveal.is-revealed:not(.is-pinned) .hero-reveal-content{clip-path:circle(25% at var(--reveal-x) var(--reveal-y))}.hero-reveal.is-revealed .hero-reveal-light{background:radial-gradient(circle 140px at var(--reveal-x) var(--reveal-y),#fff6 0%,#795f5040 72%,transparent 100%)}
 
 @media(max-width:800px){.folio-journey{height:500vh}.folio-journey-card:nth-child(6){--offset:370px}.folio-journey-card:nth-child(7){--offset:444px}.folio-journey-card:nth-child(8){--offset:518px}.folio-journey-card{height:56px}.folio-journey-card:nth-child(2){--offset:57px}.folio-journey-card:nth-child(3){--offset:114px}.folio-journey-card:nth-child(4){--offset:171px}.folio-journey-card:nth-child(5){--offset:228px}.folio-journey-card:nth-child(6){--offset:285px}.folio-journey-card:nth-child(7){--offset:342px}.folio-journey-card:nth-child(8){--offset:399px}}
+
+[data-theme="dark"] .landing-page .folio-journey{background:#171717;color:#fdfbf8}
+[data-theme="dark"] .landing-page .folio-journey-copy h2 em{color:#ff9933}
+[data-theme="dark"] .landing-page .folio-journey-meter{border-top-color:#464039}
+[data-theme="dark"] .landing-page .folio-journey-card{background:#24221f;color:#fdfbf8;border-color:#464039;box-shadow:0 12px 28px #00000066}
+[data-theme="dark"] .landing-page .folio-journey-card:nth-child(2){background:#33251b}
+[data-theme="dark"] .landing-page .folio-journey-card:nth-child(3){background:#222723}
+[data-theme="dark"] .landing-page .folio-journey-card:nth-child(4){background:#422916}
+[data-theme="dark"] .landing-page .folio-journey-card:nth-child(5){background:#2c241e}
+[data-theme="dark"] .landing-page .folio-journey-card:nth-child(6){background:#272421}
+[data-theme="dark"] .landing-page .folio-journey-card:nth-child(7){background:#30251c}
+[data-theme="dark"] .landing-page .folio-journey-card:nth-child(8){background:#232824}
+[data-theme="dark"] .landing-page .folio-journey-card>span{color:#ffb178}
+[data-theme="dark"] .landing-page .folio-work{background:#171717;color:#fdfbf8}
+[data-theme="dark"] .landing-page .folio-work-window{border-color:#3c3834}
+[data-theme="dark"] .landing-page .folio-work-rail article{background:#23211e;border-color:#3c3834;color:#fdfbf8}
+[data-theme="dark"] .landing-page .folio-work-rule{background:#3c3834}
+[data-theme="dark"] .landing-page .folio-work-action button{background:#ff9933;color:#1a120a}
