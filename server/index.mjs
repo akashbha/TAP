@@ -66,9 +66,18 @@ export function createHttpServer(dispatch,{staticDirectory=resolve(projectRoot,'
  });
  server.requestTimeout=30000;server.headersTimeout=15000;server.setFrontend=handler=>{frontend=handler};server.on('close',()=>dispatch?.realtime?.closeAll?.());return server;
 }
+export function resolveDemoMode(db,{argv=process.argv,env=process.env}={}){
+ const dev=argv.includes('--dev'),demoFlag=dev||argv.includes('--demo');
+ const explicit=String(env.DEMO_MODE||'').trim().toLowerCase();
+ const seeded=Boolean(db.prepare("SELECT 1 FROM audit_logs WHERE action='demo.seeded' LIMIT 1").get());
+ if(!seeded)return false;
+ if(explicit==='true')return true;
+ if(explicit==='false')return false;
+ return demoFlag&&env.NODE_ENV!=='production';
+}
 export async function startServer(){
  const dev=process.argv.includes('--dev'),db=connectDatabase(),port=Number(process.env.PORT||4173),host=process.env.HOST||'127.0.0.1';
- const demoMode=(dev||process.argv.includes('--demo'))&&process.env.NODE_ENV!=='production'&&Boolean(db.prepare("SELECT 1 FROM audit_logs WHERE action='demo.seeded' LIMIT 1").get());
+ const demoMode=resolveDemoMode(db);
  if(demoMode)importTracks(db,'trainer','december');
  const r2Base=(process.env.R2_PUBLIC_URL||'').trim();
  const siblingDevops=resolve(projectRoot,'../devops-library');

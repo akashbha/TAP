@@ -2,6 +2,18 @@
 
 **Live Deployment:** https://tap-training-portal.onrender.com/
 
+### Live Demo Accounts
+
+Use the table below—or open `/login` and click **"Using the seeded demonstration database?"** to auto-fill any role in one click:
+
+| Role | Email | Password | Scope |
+| --- | --- | --- | --- |
+| **Admin** | `admin@learnspace.local` | `Learnspace@2026` | Users, invitations, batches, course allotment, reports & audit logs |
+| **Trainer** | `trainer@learnspace.local` *(or `arjun@learnspace.local`)* | `Learnspace@2026` | Courses, assessments, grading, sessions, attendance & cohort analytics |
+| **Trainee** | `trainee@learnspace.local` *(or `riya@learnspace.local`)* | `Learnspace@2026` | Enrolled video courses, AI Study Tutor, quizzes, Q&A, desk & certificates |
+
+> **Security Note:** These fictional demo accounts are enabled by `DEMO_MODE=true` alongside `--demo` seeding (`server/seed.mjs`). Before real production use, remove `DEMO_MODE=true`, delete demo data, and bootstrap a private admin account via `npm run bootstrap`.
+
 TAP is a full-stack **IT Training Analytics Portal** built with **React 19**, **Node.js 24+**, **SQLite**, **Server-Sent Events (SSE)**, **Cloudflare R2**, and **Multi-Provider AI Tutoring**. It records trainee session results (**scores, errors, and time**), tracks progress per trainee and per batch, streams DevOps/IT video courses with WebVTT subtitles, and provides dedicated authenticated workspaces for **Admins**, **Trainers**, and **Trainees**.
 
 ---
@@ -165,13 +177,9 @@ On Windows, you can also double-click **`Start-Learnspace.cmd`** after installin
 
 ### Seeded Demo Accounts
 
-| Role | Email | Password |
-| --- | --- | --- |
-| **Admin** | `admin@learnspace.local` | `Learnspace@2026` |
-| **Trainer** | `trainer@learnspace.local` | `Learnspace@2026` |
-| **Trainee** | `trainee@learnspace.local` | `Learnspace@2026` |
+All seeded demo credentials are listed in [Live Demo Accounts](#live-demo-accounts) above (`Learnspace@2026`). Additional sample trainees exist (`dev@learnspace.local`, `neha@learnspace.local`, `karan@learnspace.local`, `sara@learnspace.local`, `omar@learnspace.local`, `anaya@learnspace.local`).
 
-> **Note:** When `NODE_ENV=production` (e.g., on Render), 1-click demo quick-fill buttons on `/login` are hidden for security, while seeded accounts still work if started with `seed.mjs --demo`.
+> **Note:** Set `DEMO_MODE=true` to expose 1-click quick-fill buttons on `/login` even when `NODE_ENV=production` (only active when the database was seeded with `--demo`), or `DEMO_MODE=false` to hide them.
 
 ---
 
@@ -201,12 +209,13 @@ Copy `.env.example` to `.env` (`.env` is gitignored — **never commit real keys
 | Variable(s) | Purpose |
 | --- | --- |
 | `HOST`, `PORT`, `DATABASE_PATH` | Bind host (`127.0.0.1`), port (`4173`), SQLite path (`./data/learnspace.db`) |
-| `NODE_ENV`, `APP_ORIGIN`, `COOKIE_SECURE` | Production HTTPS origin and secure session cookie flags |
+| `NODE_ENV`, `DEMO_MODE`, `APP_ORIGIN`, `COOKIE_SECURE` | Production origin, demo quick-fill toggle, and secure session cookie flags |
 | `R2_PUBLIC_URL`, `LOCAL_COURSE_ROOT`, `LOCAL_COURSE_OWNER`, `LOCAL_COURSE_BATCHES` | Remote R2 video/subtitle catalog base URL or local course directory |
 | `GEMINI_API_KEY`, `GEMINI_API_KEY_2`, `GEMINI_API_KEYS`, `GEMINI_MODEL` | Primary & backup Gemini keys with automatic model failover |
 | `GROQ_API_KEY`, `GROQ_MODEL`, `OLLAMA_URL`, `OLLAMA_MODEL` | Optional Groq / self-hosted Ollama AI providers |
-| `EMAIL_PROVIDER`, `EMAIL_FROM`, `REQUIRE_VERIFIED_EMAIL` | Email delivery (`smtp`, `resend`, `ses`, or `outbox` when omitted) |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS` | SMTP credentials (e.g., Gmail App Password) |
+| `EMAIL_PROVIDER`, `EMAIL_FROM`, `REQUIRE_VERIFIED_EMAIL` | Email delivery (`webhook`, `smtp`, `resend`, `ses`, or `outbox` when omitted) |
+| `EMAIL_WEBHOOK_URL`, `EMAIL_WEBHOOK_SECRET` | HTTPS Google Apps Script / custom email relay URL & shared secret |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS` | SMTP credentials (e.g., Gmail App Password for local/VPS use) |
 | `RESEND_API_KEY`, `SES_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | Resend or AWS SES v2 credentials |
 | `STRUCTURED_LOGS`, `SENTRY_DSN`, `ERROR_WEBHOOK_URL` | Optional JSON logging and error reporting |
 

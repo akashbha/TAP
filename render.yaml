@@ -15,6 +15,8 @@ services:
         value: "https://tap-training-portal.onrender.com"
       - key: HOST
         value: "0.0.0.0"
+      - key: DEMO_MODE
+        value: "true"
       - key: R2_PUBLIC_URL
         value: "https://pub-0ba9841285ff4a6e9e663febfd599df6.r2.dev"
       - key: LOCAL_COURSE_OWNER

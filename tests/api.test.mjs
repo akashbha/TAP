@@ -6,7 +6,7 @@ import {join,resolve,sep,basename} from 'node:path';
 import {connectDatabase} from '../server/db.mjs';
 import {seedDemo,demoPassword} from '../server/seed.mjs';
 import {createApi} from '../server/api.mjs';
-import {createHttpServer} from '../server/index.mjs';
+import {createHttpServer,resolveDemoMode} from '../server/index.mjs';
 
 async function fixture(){const db=connectDatabase(':memory:');await seedDemo(db);let time=Date.now();const dispatch=createApi(db,{clock:()=>time});
  async function login(email){const r=await dispatch({method:'POST',path:'/api/auth/login',headers:{'content-type':'application/json'},body:{email,password:demoPassword}});assert.equal(r.status,200);return {cookie:r.headers['Set-Cookie'].split(';')[0],'x-csrf-token':r.body.csrf,'content-type':'application/json'}}
@@ -227,3 +227,15 @@ test('trainee self-registration enforces trainee role, validation, uniqueness an
  f.advance(16*60000);
  assert.equal((await reg({name:'Allowed again',email:'allowed@example.com',password:'StrongTrainee2026'},'203.0.113.99')).status,201);
 }finally{f.db.close()}});
+test('resolveDemoMode requires a demo-seeded database and honors DEMO_MODE overrides',async()=>{
+ const unseeded=connectDatabase(':memory:');
+ const seeded=connectDatabase(':memory:');
+ await seedDemo(seeded);
+ try{
+  assert.equal(resolveDemoMode(unseeded,{argv:['node','server/index.mjs','--demo'],env:{DEMO_MODE:'true'}}),false);
+  assert.equal(resolveDemoMode(seeded,{argv:['node','server/index.mjs','--demo'],env:{NODE_ENV:'production'}}),false);
+  assert.equal(resolveDemoMode(seeded,{argv:['node','server/index.mjs','--demo'],env:{NODE_ENV:'production',DEMO_MODE:'true'}}),true);
+  assert.equal(resolveDemoMode(seeded,{argv:['node','server/index.mjs','--demo'],env:{NODE_ENV:'development',DEMO_MODE:'false'}}),false);
+  assert.equal(resolveDemoMode(seeded,{argv:['node','server/index.mjs','--demo'],env:{NODE_ENV:'development'}}),true);
+ }finally{unseeded.close();seeded.close()}
+});
