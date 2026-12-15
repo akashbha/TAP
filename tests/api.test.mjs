@@ -75,6 +75,7 @@ test('study tools preserve enrollment scope, elapsed focus time, feedback and si
   assert.equal((await study(f.admin,'POST','/decision',{batch:r.batch_id,learner:r.user_id,status:'approved'})).status,200);
   assert.equal((await study(f.trainee)).body.boards.length,2);
   f.db.prepare("INSERT OR IGNORE INTO completions(user_id,lesson_id) SELECT ?,l.id FROM lessons l JOIN modules m ON l.module_id=m.id WHERE m.course_id='data'").run(r.user_id);
+  f.db.prepare("INSERT OR IGNORE INTO video_coverage(user_id,lesson_id,source,duration,ranges) SELECT ?,l.id,l.video_url,60,'[[0,60]]' FROM lessons l JOIN modules m ON l.module_id=m.id WHERE m.course_id='data' AND l.video_url<>''").run(r.user_id);
   const cert=(await study(f.trainee,'POST','/certificate',{course:'data'})).body;
   assert.ok(cert.id);assert.equal((await study(f.trainee,'POST','/certificate',{course:'data'})).body.id,cert.id);
   await f.request(f.trainee,'POST','/api/auth/logout');

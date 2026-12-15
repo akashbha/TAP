@@ -46,7 +46,7 @@ export function CompetencyRecord({batch,staff}){
     </div>
    </div>
    {staff && <div className="competency-staff-box"><button type="button" className="lab-btn-secondary" disabled={busy} onClick={()=>action('board',{enabled:!data.enabled})}>{data.enabled?'Hide':'Show'} leaderboard</button><h3>Course sign-off</h3><form onSubmit={e=>{e.preventDefault();action('award',Object.fromEntries(new FormData(e.currentTarget)))}}><label htmlFor="record-award-learner">Learner<select id="record-award-learner" name="learner" required>{data.people.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></label><label htmlFor="record-award-course">Course<select id="record-award-course" name="course" required>{data.courses.map(c=><option key={c.id} value={c.id}>{c.title}</option>)}</select></label><button className="lab-btn-primary" disabled={busy}>Sign and issue certificate</button></form></div>}
-   <details className="competency-details"><summary>Attendance and activity</summary><p>{data.streak} consecutive learning days · India time</p>{data.attendance.map((a,i)=><p key={i}>{new Date(a.starts_at).toLocaleDateString()} · {a.title} · {a.status}</p>)}{data.log.map((l,i)=><p key={i}>{l.created_at} UTC · {l.action}</p>)}</details>
+   <details className="competency-details"><summary>Attendance and activity</summary><p>{data.streak} consecutive learning days · UTC</p>{data.attendance.map((a,i)=><p key={i}>{new Date(a.starts_at).toLocaleDateString()} · {a.title} · {a.status}</p>)}{data.log.map((l,i)=><p key={i}>{l.created_at} UTC · {l.action}</p>)}</details>
    <div className="competency-courses-section">
     <h3>Course completion</h3>
     <div className="competency-courses-grid">

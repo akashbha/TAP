@@ -5,6 +5,7 @@ import {transaction} from './db.mjs';
 import {emitToAdmins,emitToBatch,emitToCourse} from './realtime.mjs';
 import {notifyUsers} from './push.mjs';
 import {resolveCourseImage} from './course-art.mjs';
+import {requirements,issueCourseCertificate} from './learning-tools.mjs';
 
 export function discovery(db,now){
  const courses=db.prepare('SELECT id,title,category,description,image FROM courses WHERE published=1 ORDER BY category,title').all().map(c=>({...c,image:resolveCourseImage(c)}));
@@ -14,12 +15,10 @@ export function discovery(db,now){
  const phone=(db.prepare("SELECT value FROM platform_settings WHERE key='whatsapp'").get()?.value||process.env.WHATSAPP_SUPPORT_NUMBER||'').replace(/^\+/,'');
  return {courses,batches,whatsapp:/^[1-9]\d{7,14}$/.test(phone)?'https://wa.me/'+phone+'?text=Hello%20Learnspace%2C%20I%20need%20help.':null};
 }
-function requirements(db,user,id){
- const lessons=db.prepare(`SELECT count(*) total,count(cp.lesson_id) done FROM modules m JOIN lessons l ON l.module_id=m.id
- LEFT JOIN completions cp ON cp.lesson_id=l.id AND cp.user_id=? WHERE m.course_id=?`).get(user.id,id);
- const pending=db.prepare(`SELECT title FROM assessments a WHERE course_id=? AND published=1 AND NOT EXISTS
- (SELECT 1 FROM attempts t WHERE t.assessment_id=a.id AND t.user_id=? AND t.submitted_at IS NOT NULL AND t.score>=a.pass_score)`).all(id,user.id);
- return {...lessons,pending:pending.map(a=>a.title),eligible:lessons.total>0&&lessons.total===lessons.done&&!pending.length};
+export function activityDays(db,userId){
+ return db.prepare(`SELECT date(completed_at) day FROM completions WHERE user_id=?
+  UNION SELECT date(submitted_at/1000,'unixepoch') FROM attempts WHERE user_id=? AND submitted_at IS NOT NULL
+  UNION SELECT date(finished/1000,'unixepoch') FROM spatial_runs WHERE learner=? AND finished IS NOT NULL`).all(userId,userId,userId).map(r=>r.day).filter(Boolean);
 }
 export function streak(days,now){
  const values=[...new Set(days.map(day=>Math.floor(Date.parse(day)/86400000)))].sort((a,b)=>a-b);
@@ -37,14 +36,14 @@ export function studyRoute(db,user,method,path,body,now,realtime){
    const assessments=all(`SELECT a.id,a.title,d.due_on FROM assessments a LEFT JOIN assessment_deadlines d ON a.id=d.assessment_id WHERE ?='admin' OR EXISTS(SELECT 1 FROM courses c WHERE c.id=a.course_id AND c.owner_id=?) ORDER BY a.title`,user.role,user.id);
    return {history,feedback,requests,assessments};
   }
-  const courses=all('SELECT DISTINCT c.id,c.title FROM courses c JOIN batch_courses bc ON bc.course_id=c.id JOIN enrollments e ON e.batch_id=bc.batch_id WHERE c.published=1 AND e.user_id=?',user.id).map(c=>({...c,...requirements(db,user,c.id),feedback:get('SELECT rating,comment FROM course_feedback WHERE user_id=? AND course_id=?',user.id,c.id)}));
+  const courses=all('SELECT DISTINCT c.id,c.title FROM courses c JOIN batch_courses bc ON bc.course_id=c.id JOIN enrollments e ON e.batch_id=bc.batch_id WHERE c.published=1 AND e.user_id=?',user.id).map(c=>{const req=requirements(db,user.id,c.id);return {...c,total:req.lessons,done:req.done,pending:req.pending,eligible:req.ready,feedback:get('SELECT rating,comment FROM course_feedback WHERE user_id=? AND course_id=?',user.id,c.id)}});
   const batches=all('SELECT b.id,b.name,b.starts_on FROM batches b JOIN enrollments e ON b.id=e.batch_id WHERE user_id=?',user.id);
   const boards=batches.map(b=>({...b,entries:all(`SELECT u.name, (SELECT count(*) FROM completions cp JOIN lessons l ON l.id=cp.lesson_id JOIN modules m ON m.id=l.module_id JOIN batch_courses bc ON bc.course_id=m.course_id JOIN courses c ON c.id=m.course_id WHERE bc.batch_id=? AND c.published=1 AND cp.user_id=u.id) points FROM enrollments e JOIN users u ON u.id=e.user_id WHERE e.batch_id=? AND u.active=1 ORDER BY points DESC,u.name`,b.id,b.id)}));
-  const days=all("SELECT date(completed_at) day FROM completions WHERE user_id=? UNION SELECT date(submitted_at/1000,'unixepoch') FROM attempts WHERE user_id=? AND submitted_at IS NOT NULL",user.id,user.id);
+  const days=activityDays(db,user.id);
   const sessions=all('SELECT s.title,s.starts_at FROM training_sessions s JOIN enrollments e ON e.batch_id=s.batch_id WHERE e.user_id=? ORDER BY s.starts_at',user.id);
   const deadlines=all('SELECT DISTINCT a.id,a.title,a.due_on FROM assignments a JOIN batch_courses bc ON bc.course_id=a.course_id JOIN courses c ON c.id=bc.course_id JOIN enrollments e ON e.batch_id=bc.batch_id WHERE a.published=1 AND c.published=1 AND e.user_id=?',user.id);
   const checkpoints=all(`SELECT DISTINCT a.id,a.title,d.due_on FROM assessments a JOIN assessment_deadlines d ON a.id=d.assessment_id JOIN batch_courses bc ON bc.course_id=a.course_id JOIN courses c ON c.id=bc.course_id JOIN enrollments e ON e.batch_id=bc.batch_id WHERE a.published=1 AND c.published=1 AND e.user_id=?`,user.id);
-  return {history,courses,boards,sessions,checkpoints,deadlines,activityDays:days.map(r=>r.day).filter(Boolean),lessonCount:get('SELECT count(*) AS count FROM completions WHERE user_id=?',user.id).count,streak:streak(days.map(r=>r.day).filter(Boolean),now),focus:all('SELECT id,seconds,started FROM focus_sessions WHERE user_id=? ORDER BY started DESC LIMIT 20',user.id)};
+  return {history,courses,boards,sessions,checkpoints,deadlines,activityDays:days,lessonCount:get('SELECT count(*) AS count FROM completions WHERE user_id=?',user.id).count,streak:streak(days,now),focus:all('SELECT id,seconds,started FROM focus_sessions WHERE user_id=? ORDER BY started DESC LIMIT 20',user.id)};
  }
  if(path==='/api/study/support'&&method==='POST'){
   role(user,'admin');const phone=String(body.phone??'').trim().replace(/^\+/,'');
@@ -95,10 +94,10 @@ export function studyRoute(db,user,method,path,body,now,realtime){
  if(method==='POST'&&['/api/study/certificate','/api/study/feedback'].includes(path)){
   const c=courseAccess(db,user,body.course);
   if(path.endsWith('/feedback')){run('INSERT INTO course_feedback VALUES(?,?,?,?,?) ON CONFLICT(user_id,course_id) DO UPDATE SET rating=excluded.rating,comment=excluded.comment,updated=excluded.updated',user.id,c.id,integer(body.rating,'Rating',1,5),string(body.comment??'','Feedback',{min:0,max:2000}),now);emitToCourse(db,realtime,c.id,'study.updated',{kind:'feedback',courseId:c.id});return {ok:true}}
-  requireValue(requirements(db,user,c.id).eligible,409,'Complete all lessons and pass the published assessments first.');
-  run('INSERT OR IGNORE INTO study_certificates VALUES(?,?,?,?)',randomUUID(),user.id,c.id,now);
+  requireValue(requirements(db,user.id,c.id).ready,409,'Complete all lessons, required videos and published assessments first.');
+  const cert=issueCourseCertificate(db,{learnerId:user.id,learnerName:user.name,courseId:c.id,courseTitle:c.title,trainerId:c.owner_id,now});
   realtime?.emitToUsers([user.id],'study.updated',{kind:'certificate',courseId:c.id});
-  return {...get('SELECT id,issued FROM study_certificates WHERE user_id=? AND course_id=?',user.id,c.id),name:user.name,title:c.title};
+  return {id:cert.id,issued:cert.issued,name:user.name,title:c.title};
  }
  return null;
 }

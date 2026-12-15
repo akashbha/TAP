@@ -260,7 +260,7 @@ export function createApi(db,{secureCookies=false,appOrigin='',demoMode=false,cl
     if(inv.batch_id)emitToBatch(db,hub,inv.batch_id,'workspace.updated',{kind:'enrollment',batchId:inv.batch_id,userId});
     return response(201,{user:publicUser(created),csrf,justRegistered:true,role:created.role},{'Set-Cookie':cookie(session)});
    }
-   if(method==='GET' && p.startsWith('/api/verify/')){const item=db.prepare('SELECT title,holder,issued,code FROM certificates WHERE code=? UNION ALL SELECT title,holder,issued,code FROM spatial_awards WHERE code=?').get(p.slice(12),p.slice(12));requireValue(item,404,'Unknown certificate.');return response(200,item);}
+   if(method==='GET' && p.startsWith('/api/verify/')){const code=p.slice(12);const item=db.prepare('SELECT title,holder,issued,code FROM certificates WHERE code=? UNION ALL SELECT title,holder,issued,code FROM spatial_awards WHERE code=? UNION ALL SELECT c.title,u.name AS holder,sc.issued,sc.id AS code FROM study_certificates sc JOIN courses c ON c.id=sc.course_id JOIN users u ON u.id=sc.user_id WHERE sc.id=?').get(code,code,code);requireValue(item,404,'Unknown certificate.');return response(200,item);}
    if(method==='GET' && p==='/api/upcoming-batches')return response(200,db.prepare("SELECT name,starts_on FROM batches WHERE status='active' AND starts_on>=date('now') ORDER BY starts_on LIMIT 6").all());
    if(method==='POST'&&p==='/api/assistant/public'){assertRateLimit('assistant_public',ip,now,30,'Too many assistant questions. Try again shortly.');return response(200,await publicAssistantAnswer(db,body.question,now));}
    const rawCookie=(headers.cookie||'').split(';').map(v=>v.trim()).find(v=>v.startsWith('learnspace_session='))?.slice('learnspace_session='.length);
@@ -300,7 +300,7 @@ export function createApi(db,{secureCookies=false,appOrigin='',demoMode=false,cl
    if(method==='GET'&&p==='/api/auth/me')return response(200,{user:publicUser(user),csrf:session.csrf});
    if(method==='POST'&&p==='/api/auth/logout'){audit(db,user,'auth.logout','user',user.id);db.prepare('UPDATE access_history SET ended=? WHERE session_key=?').run(now,session.token_hash);db.prepare('DELETE FROM sessions WHERE token_hash=?').run(session.token_hash);hub.revokeSession(session.token_hash);return response(200,{ok:true},{'Set-Cookie':cookie('',0)})}
    if(p==='/api/push')return response(200,pushRoute(db,user,method,body));
-   if(p.startsWith('/api/tools/'))return response(200,await learningTools(db,user,p,url,body,method,hub));
+   if(p.startsWith('/api/tools/'))return response(200,await learningTools(db,user,p,url,body,method,hub,now));
    if(method==='POST'&&p==='/api/practical/debrief')return response(200,await debrief(db,user,body));
    if(p==='/api/practical'||p.startsWith('/api/practical/')){
     const result=practicalRoute(db,{user,method,path:p,body,now,url,realtime:hub});

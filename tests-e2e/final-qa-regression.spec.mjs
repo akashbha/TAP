@@ -94,8 +94,10 @@ test('advanced landing navigation: immediate preloader click, manual wheel cance
   // Click About immediately on fresh load during hero/entry animations
   await page.goto('/');
   await page.locator('.landing-nav nav').getByRole('link',{name:'About'}).click();
-  await page.waitForFunction(()=>window.scrollY>500,{timeout:5000});
-  await page.waitForTimeout(450);
+  await expect.poll(async()=>page.evaluate(()=>{
+   const el=document.getElementById('platform');
+   return el?el.getBoundingClientRect().top:9999;
+  }),{timeout:6000}).toBeLessThan(400);
   await expect(page.locator('.landing-nav nav a[href="#platform"]')).toHaveClass(/is-active/);
 
   // Rapid switches + manual scroll interruption while smooth scrolling is active

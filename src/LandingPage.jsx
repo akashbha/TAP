@@ -200,7 +200,10 @@ export default function LandingPage({onEnter,user}){
    }else if(navTarget.current?.id){
     const h=getHeaderH();
     const y=getSectionScrollY(navTarget.current.id,h);
-    if(y!==null)navTarget.current.targetY=y;
+    if(y!==null&&Math.abs(navTarget.current.targetY-y)>4){
+     navTarget.current.targetY=y;
+     window.scrollTo({top:y,behavior:reducedRef.current?'auto':'smooth'});
+    }
    }
    computeActiveFromScroll();
   });
