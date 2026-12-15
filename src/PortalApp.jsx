@@ -3,6 +3,7 @@ import './training-landing.css';
 import React,{useEffect,useRef,useState,lazy,Suspense} from 'react';
 import {BookOpen,ShieldCheck,GraduationCap,Users,Eye,EyeOff,LogIn,UserPlus,AlertCircle,CheckCircle2,Mail,KeyRound} from 'lucide-react';
 import {api,setCsrf} from './api';
+import {flushVideoBeforeLogout,isLoggingOut,setLoggingOut} from './videoSync';
 import {Assistant} from './Discovery';
 import './study.css';
 import LandingPage from './LandingPage';
@@ -29,11 +30,28 @@ export function App(){
  useEffect(()=>{const changed=()=>setRoute(routeForPath(window.location.pathname));window.addEventListener('popstate',changed);return()=>window.removeEventListener('popstate',changed)},[]);
  const [user,setUser]=useState(null),[checking,setChecking]=useState(true),[connection,setConnection]=useState(''),[demo,setDemo]=useState(false),[badge,setBadge]=useState({show:false,justRegistered:false});
  const restore=async()=>{setChecking(true);setConnection('');try{const data=await api('/auth/me');setCsrf(data.csrf);setUser(data.user)}catch(error){if(error.message!=='Please sign in to continue.')setConnection(error.message)}finally{setChecking(false)}};
- useEffect(()=>{void restore();api('/public-config').then(config=>setDemo(config.demoMode)).catch(()=>{});const expire=()=>{stopRealtime();setUser(null);setBadge({show:false,justRegistered:false});setCsrf('');navigate('/login',true)};window.addEventListener('session-expired',expire);return()=>window.removeEventListener('session-expired',expire)},[]);
- useEffect(()=>{if(user)startRealtime();else stopRealtime()},[user?.id]);
+ useEffect(()=>{void restore();api('/public-config').then(config=>setDemo(config.demoMode)).catch(()=>{});const expire=()=>{if(isLoggingOut())return;stopRealtime();setUser(null);setBadge({show:false,justRegistered:false});setCsrf('');navigate('/login',true)};window.addEventListener('session-expired',expire);return()=>window.removeEventListener('session-expired',expire)},[]);
+ useEffect(()=>{if(user){setLoggingOut(false);startRealtime()}else stopRealtime()},[user?.id]);
  useEffect(()=>()=>stopRealtime(),[]);
- useRealtime('session.revoked',()=>{stopRealtime();setUser(null);setBadge({show:false,justRegistered:false});setCsrf('');navigate('/login',true)});
- const logout=async()=>{await api('/auth/logout',{method:'POST'});stopRealtime();setCsrf('');setBadge({show:false,justRegistered:false});setUser(null);navigate('/')};
+ useRealtime('session.revoked',()=>{if(isLoggingOut())return;stopRealtime();setUser(null);setBadge({show:false,justRegistered:false});setCsrf('');navigate('/login',true)});
+ const logoutInFlight=useRef(null);
+ const logout=async()=>{
+  if(logoutInFlight.current)return logoutInFlight.current;
+  const run=(async()=>{
+   setLoggingOut(true);
+   stopRealtime();
+   try{
+    await flushVideoBeforeLogout(2500);
+    await api('/auth/logout',{method:'POST'});
+   }finally{
+    setCsrf('');setBadge({show:false,justRegistered:false});setUser(null);navigate('/');
+    setTimeout(()=>setLoggingOut(false),500);
+    logoutInFlight.current=null;
+   }
+  })();
+  logoutInFlight.current=run;
+  return run;
+ };
  useEffect(()=>{if(!checking&&route==='app'&&!user)navigate('/login',true);if(!checking&&['login','register','forgot'].includes(route)&&user)navigate('/app',true)},[checking,route,user]);
  if(route==='landing')return <><LandingPage user={user} onEnter={mode=>{setPractical(mode==='practical');navigate(user?'/app':mode==='register'?'/register':'/login')}}/><Assistant key={user?.id||'guest'} user={user}/></>;
  if(checking)return <div className="boot-screen"><BookOpen size={35}/><p>Opening your workspace…</p></div>;

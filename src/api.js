@@ -1,3 +1,4 @@
+import {isLoggingOut} from './videoSync';
 let csrf='';
 export function setCsrf(value){csrf=value||''}
 export async function api(path,options={}){
@@ -5,8 +6,8 @@ export async function api(path,options={}){
  if(method!=='GET'){headers['Content-Type']='application/json';if(csrf)headers['X-CSRF-Token']=csrf}
  const response=await fetch('/api'+path,{credentials:'same-origin',...options,method,headers,body:options.body===undefined?undefined:JSON.stringify(options.body)});
  const result=await response.json().catch(()=>({error:'The server returned an unreadable response.'}));
- if(!response.ok){if(response.status===401&&!path.includes('/auth/'))window.dispatchEvent(new Event('session-expired'));throw new Error(result.error||'Request failed.')}
- if(method!=='GET'&&typeof window!=='undefined'&&!/^\/assistant\//.test(path))window.dispatchEvent(new Event('tap-discovery-invalidate'));
+ if(!response.ok){if(response.status===401&&!path.includes('/auth/')&&!isLoggingOut())window.dispatchEvent(new Event('session-expired'));throw new Error(result.error||'Request failed.')}
+ if(method!=='GET'&&typeof window!=='undefined'&&!/^\/assistant\//.test(path)&&!isLoggingOut())window.dispatchEvent(new Event('tap-discovery-invalidate'));
  return result;
 }
 export async function readAttachment(file){
