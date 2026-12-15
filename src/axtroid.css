@@ -400,6 +400,12 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--ls-focus); outl
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+@media (max-width: 1080px) and (max-height: 720px) {
+  .landing-page .folio-stage h2 {
+    margin-right: 64px !important;
+  }
+}
+
 @media (max-width: 520px) {
   .admin-kpi-strip {
     grid-template-columns: 1fr;
@@ -1015,6 +1021,12 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--ls-focus); outl
 .discovery {
   min-width: 0;
 }
+@media (max-width: 1080px) and (max-height: 720px) {
+  .landing-page .folio-stage h2 {
+    margin-right: 64px !important;
+  }
+}
+
 @media (max-width: 520px) {
   .lp-report-table {
     overflow-x: auto;
@@ -1238,6 +1250,12 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--ls-focus); outl
 .table-wrap {
   max-width: 100%;
 }
+@media (max-width: 1080px) and (max-height: 720px) {
+  .landing-page .folio-stage h2 {
+    margin-right: 64px !important;
+  }
+}
+
 @media (max-width: 520px) {
   .app-shell main {
     padding-inline: 12px;
@@ -1291,7 +1309,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--ls-focus); outl
     padding-bottom: 84px;
   }
 }
-@media (max-width: 520px), (max-width: 960px) and (max-height: 460px) {
+@media (max-width: 520px), (max-width: 960px) and (max-height: 720px) {
   .study-assistant {
     right: max(12px, env(safe-area-inset-right));
     bottom: max(12px, env(safe-area-inset-bottom));
@@ -1314,6 +1332,12 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--ls-focus); outl
     white-space: nowrap;
   }
 }
+@media (max-width: 1080px) and (max-height: 720px) {
+  .landing-page .folio-stage h2 {
+    margin-right: 64px !important;
+  }
+}
+
 @media (max-width: 520px) {
   .app-shell ~ .study-assistant {
     bottom: max(82px, calc(70px + env(safe-area-inset-bottom)));
@@ -1479,6 +1503,12 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--ls-focus); outl
   }
   .landing-page .folio-bottomline {
     padding-right: 60px !important;
+  }
+}
+
+@media (max-width: 1080px) and (max-height: 720px) {
+  .landing-page .folio-stage h2 {
+    margin-right: 64px !important;
   }
 }
 

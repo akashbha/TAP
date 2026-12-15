@@ -1,4 +1,4 @@
-.tap-entry{position:fixed;z-index:45;background:#dfd6ca;color:#1a1a1a;overflow:hidden;pointer-events:none}
+.tap-entry{position:fixed;inset:0;z-index:45;background:#dfd6ca;color:#1a1a1a;overflow:hidden;pointer-events:none;transform-origin:top left;will-change:transform,opacity}
 .tap-counter{display:flex;align-items:start;margin:calc(var(--tap-header-h,78px) + 2vw) 3vw 3vw;font:600 clamp(6rem,22vw,24rem)/1 Inter,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.075em;transition:opacity .2s}
 .tap-reel{display:block;height:1em;overflow:hidden}.tap-reel>span,.tap-reel b{display:block;height:1em;font:inherit}
 .tap-exit-letter{display:inline-block;position:relative;z-index:1;transform-origin:center}

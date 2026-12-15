@@ -30,7 +30,8 @@ export function App(){
  useEffect(()=>{const changed=()=>setRoute(routeForPath(window.location.pathname));window.addEventListener('popstate',changed);return()=>window.removeEventListener('popstate',changed)},[]);
  const [user,setUser]=useState(null),[checking,setChecking]=useState(true),[connection,setConnection]=useState(''),[demo,setDemo]=useState(false),[badge,setBadge]=useState({show:false,justRegistered:false});
  const restore=async()=>{setChecking(true);setConnection('');try{const data=await api('/auth/me');setCsrf(data.csrf);setUser(data.user)}catch(error){if(error.message!=='Please sign in to continue.')setConnection(error.message)}finally{setChecking(false)}};
- useEffect(()=>{void restore();api('/public-config').then(config=>setDemo(config.demoMode)).catch(()=>{});const expire=()=>{if(isLoggingOut())return;stopRealtime();setUser(null);setBadge({show:false,justRegistered:false});setCsrf('');navigate('/login',true)};window.addEventListener('session-expired',expire);return()=>window.removeEventListener('session-expired',expire)},[]);
+ useEffect(()=>{void restore();const expire=()=>{if(isLoggingOut())return;stopRealtime();setUser(null);setBadge({show:false,justRegistered:false});setCsrf('');navigate('/login',true)};window.addEventListener('session-expired',expire);return()=>window.removeEventListener('session-expired',expire)},[]);
+ useEffect(()=>{if(route!=='landing')api('/public-config').then(config=>setDemo(config.demoMode)).catch(()=>{})},[route]);
  useEffect(()=>{if(user){setLoggingOut(false);startRealtime()}else stopRealtime()},[user?.id]);
  useEffect(()=>()=>stopRealtime(),[]);
  useRealtime('session.revoked',()=>{if(isLoggingOut())return;stopRealtime();setUser(null);setBadge({show:false,justRegistered:false});setCsrf('');navigate('/login',true)});

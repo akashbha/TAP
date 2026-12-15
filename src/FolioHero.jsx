@@ -7,7 +7,10 @@ import HeroReveal from './HeroReveal';
 
 export default function FolioHero({onEnter}){
  const ref=useRef(null),reduce=useReducedMotion();
- const [loading,setLoading]=useState(!reduce),[hovered,setHovered]=useState(false);
+ const [loading,setLoading]=useState(()=>{
+  if(reduce)return false;
+  try{return sessionStorage.getItem('tap-entry-seen')!=='1'&&!window.location.hash}catch{return true}
+ }),[hovered,setHovered]=useState(false);
  const {scrollYProgress}=useScroll({target:ref,offset:['start start','end start']});
  const drift=useTransform(scrollYProgress,[0,1],[0,-95]);
  const paperTurn=useTransform(scrollYProgress,[0,.6,1],[0,-5,-12]);

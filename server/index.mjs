@@ -61,7 +61,8 @@ export function createHttpServer(dispatch,{staticDirectory=resolve(projectRoot,'
     if(extname(name)){res.writeHead(404);res.end('Not found');return;}
     file=resolve(base,'index.html');if(!existsSync(file)){res.writeHead(503,{'Content-Type':'text/plain'});res.end('Build the frontend with npm run build before starting the production server.');return;}
    }
-   res.writeHead(200,{'Content-Type':mime[extname(file)]||'application/octet-stream','Cache-Control':file.includes(`${sep}assets${sep}`)?'public, max-age=3600':'no-cache'});res.end(req.method==='HEAD'?undefined:await readFile(file));
+   const cache=file.includes(`${sep}assets${sep}`)?(/-[A-Za-z0-9_-]{8,}\.[a-z0-9]+$/i.test(file)?'public, max-age=31536000, immutable':'public, max-age=3600'):'no-cache';
+   res.writeHead(200,{'Content-Type':mime[extname(file)]||'application/octet-stream','Cache-Control':cache});res.end(req.method==='HEAD'?undefined:await readFile(file));
   }catch(error){if(res.headersSent){res.end();return;}res.writeHead(error instanceof HttpError?error.status:400,{'Content-Type':'application/json'});res.end(JSON.stringify({error:error instanceof HttpError?error.message:'Invalid request.'}));}
  });
  server.requestTimeout=30000;server.headersTimeout=15000;server.setFrontend=handler=>{frontend=handler};server.on('close',()=>dispatch?.realtime?.closeAll?.());return server;
