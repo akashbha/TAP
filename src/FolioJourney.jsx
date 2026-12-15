@@ -6,15 +6,18 @@ const steps=[
  ['02','PRACTISE','Try the skill for yourself.'],
  ['03','MEASURE','See scores, errors and time.'],
  ['04','REFLECT','Understand what went wrong.'],
- ['05','IMPROVE','Get the right next challenge.']
+ ['05','IMPROVE','Get the right next challenge.'],
+ ['06','RETRY','Try a fresh exercise.'],
+ ['07','COACH','Share the evidence with your trainer.'],
+ ['08','GROW','See how your skills develop.']
 ];
 
 function JourneyCard({item,index,progress,reduce}){
- const start=index*.13;
- const y=useTransform(progress,[start,Math.min(start+.28,1)],[reduce?0:700,0]);
- const rotate=useTransform(progress,[start,Math.min(start+.28,1)],[reduce?0:8-index*2,0]);
+ const start=index*.09;
+ const y=useTransform(progress,[start,Math.min(start+.22,1)],[reduce?0:700,0]);
+ const rotate=useTransform(progress,[start,Math.min(start+.22,1)],[reduce?0:8-index*2,0]);
  return <motion.article className="folio-journey-card" style={reduce?{}:{y,rotate,zIndex:index+1}}>
-  <span>{item[0]} / 05</span><strong>{item[1]}</strong><p>{item[2]}</p>
+  <span>{item[0]} / 08</span><strong>{item[1]}</strong><p>{item[2]}</p>
  </motion.article>;
 }
 
@@ -40,4 +43,5 @@ export default function FolioJourney({onEnter}){
   ].map(([title,description,number])=><article key={number}><span>{number} / TAP</span><h3>{title}</h3><p>{description}</p><div className="folio-work-rule"/></article>)}</motion.div></div><div className="folio-work-action"><p>From the first lesson to the next improvement.</p><button onClick={onEnter}>Enter the workspace ↗</button></div></section>
  </>;
 }
+
 
