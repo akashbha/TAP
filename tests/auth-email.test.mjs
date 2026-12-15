@@ -301,6 +301,57 @@ test('transactional mailer delivers over real SMTP, Resend HTTP, and signed AWS 
   assert.ok(requests[1].headers['x-amz-content-sha256']);
   assert.equal(requests[1].body.FromEmailAddress,'no-reply@tap.example');
   assert.deepEqual(requests[1].body.Destination.ToAddresses,['bob@example.com']);
+
+  // 3. Google Apps Script / HTTPS webhook mock (follows 302 POST->GET echo, checks secret & HTML error)
+  const hookServer=http.createServer((req,res)=>{
+   if(req.url==='/exec'&&req.method==='POST'){
+    const chunks=[];
+    req.on('data',c=>chunks.push(c));
+    req.on('end',()=>{
+     requests.push({url:req.url,headers:req.headers,body:JSON.parse(Buffer.concat(chunks).toString('utf8'))});
+     res.writeHead(302,{Location:`/echo?status=ok`});
+     res.end();
+    });
+    return;
+   }
+   if(req.url==='/echo?status=ok'){
+    res.writeHead(200,{'Content-Type':'application/json'});
+    res.end(JSON.stringify({ok:true}));
+    return;
+   }
+   if(req.url==='/rejected'){
+    res.writeHead(200,{'Content-Type':'application/json'});
+    res.end(JSON.stringify({ok:false,error:'Invalid webhook secret'}));
+    return;
+   }
+   res.writeHead(200,{'Content-Type':'text/html'});
+   res.end('<html><body>Sign in to Google</body></html>');
+  });
+  await new Promise(resolve=>hookServer.listen(0,'127.0.0.1',resolve));
+  const hookBase=`http://127.0.0.1:${hookServer.address().port}`;
+  try{
+   const hookMailer=createMailer({EMAIL_WEBHOOK_URL:`${hookBase}/exec`,EMAIL_WEBHOOK_SECRET:'apps-secret-42',EMAIL_FROM:'TAP <no-reply@tap.example>'});
+   assert.equal(hookMailer.provider,'webhook');
+   assert.equal(hookMailer.configured,true);
+   const hookRes=await hookMailer.send({to:'claire@example.com',template:'verify-email',vars:{name:'Claire',url:'https://tap.example/verify-email?token=tok99'}});
+   assert.equal(hookRes.status,'sent');
+   assert.equal(hookRes.provider,'webhook');
+   assert.equal(requests[2].headers['x-mailer-secret'],'apps-secret-42');
+   assert.equal(requests[2].body.secret,'apps-secret-42');
+   assert.equal(requests[2].body.to,'claire@example.com');
+   assert.ok(requests[2].body.html.includes('https://tap.example/verify-email?token=tok99'));
+
+   await assert.rejects(
+    createMailer({EMAIL_PROVIDER:'apps-script',EMAIL_WEBHOOK_URL:`${hookBase}/rejected`}).send({to:'x@example.com',template:'verify-email',vars:{url:'https://tap.example/v'}}),
+    /Invalid webhook secret/
+   );
+   await assert.rejects(
+    createMailer({EMAIL_PROVIDER:'webhook',EMAIL_WEBHOOK_URL:`${hookBase}/html-login`}).send({to:'x@example.com',template:'verify-email',vars:{url:'https://tap.example/v'}}),
+    /non-JSON response/
+   );
+  }finally{
+   await new Promise(resolve=>hookServer.close(resolve));
+  }
  }finally{
   await new Promise(resolve=>smtpServer.close(resolve));
   await new Promise(resolve=>httpServer.close(resolve));

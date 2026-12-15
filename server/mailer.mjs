@@ -14,16 +14,18 @@ function extractAddress(fromHeader){
 }
 
 export function resolveMailerConfig(env=process.env){
- const explicit=(env.EMAIL_PROVIDER||'').trim().toLowerCase();
+ let explicit=(env.EMAIL_PROVIDER||'').trim().toLowerCase();
+ if(explicit==='apps-script'||explicit==='apps_script'||explicit==='appsscript')explicit='webhook';
  const from=stripCtl(env.EMAIL_FROM||'TAP Training <no-reply@learnspace.local>');
  let provider=explicit;
  if(!provider){
   if(env.RESEND_API_KEY)provider='resend';
   else if(env.AWS_ACCESS_KEY_ID&&env.AWS_SECRET_ACCESS_KEY&&(env.SES_REGION||env.AWS_SES_REGION||env.AWS_REGION))provider='ses';
+  else if(env.EMAIL_WEBHOOK_URL)provider='webhook';
   else if(env.SMTP_HOST)provider='smtp';
   else provider='outbox';
  }
- const configured=provider==='resend'||provider==='ses'||provider==='smtp';
+ const configured=provider==='resend'||provider==='ses'||provider==='smtp'||provider==='webhook';
  return {provider,configured,from};
 }
 
@@ -199,6 +201,42 @@ export async function sendSes({accessKeyId,secretAccessKey,sessionToken='',regio
  return res.json().catch(()=>({ok:true}));
 }
 
+export async function sendWebhook({url,secret='',from,to,subject,text,html}){
+ if(!url)throw new Error('EMAIL_WEBHOOK_URL is required.');
+ let target;
+ try{target=new URL(String(url).trim())}catch{throw new Error('EMAIL_WEBHOOK_URL must be a valid URL.')}
+ if(target.protocol!=='https:'&&target.protocol!=='http:')throw new Error('EMAIL_WEBHOOK_URL must use http or https.');
+ const headers={'Content-Type':'application/json'};
+ if(secret)headers['X-Mailer-Secret']=secret;
+ const res=await fetch(target.toString(),{
+  method:'POST',
+  headers,
+  body:JSON.stringify({
+   ...(secret?{secret}:{}),
+   from:stripCtl(from),
+   to:extractAddress(to),
+   subject:stripCtl(subject),
+   text:String(text??''),
+   html:String(html??'')
+  }),
+  signal:AbortSignal.timeout(15000)
+ });
+ const raw=await res.text().catch(()=>'');
+ let data=null;
+ try{data=raw?JSON.parse(raw):null}catch{}
+ if(!res.ok){
+  const detail=(data&&data.error)||raw.slice(0,240)||res.statusText;
+  throw new Error(`Email webhook error (${res.status}): ${detail}`);
+ }
+ if(data&&data.ok===false){
+  throw new Error(`Email webhook rejected: ${String(data.error||'Unknown error').slice(0,240)}`);
+ }
+ if(raw&&!data){
+  throw new Error('Email webhook returned non-JSON response (check Apps Script "Who has access: Anyone" deployment).');
+ }
+ return data||{ok:true};
+}
+
 function layoutHtml({eyebrow,heading,lead,ctaLabel,ctaUrl,footnote}){
  return `<!doctype html><html><body style="margin:0;padding:32px 16px;background:#f7f5f0;font-family:Inter,system-ui,-apple-system,sans-serif;color:#171717"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e4e0d7;border-radius:18px;overflow:hidden"><tr><td style="padding:28px 32px 10px"><div style="font-weight:700;font-size:20px;letter-spacing:-0.03em">TAP<span style="color:#f07c19">.</span></div><p style="margin:18px 0 6px;font-size:11px;font-weight:700;letter-spacing:0.12em;color:#726d65;text-transform:uppercase">${escapeHtml(eyebrow)}</p><h1 style="margin:0 0 12px;font-size:24px;line-height:1.25;letter-spacing:-0.02em">${escapeHtml(heading)}</h1><p style="margin:0 0 22px;font-size:15px;line-height:1.65;color:#3d3a35">${escapeHtml(lead)}</p><p style="margin:0 0 24px"><a href="${escapeHtml(ctaUrl)}" style="display:inline-block;padding:12px 22px;border-radius:12px;background:#f07c19;color:#ffffff;font-weight:600;font-size:14px;text-decoration:none">${escapeHtml(ctaLabel)}</a></p><p style="margin:0 0 8px;font-size:12px;line-height:1.6;color:#6c675f">Or copy this link into your browser:</p><p style="margin:0 0 20px;font-size:12px;line-height:1.5;word-break:break-all;color:#3d3a35">${escapeHtml(ctaUrl)}</p><p style="margin:0;padding-top:16px;border-top:1px solid #ece8df;font-size:12px;line-height:1.6;color:#6c675f">${escapeHtml(footnote)}</p></td></tr><tr><td style="padding:14px 32px 24px;font-size:11px;color:#7e7971">TAP · Training &amp; Progress</td></tr></table></body></html>`;
 }
@@ -265,6 +303,18 @@ export function createMailer(env=process.env,{outbox=null,clock=()=>Date.now()}=
      clock
     });
     return {status:'sent',provider:'ses',subject:payload.subject};
+   }
+   if(config.provider==='webhook'){
+    await sendWebhook({
+     url:env.EMAIL_WEBHOOK_URL,
+     secret:env.EMAIL_WEBHOOK_SECRET||'',
+     from:config.from,
+     to:payload.to,
+     subject:payload.subject,
+     text:payload.text,
+     html:payload.html
+    });
+    return {status:'sent',provider:'webhook',subject:payload.subject};
    }
    if(config.provider==='smtp'){
     await sendSmtp({
