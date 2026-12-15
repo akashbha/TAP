@@ -1,0 +1,18 @@
+.tap-entry{position:fixed;z-index:9999;background:#dfd6ca;color:#1a1a1a;overflow:hidden;pointer-events:none}
+.tap-counter{display:flex;align-items:start;margin:3vw;font:600 clamp(7rem,23vw,24rem)/1 Inter,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.075em;transition:opacity .2s}
+.tap-reel{display:block;height:1em;overflow:hidden}.tap-reel>span,.tap-reel b{display:block;height:1em;font:inherit}
+.tap-exit-letter{display:inline-block;position:relative;z-index:1;transform-origin:center}
+.tap-projects{height:460svh;background:#191919;color:#fdfbf8}
+.tap-project-sticky{position:sticky;top:80px;height:calc(100svh - 80px);display:flex;flex-direction:column;padding:3vw;gap:2vh;overflow:hidden}
+.tap-project-sticky header{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.tap-project-sticky header h2,.tap-project h3{font:600 clamp(2.8rem,8vw,9rem)/1 Inter,sans-serif!important;letter-spacing:-.07em!important;margin:0!important;color:inherit!important}
+.tap-project-sticky header button{background:transparent;color:inherit;border:1px solid currentColor;padding:.65rem 1rem;cursor:pointer}
+.tap-project-line{height:2px;background:#ff9933;transform-origin:left}
+.tap-project-deck{position:relative;flex:1;overflow:hidden}
+.tap-project{position:absolute;inset:0 0 0 auto;width:100%;padding:2vh 2vw;background:#eee8dd;color:#191919;display:flex;gap:2vw;align-items:stretch;border-left:1px solid #282520}
+.tap-project:nth-child(even){background:#dbccb9}.tap-project:last-child{background:#eab98b}
+.tap-project>span{writing-mode:vertical-rl;font:600 clamp(10px,1vw,16px)/1 Inter,sans-serif;text-transform:uppercase;letter-spacing:.1em}
+.tap-project>div{align-self:center;width:70%}.tap-project p{font-size:clamp(1rem,2vw,2rem);max-width:30ch}
+.hero-reveal.is-revealed:not(.is-pinned):not(:focus-visible) .hero-reveal-content{clip-path:none;mask-image:radial-gradient(ellipse 38% 40% at var(--reveal-x) var(--reveal-y),black 55%,transparent 100%)}
+.hero-reveal:focus-visible .hero-reveal-content{clip-path:none!important}
+@media(prefers-reduced-motion:reduce){.tap-projects,.landing-page .folio-journey{height:auto}.tap-project-sticky{position:static;height:auto}.tap-project-deck{display:grid;gap:1px}.tap-project{position:static;min-height:12rem}}
